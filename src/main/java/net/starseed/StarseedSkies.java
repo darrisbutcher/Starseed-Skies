@@ -6,6 +6,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.starseed.island.SkyStart;
 import net.starseed.quest.ChartNetwork;
+import net.starseed.quest.FortressFinder;
 import net.starseed.quest.NexiumBook;
 import net.starseed.quest.StarChartItem;
 import net.starseed.resource.FrameEvents;
@@ -30,6 +31,7 @@ public class StarseedSkies implements ModInitializer {
         Registry.register(BuiltInRegistries.CHUNK_GENERATOR, id("void_nether"), VoidNetherGenerator.CODEC);
         SkyStart.register();
         ChartNetwork.register();
+        FortressFinder.register();
         NexiumBook.register();
         StarChartItem.giveOnFirstJoin(ModContent.STAR_CHART);
     }

@@ -525,9 +525,12 @@ public class GenData {
                 {"light", "Click the star to light it"}, {"hand_in", "Click the star to hand these in"}, {"short", "You have %s of %s"},
                 {"claim", "Click the star to claim your reward"}, {"claimed", "Claimed"}, {"no_room", "Make room in your inventory first"},
                 {"relic_again", "Click the star for another %s"},
-                {"other_world", "The star chart only works in Starseed Skies worlds"}}) {
+                {"other_world", "The star chart only works in Starseed Skies worlds"}, {"fortress", "Fortress: %s blocks"},
+                {"fortress_elsewhere", "Find the way in the Nether"}, {"fortress_none", "No fortresses in this world"}}) {
             words.put(screen + "." + line[0], line[1]);
         }
+        words.put("hud.starseed_skies.fortress", "Fortress");
+        words.put("hud.starseed_skies.fortress_blocks", "%s blocks");
         for (String[] star : new String[][] {
                 {"start", "A Single Star-Seed", "One rock, one chest, and the dark all around."},
                 {"chest", "Supplies", "The chest holds two Starseeds, bone meal and bread. It is all you get, so spend it well."},

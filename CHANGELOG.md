@@ -16,6 +16,8 @@ Chapters III and IV of the star chart, **Current** and **Void**.
   leaves give diamond nuggets or, rarely, emeralds to a crook.
 * **A void Nether**, in new worlds: an arrival island, drifting rocks, and fortresses and bastions floating in the dark. A world made
   before this keeps its Nether.
+* **The way to a fortress.** In the Nether the Fortress Fire and Three Skulls stars show an arrow and the distance to the nearest one.
+  Right-click either star to keep the arrow in the corner of the screen.
 * **End Portal Frames** can be crafted: six obsidian, two blaze rods and a diamond. No stronghold can generate in a Starseed world, so
   the End could not be reached before. Sneak and use an empty hand on a frame with no eye in it to pick it up again.
 

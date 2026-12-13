@@ -44,6 +44,7 @@ Lighting The Current Gate, at the end of the third chapter, earns the **Void Rel
   Emeraldbloom Seed. To a crook their leaves give a diamond nugget one time in four, or an emerald three times in a hundred.
 - **The void Nether.** New worlds have an empty Nether: an arrival island where your portal comes out, drifting rocks of quartz, gold,
   soul sand, glowstone and, rarely, ancient debris, and floating fortresses and bastions. A fortress can be several hundred blocks off.
+  In the Nether the **Fortress Fire** and **Three Skulls** stars show an arrow and the distance to the nearest one.
   Build with Generate Structures on, or there are none.
 - **The End.** Craft twelve End Portal Frames (six obsidian, two blaze rods and a diamond each) and set them from inside the ring, so
   they face each other. Sneak and use an empty hand on one with no eye to pick it up.
@@ -75,7 +76,8 @@ Press **N** (rebind it under Controls) or right-click the Star Chart item you ar
 - Click an open star to hand its items in. **They are used up**, tools included.
 - Click a lit star to claim its reward. It waits until you have room.
 - If a relic is lost before you use it, click the gate that gave it for another.
-- Right-click a star to keep it shown along the bottom. Drag or scroll the map if it does not all fit.
+- Right-click a star to keep it shown along the bottom. Drag or scroll the map if it does not all fit. With Fortress Fire or Three
+  Skulls pinned, the arrow to the nearest fortress also stays in the corner of the screen while you are in the Nether.
 - The star chart only works in Starseed Skies worlds.
 - Nexium's own quest book is switched off in Starseed Skies worlds, and left alone in other worlds.
 

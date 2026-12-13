@@ -62,3 +62,5 @@ crook-to-sieve loop, installable as a CurseForge profile.
   sugar cane comes rarely from sieved dirt.
 - Chapter IV: End Portal Frames are crafted, since no stronghold can generate in a Starseed world; diamonds and emeralds grow on gem
   trees; the Nether of a new world is a void one; the Wither and the Ender Dragon stand before the Nova Relic.
+- The way to a fortress: an arrow and the distance on the Fortress Fire and Three Skulls stars, and in the corner of the screen while
+  one of them is pinned.

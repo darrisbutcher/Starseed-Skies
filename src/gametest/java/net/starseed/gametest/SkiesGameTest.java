@@ -28,6 +28,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
@@ -48,6 +49,7 @@ import net.nexium.quest.Quests;
 import net.starseed.island.SkyStart;
 import net.starseed.quest.Chart;
 import net.starseed.quest.ChartItems;
+import net.starseed.quest.FortressFinder;
 import net.starseed.quest.QuestProgress;
 import net.starseed.resource.CrucibleBlock;
 import net.starseed.resource.DewBarrelBlock;
@@ -374,6 +376,16 @@ public class SkiesGameTest {
         h.assertTrue(nether instanceof VoidNetherGenerator, "the Nether is made by " + nether);
         Lifecycle lifecycle = dimensions.bake(new MappedRegistry<>(Registries.LEVEL_STEM, Lifecycle.stable())).lifecycle();
         h.assertTrue(lifecycle == Lifecycle.stable(), "the game would call this world " + lifecycle);
+        h.succeed();
+    }
+
+    /** The test world makes no structures, so the way has nothing to point at. The client test finds a real fortress. */
+    @GameTest
+    public void noFortressIsFoundWhereNoStructuresAreMade(GameTestHelper h) {
+        var server = h.getLevel().getServer();
+        h.assertTrue(!server.getWorldGenSettings().options().generateStructures(), "the test world makes structures");
+        BlockPos found = FortressFinder.nearest(server.getLevel(Level.NETHER), BlockPos.ZERO);
+        h.assertTrue(found == null, "found a fortress at " + found);
         h.succeed();
     }
 
