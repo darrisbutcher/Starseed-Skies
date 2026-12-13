@@ -1,0 +1,8 @@
+{"parent": "minecraft:block/block", "textures": {"particle": "starseed_skies:block/dew_barrel_side", "top": "starseed_skies:block/dew_barrel_top", "side": "starseed_skies:block/dew_barrel_side", "cobble": "minecraft:block/cobblestone"},
+"elements": [
+{"from": [0, 0, 0], "to": [16, 16, 3], "faces": {"down": {"texture": "#side"}, "up": {"texture": "#top"}, "north": {"texture": "#side"}, "south": {"texture": "#side"}, "west": {"texture": "#side"}, "east": {"texture": "#side"}}},
+{"from": [0, 0, 13], "to": [16, 16, 16], "faces": {"down": {"texture": "#side"}, "up": {"texture": "#top"}, "north": {"texture": "#side"}, "south": {"texture": "#side"}, "west": {"texture": "#side"}, "east": {"texture": "#side"}}},
+{"from": [0, 0, 3], "to": [3, 16, 13], "faces": {"down": {"texture": "#side"}, "up": {"texture": "#top"}, "north": {"texture": "#side"}, "south": {"texture": "#side"}, "west": {"texture": "#side"}, "east": {"texture": "#side"}}},
+{"from": [13, 0, 3], "to": [16, 16, 13], "faces": {"down": {"texture": "#side"}, "up": {"texture": "#top"}, "north": {"texture": "#side"}, "south": {"texture": "#side"}, "west": {"texture": "#side"}, "east": {"texture": "#side"}}},
+{"from": [3, 0, 3], "to": [13, 2, 13], "faces": {"down": {"texture": "#side"}, "up": {"texture": "#side"}}},
+{"from": [3, 14, 3], "to": [13, 14, 13], "faces": {"up": {"texture": "#top"}}}]}

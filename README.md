@@ -5,7 +5,7 @@ A skyblock where everything grows from a star-seed. Needs Fabric API and
 
 Click **New Starseed World** on the title screen, or pick the **Starseed Skies** world type when creating a world.
 
-## The first age, so far
+## The first age
 
 1. The chest on your rock holds two Starseeds, bone meal and bread.
 2. Plant a Starseed. Starwood logs are oak logs for every recipe.
@@ -13,6 +13,17 @@ Click **New Starseed World** on the title screen, or pick the **Starseed Skies**
 4. A Starseed with four stardust makes a **Stonebloom Seed**. Its leaves drop pebbles; four make cobblestone.
 5. A **hammer** breaks stone to cobblestone, cobblestone to gravel, gravel to sand.
 6. A **sieve** with a string mesh: put gravel or dirt in and right-click eight times.
+
+## The second age
+
+Lighting The Gate, at the end of the first chapter, earns the **Ember Relic**, which opens the second.
+
+- **Metal trees.** A Stonebloom Seed with four iron, copper or gold nuggets makes an Ironbloom, Copperbloom or Goldbloom Seed. Their
+  leaves give those nuggets to a crook.
+- **Dew Barrel** (six planks and a copper ingot). It fills with water in about a minute; use an empty bucket on it.
+- **Crucible** (seven cobblestone, in the shape of a cauldron). Put a torch, campfire, fire or lava under it and click sixteen cobblestone
+  in. A minute later, bucket out the lava.
+- **First power.** The chapter leads to Nexium's Combustion Generator and Nexus Furnace.
 
 ## Download
 
@@ -35,14 +46,15 @@ Menu Background Blur does not touch it.
 
 ## The star chart
 
-Press **N** (rebind it under Controls) or right-click the Star Chart item you are given on joining. The first chapter has 27 stars.
+Press **N** (rebind it under Controls) or right-click the Star Chart item you are given on joining. The first chapter has 27 stars and the second 25; click a chapter's name to see its map.
 
 - Click an open star to hand its items in. **They are used up**, tools included.
 - Click a lit star to claim its reward. It waits until you have room.
+- If the Ember Relic is lost before you use it, click The Gate for another.
 - Right-click a star to keep it shown along the bottom. Drag or scroll the map if it does not all fit.
 - The star chart only works in Starseed Skies worlds.
 - Nexium's own quest book is switched off in Starseed Skies worlds, and left alone in other worlds.
 
 The stars are listed in `src/main/java/net/starseed/quest/Chart.java`; their words are in `tools/GenData.java`.
 
-Not built yet: the other chapters.
+Not built yet: chapters III to V, and the other groups.

@@ -15,8 +15,8 @@ Each quest you finish lights a star; finished chapters become constellations.
 
 | Age | You do | You unlock | Gate reward |
 |---|---|---|---|
-| 1. Driftwood | Grow the first tree, make a crook, get water and cobble | Barrel, hammer, sieve | Ember relic |
-| 2. Ember | Smelt, grow your first metal tree | Basic machines | Current relic |
+| 1. Driftwood | Grow the first tree, make a crook, get cobble | Hammer, sieve | Ember relic |
+| 2. Ember | Make water and lava, grow metal trees | Dew Barrel, Crucible, first power | Current relic |
 | 3. Current | Generate power, automate harvest and sieving | Item and fluid transport | Void relic |
 | 4. Void | Storage network, Nether and End, boss gates | High-tier crafting | Nova relic |
 | 5. Supernova | Build the final Starseed | Prestige ("New Dawn") | Trophy |

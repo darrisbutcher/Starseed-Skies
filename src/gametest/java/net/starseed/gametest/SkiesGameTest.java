@@ -20,11 +20,15 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.SaplingBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -41,6 +45,8 @@ import net.starseed.island.SkyStart;
 import net.starseed.quest.Chart;
 import net.starseed.quest.ChartItems;
 import net.starseed.quest.QuestProgress;
+import net.starseed.resource.CrucibleBlock;
+import net.starseed.resource.DewBarrelBlock;
 import net.starseed.resource.SieveBlock;
 
 public class SkiesGameTest {
@@ -69,7 +75,7 @@ public class SkiesGameTest {
     public void everyRecipeLoads(GameTestHelper h) {
         var recipes = h.getLevel().getServer().getRecipeManager();
         for (String name : List.of("wooden_crook", "stone_crook", "wooden_hammer", "stone_hammer", "sieve", "string_mesh",
-                "cobblestone_from_pebbles", "stone_sapling")) {
+                "cobblestone_from_pebbles", "stone_sapling", "iron_sapling", "copper_sapling", "gold_sapling", "dew_barrel", "crucible")) {
             h.assertTrue(recipes.byKey(ResourceKey.create(Registries.RECIPE, StarseedSkies.id(name))).isPresent(), "recipe " + name);
         }
         h.succeed();
@@ -163,16 +169,218 @@ public class SkiesGameTest {
 
     @GameTest
     public void everyStarNamesRealItems(GameTestHelper h) {
-        for (Chart.Quest quest : Chart.DRIFTWOOD) {
-            for (String id : new String[] {quest.icon(), quest.reward()}) {
-                h.assertTrue(BuiltInRegistries.ITEM.containsKey(Identifier.parse(id)), quest.id() + ": no item " + id);
-            }
-            if (quest.needs() != null) {
-                boolean some = BuiltInRegistries.ITEM.stream()
-                        .anyMatch(item -> ChartItems.matches(new ItemStack(item), quest.needs()));
-                h.assertTrue(some, quest.id() + ": nothing is " + quest.needs());
+        for (Chart.Chapter chapter : Chart.CHAPTERS) {
+            for (Chart.Quest quest : chapter.quests()) {
+                for (String id : new String[] {quest.icon(), quest.reward(), quest.relic()}) {
+                    h.assertTrue(id == null || BuiltInRegistries.ITEM.containsKey(Identifier.parse(id)), quest.id() + ": no item " + id);
+                }
+                if (quest.needs() != null) sample(h, quest.needs());
             }
         }
+        h.succeed();
+    }
+
+    /** An item a star would accept. */
+    private static Item sample(GameTestHelper h, String needs) {
+        Item item = BuiltInRegistries.ITEM.stream().filter(each -> ChartItems.matches(new ItemStack(each), needs)).findFirst().orElse(null);
+        h.assertTrue(item != null, "nothing is " + needs);
+        return item;
+    }
+
+    /** Hands in every star of a chapter that can be reached, and claims all of them but the named one. */
+    private static void walk(GameTestHelper h, ServerPlayer player, Chart.Chapter chapter, String unclaimed) {
+        for (int pass = 0; pass < chapter.quests().size(); pass++) {
+            for (Chart.Quest quest : chapter.quests()) {
+                if (!Chart.open(quest, QuestProgress.lit(player))) continue;
+                boolean relic = quest.needs() != null && quest.needs().endsWith("_relic"); // that one has to be the real one
+                if (!relic) player.getInventory().clearContent();
+                if (quest.needs() != null && !relic) {
+                    Item item = sample(h, quest.needs());
+                    for (int left = quest.count(); left > 0; left -= item.getDefaultMaxStackSize()) {
+                        player.getInventory().add(new ItemStack(item, Math.min(left, item.getDefaultMaxStackSize())));
+                    }
+                }
+                QuestProgress.Result lit = QuestProgress.handIn(player, quest.id());
+                h.assertTrue(lit == QuestProgress.Result.DONE, quest.id() + " hand in: " + lit);
+                if (quest.id().equals(unclaimed)) continue;
+                QuestProgress.Result claimed = QuestProgress.claim(player, quest.id());
+                h.assertTrue(claimed == QuestProgress.Result.DONE, quest.id() + " claim: " + claimed);
+            }
+        }
+    }
+
+    @GameTest
+    public void theWholeChartCanBeWalked(GameTestHelper h) {
+        ServerPlayer player = survivalPlayer(h);
+        for (Chart.Chapter chapter : Chart.CHAPTERS) walk(h, player, chapter, null);
+        int stars = Chart.CHAPTERS.stream().mapToInt(chapter -> chapter.quests().size()).sum();
+        h.assertTrue(QuestProgress.lit(player).size() == stars, "lit " + QuestProgress.lit(player).size() + " of " + stars);
+        h.assertTrue(player.getInventory().countItem(ModContent.EMBER_RELIC) == 0, "the relic was used up");
+        player.discard();
+        h.succeed();
+    }
+
+    @GameTest
+    public void theGateGivesItsRelicAndAnotherIfItIsLost(GameTestHelper h) {
+        ServerPlayer player = survivalPlayer(h);
+        walk(h, player, Chart.CHAPTERS.getFirst(), "gate");
+        for (int slot = 0; slot < 36; slot++) player.getInventory().setItem(slot, new ItemStack(Items.STONE, 64));
+        player.getInventory().setItem(0, ItemStack.EMPTY);
+        h.assertTrue(QuestProgress.claim(player, "gate") == QuestProgress.Result.NO_ROOM, "one slot is not enough for two things");
+        h.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 0, "so nothing was given");
+        player.getInventory().setItem(1, ItemStack.EMPTY);
+        h.assertTrue(QuestProgress.claim(player, "gate") == QuestProgress.Result.DONE, "claimed");
+        h.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 1, "a diamond");
+        h.assertTrue(player.getInventory().countItem(ModContent.EMBER_RELIC) == 1, "and the relic");
+        h.assertTrue(QuestProgress.claim(player, "gate") == QuestProgress.Result.ALREADY, "not while it is held");
+
+        player.getInventory().clearContent(); // lost, or claimed back when there was no relic yet
+        h.assertTrue(QuestProgress.claim(player, "gate") == QuestProgress.Result.DONE, "another relic");
+        h.assertTrue(player.getInventory().countItem(ModContent.EMBER_RELIC) == 1, "the relic is back");
+        h.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 0, "but no second diamond");
+
+        h.assertTrue(QuestProgress.handIn(player, "relic") == QuestProgress.Result.DONE, "chapter II opens");
+        h.assertTrue(QuestProgress.claim(player, "gate") == QuestProgress.Result.ALREADY, "nothing more once it is used");
+        player.discard();
+        h.succeed();
+    }
+
+    private static ItemStack crafted(GameTestHelper h, int width, int height, List<ItemStack> grid) {
+        CraftingInput input = CraftingInput.of(width, height, grid);
+        var recipe = h.getLevel().getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, h.getLevel());
+        h.assertTrue(recipe.isPresent(), "nothing is made from " + grid);
+        return recipe.get().value().assemble(input);
+    }
+
+    /** Also catches a recipe of Nexium's or the game's taking the same shape. */
+    @GameTest
+    public void theNewRecipesMakeWhatTheyShould(GameTestHelper h) {
+        ItemStack plank = new ItemStack(Items.OAK_PLANKS), copper = new ItemStack(Items.COPPER_INGOT),
+                cobble = new ItemStack(Items.COBBLESTONE), none = ItemStack.EMPTY;
+        h.assertTrue(crafted(h, 3, 3, List.of(plank, none, plank, plank, none, plank, plank, copper, plank))
+                .is(ModContent.DEW_BARREL.asItem()), "dew barrel");
+        h.assertTrue(crafted(h, 3, 3, List.of(cobble, none, cobble, cobble, none, cobble, cobble, cobble, cobble))
+                .is(ModContent.CRUCIBLE.asItem()), "crucible");
+        Object[][] seeds = {{Items.IRON_NUGGET, ModContent.IRON_SAPLING}, {Items.COPPER_NUGGET, ModContent.COPPER_SAPLING},
+                {Items.GOLD_NUGGET, ModContent.GOLD_SAPLING}};
+        for (Object[] seed : seeds) {
+            ItemStack nugget = new ItemStack((Item) seed[0]);
+            ItemStack out = crafted(h, 3, 2, List.of(new ItemStack(ModContent.STONE_SAPLING), nugget, nugget, nugget, nugget, none));
+            h.assertTrue(out.is(((Block) seed[1]).asItem()), "seed from " + seed[0] + " is " + out);
+        }
+        h.succeed();
+    }
+
+    @GameTest
+    public void metalLeavesGiveTheirNuggetsAndSeeds(GameTestHelper h) {
+        Object[][] trees = {{ModContent.IRON_LEAVES, "iron"}, {ModContent.COPPER_LEAVES, "copper"}, {ModContent.GOLD_LEAVES, "gold"}};
+        for (Object[] tree : trees) {
+            Set<String> crook = leafDrops(h, (Block) tree[0], new ItemStack(ModContent.WOODEN_CROOK));
+            h.assertTrue(crook.equals(Set.of(tree[1] + "_nugget", tree[1] + "_sapling")), "crook drops: " + crook);
+            Set<String> shears = leafDrops(h, (Block) tree[0], new ItemStack(Items.SHEARS));
+            h.assertTrue(shears.equals(Set.of(tree[1] + "_leaves")), "shears: " + shears);
+        }
+        h.succeed();
+    }
+
+    private void grows(GameTestHelper h, Block seed, Block leaves) {
+        BlockPos pos = new BlockPos(4, 2, 4);
+        h.setBlock(pos.below(), Blocks.DIRT);
+        h.setBlock(pos, seed);
+        ServerLevel level = h.getLevel();
+        for (int stage = 0; stage < 2; stage++) {
+            ((SaplingBlock) seed).advanceTree(level, h.absolutePos(pos), h.getBlockState(pos), level.getRandom());
+        }
+        h.assertTrue(h.getBlockState(pos).is(ModContent.STAR_LOG), "trunk grew where the seed was");
+        boolean crown = BlockPos.betweenClosedStream(pos.offset(-2, 1, -2), pos.offset(2, 6, 2))
+                .anyMatch(at -> h.getBlockState(at).is(leaves));
+        h.assertTrue(crown, "with its own leaves");
+        h.succeed();
+    }
+
+    @GameTest(padding = 8, skyAccess = true)
+    public void ironbloomGrows(GameTestHelper h) {
+        grows(h, ModContent.IRON_SAPLING, ModContent.IRON_LEAVES);
+    }
+
+    @GameTest(padding = 8, skyAccess = true)
+    public void copperbloomGrows(GameTestHelper h) {
+        grows(h, ModContent.COPPER_SAPLING, ModContent.COPPER_LEAVES);
+    }
+
+    @GameTest(padding = 8, skyAccess = true)
+    public void goldbloomGrows(GameTestHelper h) {
+        grows(h, ModContent.GOLD_SAPLING, ModContent.GOLD_LEAVES);
+    }
+
+    private static void use(GameTestHelper h, ServerPlayer player, BlockPos pos, ItemStack held) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, held);
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(h.absolutePos(pos)), Direction.UP, h.absolutePos(pos), false);
+        h.getBlockState(pos).useItemOn(held, h.getLevel(), player, InteractionHand.MAIN_HAND, hit);
+    }
+
+    // The next two wait out the real minute, so they also show the timers are started
+
+    @GameTest(maxTicks = 2600)
+    public void aDewBarrelFillsInAMinuteAndAgainOnceEmptied(GameTestHelper h) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        h.setBlock(pos, ModContent.DEW_BARREL);
+        ServerPlayer player = survivalPlayer(h);
+        use(h, player, pos, new ItemStack(Items.BUCKET));
+        h.assertTrue(player.getMainHandItem().is(Items.BUCKET), "nothing to take yet");
+        h.runAfterDelay(DewBarrelBlock.FILL_TICKS - 100, () -> h.assertBlockProperty(pos, DewBarrelBlock.FULL, false));
+        h.runAfterDelay(DewBarrelBlock.FILL_TICKS + 2, () -> {
+            h.assertBlockProperty(pos, DewBarrelBlock.FULL, true);
+            use(h, player, pos, new ItemStack(Items.BUCKET));
+            h.assertTrue(player.getMainHandItem().is(Items.WATER_BUCKET), "a bucket of water");
+            h.assertBlockProperty(pos, DewBarrelBlock.FULL, false);
+        });
+        h.runAfterDelay(2L * DewBarrelBlock.FILL_TICKS + 6, () -> {
+            h.assertBlockProperty(pos, DewBarrelBlock.FULL, true);
+            player.discard();
+            h.succeed();
+        });
+    }
+
+    @GameTest(maxTicks = 1400)
+    public void aCrucibleMeltsSixteenCobblestoneOverAFlame(GameTestHelper h) {
+        BlockPos hot = new BlockPos(1, 2, 1), cold = new BlockPos(3, 2, 1), unlit = new BlockPos(5, 2, 1);
+        ServerPlayer player = survivalPlayer(h);
+        for (BlockPos pos : List.of(hot, cold, unlit)) {
+            h.setBlock(pos.below(2), Blocks.STONE);
+            h.setBlock(pos, ModContent.CRUCIBLE);
+        }
+        h.setBlock(unlit.below(), Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.LIT, false));
+        ItemStack cobble = new ItemStack(Items.COBBLESTONE, 20);
+        for (int i = 0; i < 20; i++) use(h, player, hot, cobble);
+        h.assertBlockProperty(hot, CrucibleBlock.COBBLE, CrucibleBlock.COBBLE_NEEDED);
+        h.assertTrue(cobble.getCount() == 4, "sixteen taken, " + cobble.getCount() + " left");
+        for (BlockPos pos : List.of(cold, unlit)) {
+            ItemStack more = new ItemStack(Items.COBBLESTONE, 16);
+            for (int i = 0; i < 16; i++) use(h, player, pos, more);
+        }
+        h.setBlock(hot.below(), Blocks.TORCH); // the flame may come after the cobblestone
+        h.runAfterDelay(CrucibleBlock.MELT_TICKS - 100, () -> h.assertBlockProperty(hot, CrucibleBlock.LAVA, false));
+        h.runAfterDelay(CrucibleBlock.MELT_TICKS + 2, () -> {
+            h.assertBlockProperty(hot, CrucibleBlock.LAVA, true);
+            h.assertBlockProperty(cold, CrucibleBlock.LAVA, false);
+            h.assertBlockProperty(unlit, CrucibleBlock.LAVA, false);
+            use(h, player, hot, new ItemStack(Items.BUCKET));
+            h.assertTrue(player.getMainHandItem().is(Items.LAVA_BUCKET), "a bucket of lava");
+            h.assertBlockProperty(hot, CrucibleBlock.LAVA, false);
+            h.assertBlockProperty(hot, CrucibleBlock.COBBLE, 0);
+            player.discard();
+            h.succeed();
+        });
+    }
+
+    @GameTest
+    public void aBrokenCrucibleGivesBackItsCobblestone(GameTestHelper h) {
+        BlockPos pos = h.absolutePos(new BlockPos(1, 1, 1));
+        BlockState held = ModContent.CRUCIBLE.defaultBlockState().setValue(CrucibleBlock.COBBLE, 5);
+        List<ItemStack> drops = Block.getDrops(held, h.getLevel(), pos, null, null, ItemStack.EMPTY);
+        h.assertTrue(drops.stream().anyMatch(s -> s.is(ModContent.CRUCIBLE.asItem())), "the crucible: " + drops);
+        h.assertTrue(drops.stream().filter(s -> s.is(Items.COBBLESTONE)).mapToInt(ItemStack::getCount).sum() == 5, "five back: " + drops);
         h.succeed();
     }
 

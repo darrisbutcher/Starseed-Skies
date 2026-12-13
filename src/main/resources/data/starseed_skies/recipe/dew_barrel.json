@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["P P", "P P", "PCP"], "key": {"C": "minecraft:copper_ingot", "P": "#minecraft:planks"}, "result": {"id": "starseed_skies:dew_barrel"}}

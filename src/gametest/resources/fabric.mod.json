@@ -7,6 +7,6 @@
   "environment": "*",
   "entrypoints": {
     "fabric-gametest": ["net.starseed.gametest.SkiesGameTest"],
-    "fabric-client-gametest": ["net.starseed.gametest.client.TitleClientTest", "net.starseed.gametest.client.IslandClientTest", "net.starseed.gametest.client.ChartClientTest"]
+    "fabric-client-gametest": ["net.starseed.gametest.client.TitleClientTest", "net.starseed.gametest.client.IslandClientTest", "net.starseed.gametest.client.ChartClientTest", "net.starseed.gametest.client.EmberClientTest"]
   }
 }

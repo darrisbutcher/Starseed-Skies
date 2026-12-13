@@ -3,6 +3,18 @@
 All notable changes to Starseed Skies (mod id `starseed_skies`), newest first. The version is `mod_version` in `gradle.properties`.
 Pull requests are squash merged, so each one is a single commit on `main`.
 
+## 0.1.1
+
+Chapter II of the star chart, **Ember**. For Minecraft 26.3, with Fabric API and Nexium 1.39.3 or newer.
+
+* **The Ember Relic.** The Gate, at the end of the first chapter, now hands it out, and it opens the second chapter. If you claimed
+  The Gate in 0.1.0, click it again to get yours. It also gives another if the relic is lost before you use it.
+* **25 new stars**, from your first bucket of water to Nexium's Combustion Generator and Nexus Furnace.
+* **Metal trees.** Ironbloom, Copperbloom and Goldbloom seeds are a Stonebloom Seed and four nuggets. Their leaves give the metal to a
+  crook.
+* **Dew Barrel.** Fills with water by itself in about a minute.
+* **Crucible.** Melts sixteen cobblestone into a bucket of lava over a torch, campfire, fire or lava.
+
 ## 0.1.0
 
 The first release, for Minecraft 26.3. It needs Fabric API and Nexium 1.39.3 or newer.

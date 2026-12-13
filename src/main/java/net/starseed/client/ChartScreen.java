@@ -1,6 +1,7 @@
 package net.starseed.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -22,7 +23,7 @@ import net.starseed.quest.ChartNetwork;
 
 /**
  * The star chart: chapters down the left, the chapter's stars on a map, and the star under the mouse (or the pinned one) along the bottom.
- * Click an open star to hand its items in, click a lit one to claim its reward, right-click to pin.
+ * Click a chapter to see its map, an open star to hand its items in, a lit one to claim its reward, and right-click to pin.
  *
  * <p>It is laid out in its own units, each a whole number of screen pixels, so that it fits as drawn (640 by 360 units) even when the game's
  * GUI scale is large. A map that still does not fit is moved by dragging or the wheel.
@@ -32,8 +33,14 @@ public class ChartScreen extends Screen {
             FAINT = 0x788A84A8, PANEL = 0xE1100A26, EDGE = 0xFF6B5AA8, DIM = 0xA8140E2C;
     private static final int COLUMN = 44, ROW = 36, NODE = 32, SKY_WIDTH = 640, SKY_HEIGHT = 360;
     private static final Identifier SKY = texture("sky"), REWARD = texture("reward_marker");
+    private static final String[][] GROUPS = {{"story", "driftwood", "ember", "current", "void", "supernova"}, {"growth", "trees"},
+            {"production", "sieving"}, {"storage", "nexium"}, {"challenges", "trophies"}};
 
-    /** Where the map was left and what was pinned, kept while the game runs. Until it is moved by hand it follows the next open star. */
+    /**
+     * The chapter shown, where its map was left and what was pinned, kept while the game runs. Until the map is moved by hand it follows
+     * the next open star.
+     */
+    private static Chart.Chapter chapter;
     private static double panX, panY;
     private static boolean moved;
     private static String pinned;
@@ -49,6 +56,24 @@ public class ChartScreen extends Screen {
     public ChartScreen(ChartNetwork.State state) {
         super(Component.translatable("screen.starseed_skies.chart"));
         update(state);
+        if (chapter == null || !Chart.unlocked(chapter, lit)) show(firstUnfinished());
+    }
+
+    /** The first chapter that is open and still has a dark star, or the last open one. */
+    private Chart.Chapter firstUnfinished() {
+        Chart.Chapter found = Chart.CHAPTERS.getFirst();
+        for (Chart.Chapter each : Chart.CHAPTERS) {
+            if (!Chart.unlocked(each, lit)) break;
+            found = each;
+            if (each.quests().stream().anyMatch(quest -> !lit.contains(quest.id()))) break;
+        }
+        return found;
+    }
+
+    private static void show(Chart.Chapter next) {
+        chapter = next;
+        moved = false;
+        panX = panY = 0;
     }
 
     public void update(ChartNetwork.State state) {
@@ -69,10 +94,27 @@ public class ChartScreen extends Screen {
         return claimed.contains(id);
     }
 
-    /** The middle of a star in window pixels. */
+    public String chapter() {
+        return chapter.id();
+    }
+
+    /** How many lines a star's description takes at this size. The panel along the bottom has room for three. */
+    public int descriptionLines(String id) {
+        return description(Chart.find(id), detailWidth()).size();
+    }
+
+    /** The middle of a star of the shown chapter, in window pixels. */
     public int[] starInWindow(String id) {
         int[] at = centre(Chart.find(id));
         return new int[] {at[0] * scale, at[1] * scale};
+    }
+
+    /** The middle of a chapter's name in the list, in window pixels. */
+    public int[] chapterInWindow(String id) {
+        for (Entry entry : entries()) {
+            if (entry.key().equals("chapter." + id)) return new int[] {(4 + sideWidth() / 2) * scale, (entry.y() + 4) * scale};
+        }
+        throw new IllegalArgumentException(id);
     }
 
     // ---- layout, all in units
@@ -118,10 +160,36 @@ public class ChartScreen extends Screen {
         return h - detailHeight() - 6;
     }
 
-    /** The box round every star, measured from the first one: left, top, right, bottom. */
+    /** One line of the list on the left: a group's heading or a chapter, and its top. */
+    private record Entry(String key, boolean heading, int y) {}
+
+    private List<Entry> entries() {
+        List<Entry> entries = new ArrayList<>();
+        int y = compact() ? 26 : 30, step = compact() ? 13 : 16;
+        for (String[] group : GROUPS) {
+            y += compact() ? 2 : 4;
+            entries.add(new Entry("group." + group[0], true, y));
+            y += step;
+            for (int i = 1; i < group.length; i++) {
+                entries.add(new Entry("chapter." + group[i], false, y));
+                y += step;
+            }
+        }
+        return entries;
+    }
+
+    /** The written chapter behind a line of the list, or null for the ones still to come. */
+    private static Chart.Chapter written(String key) {
+        for (Chart.Chapter each : Chart.CHAPTERS) {
+            if (key.equals("chapter." + each.id())) return each;
+        }
+        return null;
+    }
+
+    /** The box round every star of the chapter, measured from the first one: left, top, right, bottom. */
     private static int[] bounds() {
         int[] box = {0, 0, 0, 0};
-        for (Chart.Quest quest : Chart.DRIFTWOOD) {
+        for (Chart.Quest quest : chapter.quests()) {
             int x = (int) Math.round(quest.x() * COLUMN), y = (int) Math.round(quest.y() * ROW);
             box[0] = Math.min(box[0], x - NODE / 2 - 3);
             box[1] = Math.min(box[1], y - NODE / 2 - 3);
@@ -162,12 +230,26 @@ public class ChartScreen extends Screen {
     }
 
     private Chart.Quest next() {
-        return Chart.DRIFTWOOD.stream().filter(quest -> Chart.open(quest, lit)).findFirst().orElse(Chart.DRIFTWOOD.getLast());
+        return chapter.quests().stream().filter(quest -> Chart.open(quest, lit)).findFirst().orElse(chapter.quests().getLast());
+    }
+
+    /** The star of the shown chapter with this id, or null. */
+    private static Chart.Quest here(String id) {
+        return chapter.quests().stream().filter(quest -> quest.id().equals(id)).findFirst().orElse(null);
+    }
+
+    /** Whether clicking a claimed star would give another relic. */
+    private boolean relicDue(Chart.Quest quest) {
+        return Chart.owesRelic(quest, lit, claimed) && ChartItems.held(minecraft.player.getInventory(), quest.relic()) == 0;
+    }
+
+    private boolean waiting(Chart.Quest quest) {
+        return lit.contains(quest.id()) && (!claimed.contains(quest.id()) || relicDue(quest));
     }
 
     private Chart.Quest starAt(double x, double y) {
         if (x < mapX0() || x >= mapX1() || y < mapY0() || y >= mapY1()) return null;
-        for (Chart.Quest quest : Chart.DRIFTWOOD) {
+        for (Chart.Quest quest : chapter.quests()) {
             int[] at = centre(quest);
             if (Math.abs(x - at[0]) <= 13 && Math.abs(y - at[1]) <= 13) return quest;
         }
@@ -183,8 +265,18 @@ public class ChartScreen extends Screen {
         if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             if (quest != null) {
                 if (Chart.open(quest, lit)) ClientPlayNetworking.send(new ChartNetwork.Request(ChartNetwork.HAND_IN, quest.id()));
-                else if (lit.contains(quest.id()) && !claimed.contains(quest.id())) {
-                    ClientPlayNetworking.send(new ChartNetwork.Request(ChartNetwork.CLAIM, quest.id()));
+                else if (waiting(quest)) ClientPlayNetworking.send(new ChartNetwork.Request(ChartNetwork.CLAIM, quest.id()));
+                return true;
+            }
+            if (x >= 4 && x < 4 + sideWidth()) {
+                for (Entry entry : entries()) {
+                    Chart.Chapter picked = written(entry.key());
+                    if (picked != null && picked != chapter && y >= entry.y() - 3 && y < entry.y() + 11 && Chart.unlocked(picked, lit)) {
+                        show(picked);
+                        focus();
+                        clampPan();
+                        note = "";
+                    }
                 }
                 return true;
             }
@@ -261,7 +353,7 @@ public class ChartScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(g, mouseX, mouseY, partialTick);
         Chart.Quest hovered = starAt(mouseX / factor, mouseY / factor);
-        Chart.Quest pin = pinned == null ? null : Chart.find(pinned);
+        Chart.Quest pin = pinned == null ? null : here(pinned);
         g.pose().pushMatrix();
         g.pose().scale(factor, factor);
         map(g, hovered, pin);
@@ -273,13 +365,14 @@ public class ChartScreen extends Screen {
 
     private void map(GuiGraphicsExtractor g, Chart.Quest hovered, Chart.Quest pin) {
         g.enableScissor(mapX0(), mapY0(), mapX1(), mapY1());
-        for (Chart.Quest quest : Chart.DRIFTWOOD) {
-            if (quest.parent() == null) continue;
-            int[] from = centre(Chart.find(quest.parent())), to = centre(quest);
+        for (Chart.Quest quest : chapter.quests()) {
+            Chart.Quest parent = quest.parent() == null ? null : here(quest.parent()); // none for a parent in the chapter before
+            if (parent == null) continue;
+            int[] from = centre(parent), to = centre(quest);
             boolean done = lit.contains(quest.id()), next = Chart.open(quest, lit);
             line(g, from, to, done ? TEAL : next ? PEACH : FAINT, done ? 2 : 1, next);
         }
-        for (Chart.Quest quest : Chart.DRIFTWOOD) {
+        for (Chart.Quest quest : chapter.quests()) {
             int[] at = centre(quest);
             String state = lit.contains(quest.id()) ? "lit" : Chart.open(quest, lit) ? "open" : "locked";
             g.blit(RenderPipelines.GUI_TEXTURED, texture((quest.big() ? "node_big_" : "node_") + state), at[0] - NODE / 2,
@@ -287,11 +380,11 @@ public class ChartScreen extends Screen {
             g.item(new ItemStack(ChartItems.of(quest.icon())), at[0] - 8, at[1] - 8);
         }
         g.nextStratum(); // above the items
-        for (Chart.Quest quest : Chart.DRIFTWOOD) {
+        for (Chart.Quest quest : chapter.quests()) {
             int[] at = centre(quest);
             if (!lit.contains(quest.id()) && !Chart.open(quest, lit)) g.fill(at[0] - 8, at[1] - 8, at[0] + 8, at[1] + 8, DIM);
             // A reward is waiting
-            if (lit.contains(quest.id()) && !claimed.contains(quest.id())) {
+            if (waiting(quest)) {
                 g.blit(RenderPipelines.GUI_TEXTURED, REWARD, at[0] + 3, at[1] - 19, 0, 0, 16, 16, 32, 32, 32, 32);
             }
         }
@@ -332,37 +425,44 @@ public class ChartScreen extends Screen {
     private void chapters(GuiGraphicsExtractor g) {
         panel(g, 4, 4, sideWidth(), h - 8);
         g.text(font, words("title"), 14, 12, PEACH, true);
-        String[][] groups = {{"story", "driftwood", "ember", "current", "void", "supernova"}, {"growth", "trees"}, {"production", "sieving"},
-                {"storage", "nexium"}, {"challenges", "trophies"}};
-        int y = compact() ? 26 : 30, step = compact() ? 13 : 16;
-        for (String[] group : groups) {
-            y += compact() ? 2 : 4;
-            g.text(font, words("group." + group[0]), 12, y, TEAL, true);
-            y += step;
-            for (int i = 1; i < group.length; i++) {
-                boolean open = group[i].equals("driftwood"); // the other chapters are not written yet
-                if (open) g.fill(9, y - 3, sideWidth() - 2, y + 11, 0x3C2FD6CF);
-                g.text(font, words("chapter." + group[i]), compact() ? 14 : 18, y, open ? WHITE : GREY, true);
-                if (open) {
-                    String count = lit.size() + "/" + Chart.DRIFTWOOD.size();
-                    g.text(font, count, sideWidth() - 4 - font.width(count), y, GREY, true);
-                }
-                y += step;
+        for (Entry entry : entries()) {
+            if (entry.heading()) {
+                g.text(font, words(entry.key()), 12, entry.y(), TEAL, true);
+                continue;
+            }
+            Chart.Chapter each = written(entry.key());
+            boolean open = each != null && Chart.unlocked(each, lit);
+            if (each == chapter) g.fill(9, entry.y() - 3, sideWidth() - 2, entry.y() + 11, 0x3C2FD6CF);
+            g.text(font, words(entry.key()), compact() ? 14 : 18, entry.y(), open ? WHITE : GREY, true);
+            if (open) {
+                String count = litIn(each) + "/" + each.quests().size();
+                g.text(font, count, sideWidth() - 4 - font.width(count), entry.y(), GREY, true);
             }
         }
     }
 
+    private int litIn(Chart.Chapter each) {
+        return (int) each.quests().stream().filter(quest -> lit.contains(quest.id())).count();
+    }
+
     private void header(GuiGraphicsExtractor g) {
-        int x = mapX0() + 12, total = Chart.DRIFTWOOD.size();
-        g.text(font, words("chapter.driftwood"), x, 12, WHITE, true);
-        g.text(font, words("lit", lit.size(), total), x, 24, GREY, true);
+        int x = mapX0() + 12, total = chapter.quests().size(), done = litIn(chapter);
+        g.text(font, words("chapter." + chapter.id()), x, 12, WHITE, true);
+        g.text(font, words("lit", done, total), x, 24, GREY, true);
         int bar = compact() ? 90 : 156, left = w - 14 - bar;
         g.fill(left, 16, left + bar, 22, 0xFF2A2350);
-        g.fill(left, 16, left + bar * lit.size() / total, 22, TEAL);
+        g.fill(left, 16, left + bar * done / total, 22, TEAL);
+    }
+    private int detailWidth() {
+        return w - mapX0() - 12;
+    }
+
+    private List<FormattedCharSequence> description(Chart.Quest quest, int width) {
+        return font.split(Component.translatable("quest.starseed_skies." + quest.id() + ".desc"), width - 56);
     }
 
     private void detail(GuiGraphicsExtractor g, Chart.Quest quest) {
-        int x = mapX0() + 4, height = detailHeight(), y = h - height - 4, width = w - x - 8;
+        int x = mapX0() + 4, height = detailHeight(), y = h - height - 4, width = detailWidth();
         panel(g, x, y, width, height);
         g.pose().pushMatrix();
         g.pose().translate(x + 8, y + 10);
@@ -373,7 +473,7 @@ public class ChartScreen extends Screen {
         int text = x + 48;
         String key = "quest.starseed_skies." + quest.id();
         g.text(font, Component.translatable(key), text, y + 7, PEACH, true);
-        List<FormattedCharSequence> lines = font.split(Component.translatable(key + ".desc"), width - 56);
+        List<FormattedCharSequence> lines = description(quest, width);
         for (int i = 0; i < Math.min(3, lines.size()); i++) g.text(font, lines.get(i), text, y + 19 + i * 11, WHITE, true);
 
         int row = y + 53;
@@ -392,6 +492,7 @@ public class ChartScreen extends Screen {
         at += font.width(words("reward")) + 6;
         g.item(new ItemStack(ChartItems.of(quest.reward())), at, row);
         g.text(font, "x" + quest.rewardCount(), at + 19, row + 4, WHITE, true);
+        if (quest.relic() != null) g.item(new ItemStack(ChartItems.of(quest.relic())), at + 24 + font.width("x" + quest.rewardCount()), row);
 
         int bottom = y + height - 13;
         g.text(font, status(quest), text, bottom, GREY, true);
@@ -402,8 +503,10 @@ public class ChartScreen extends Screen {
     /** What the bottom line says about a star. */
     private Component status(Chart.Quest quest) {
         if (lit.contains(quest.id())) {
-            if (claimed.contains(quest.id())) return words("claimed");
-            return note.isEmpty() ? words("claim") : Component.translatable(note);
+            if (!waiting(quest)) return words("claimed");
+            if (!note.isEmpty()) return Component.translatable(note);
+            if (!claimed.contains(quest.id())) return words("claim");
+            return words("relic_again", new ItemStack(ChartItems.of(quest.relic())).getHoverName());
         }
         if (!Chart.open(quest, lit)) return words("locked");
         if (quest.needs() == null) return words("light");

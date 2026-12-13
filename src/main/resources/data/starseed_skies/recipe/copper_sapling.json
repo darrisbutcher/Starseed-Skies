@@ -1,0 +1,3 @@
+{"type": "minecraft:crafting_shapeless", "category": "misc",
+ "ingredients": ["starseed_skies:stone_sapling", "minecraft:copper_nugget", "minecraft:copper_nugget", "minecraft:copper_nugget", "minecraft:copper_nugget"],
+ "result": {"id": "starseed_skies:copper_sapling"}}

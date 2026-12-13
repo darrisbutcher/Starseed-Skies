@@ -10,7 +10,8 @@ It is written from scratch: don't copy code from Nexium Skyblock. Design: `docs/
 - Show renders or previews of visual changes (textures, screens, islands) and wait for approval before adding
   them to the mod. Proposed art lives in `docs/previews`, not in `src/main/resources`.
 - Preview every new visual at 16x16, 32x32 and 64x64; the owner picks which size goes in the mod.
-  (The tools and string mesh are in at 64x64; the seeds, stardust, pebble, logs, leaves and sieve block at 16x16; the star chart's sky and stars, the Star Chart item, the reward marker and the title screen at 32x32.)
+  (The tools and string mesh are in at 64x64; the seeds, stardust, pebble, logs, leaves and sieve block at 16x16; chapter II's seeds, leaves, Dew Barrel, Crucible and Ember Relic at 16x16; the star chart's sky and stars, the Star Chart item, the reward
+marker and the title screen at 32x32.)
 - Ask which version a change goes to before bumping `mod_version`.
 - Don't send the mod's `.jar` unless asked.
 - Releases are GitHub Releases holding the jar, as in Nexium: merging a new `mod_version` into `main` publishes one (the `release` job
@@ -33,6 +34,8 @@ Run Gradle one command at a time.
 - `java tools\GenData.java` rewrites the models, loot tables, recipes, tags and words.
 - `java tools\GenPreviews.java <minecraft-client.jar> <nexium.jar>` redraws `docs/previews`.
 - `java tools\GenTitlePreviews.java <minecraft-client.jar>` redraws the title screen previews.
+- `java tools\GenEmberPreviews.java <minecraft-client.jar> <nexium.jar>` redraws chapter II's previews and writes its approved art into
+  the mod.
 
 ## 26.3 things that were learned the hard way
 

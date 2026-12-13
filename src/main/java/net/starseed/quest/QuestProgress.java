@@ -56,32 +56,40 @@ public final class QuestProgress {
         return Result.DONE;
     }
 
-    /** Gives a lit star's reward, once. It stays waiting if the inventory cannot hold all of it. */
+    /**
+     * Gives a lit star's reward, once, along with its relic if it has one. It all stays waiting if the inventory cannot hold it. A relic
+     * that is gone before it was used can be had again, as can one for a star claimed before relics existed.
+     */
     public static Result claim(ServerPlayer player, String id) {
         Chart.Quest quest = Chart.find(id);
         if (quest == null) return Result.UNKNOWN;
-        if (!lit(player).contains(id)) return Result.LOCKED;
+        Set<String> lit = lit(player);
+        if (!lit.contains(id)) return Result.LOCKED;
         Set<String> claimed = claimed(player);
-        if (claimed.contains(id)) return Result.ALREADY;
+        boolean first = !claimed.contains(id);
+        Inventory inventory = player.getInventory();
+        if (!first && !(Chart.owesRelic(quest, lit, claimed) && ChartItems.held(inventory, quest.relic()) == 0)) return Result.ALREADY;
         ItemStack reward = new ItemStack(ChartItems.of(quest.reward()));
-        if (room(player.getInventory(), reward) < quest.rewardCount()) return Result.NO_ROOM;
-        for (int left = quest.rewardCount(); left > 0; left -= reward.getMaxStackSize()) {
-            player.getInventory().add(reward.copyWithCount(Math.min(left, reward.getMaxStackSize())));
+        int count = first ? quest.rewardCount() : 0;
+        if (!fits(inventory, reward, count, quest.relic() != null)) return Result.NO_ROOM;
+        for (int left = count; left > 0; left -= reward.getMaxStackSize()) {
+            inventory.add(reward.copyWithCount(Math.min(left, reward.getMaxStackSize())));
         }
+        if (quest.relic() != null) inventory.add(new ItemStack(ChartItems.of(quest.relic())));
         claimed.add(id);
         player.setAttached(CLAIMED, List.copyOf(claimed));
         return Result.DONE;
     }
 
-    /** How many more of {@code sample} the main inventory can take. */
-    private static int room(Inventory inventory, ItemStack sample) {
-        int room = 0;
+    /** Whether the main inventory can take {@code count} of {@code reward} and, with a relic, one more in a slot of its own. */
+    private static boolean fits(Inventory inventory, ItemStack reward, int count, boolean relic) {
+        int room = 0, empty = 0;
         for (ItemStack stack : inventory.getNonEquipmentItems()) {
-            if (stack.isEmpty()) room += sample.getMaxStackSize();
-            else if (ItemStack.isSameItemSameComponents(stack, sample)) room += stack.getMaxStackSize() - stack.getCount();
+            if (stack.isEmpty()) empty++;
+            else if (ItemStack.isSameItemSameComponents(stack, reward)) room += stack.getMaxStackSize() - stack.getCount();
         }
-        return room;
+        if (relic && empty-- == 0) return false;
+        return room + empty * reward.getMaxStackSize() >= count;
     }
-
     private QuestProgress() {}
 }
