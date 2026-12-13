@@ -1,0 +1,115 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    # A change that only touches documentation has nothing to build or test
+    paths-ignore:
+      - '**.md'
+
+# A newer push to the same pull request replaces the run in progress. Runs on main are never cancelled, because they publish releases.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v6
+      # On a pull request: compiles the mod, runs the unit tests and the in-game tests (src/gametest) on a headless server
+      - name: Build and test
+        if: github.event_name == 'pull_request'
+        run: ./gradlew build --no-daemon
+      # After a merge to main the change has already passed all of that on its pull request, so this only builds the jar
+      # (the release job publishes it)
+      - name: Build the jar
+        if: github.event_name == 'push'
+        run: ./gradlew build -x test -x runGameTest --no-daemon
+      - uses: actions/upload-artifact@v7
+        with:
+          name: starseed-skies
+          path: build/libs/*.jar
+
+  client-test:
+    # Pull requests only. Opens a real game client on a virtual display (Xvfb) and runs the client tests in src/gametest: the title
+    # screen and menus, a new world and the star chart. There is no GPU, so Mesa's software drivers draw everything.
+    # SDL_VIDEO_FORCE_EGL=1 makes SDL open the game's window through EGL, and the game draws with OpenGL.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Install a virtual display and software OpenGL and Vulkan
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends xvfb libegl1 libegl-mesa0 mesa-vulkan-drivers libvulkan1
+      - name: Run the client tests
+        # If the client can't create a window it waits forever, so stop well before the job's limit
+        timeout-minutes: 15
+        env:
+          SDL_VIDEO_FORCE_EGL: 1
+        run: xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew runClientGameTest --no-daemon
+      - name: Keep the screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: client-test-screenshots
+          # hs_err_pid*.log is the JVM's report when the game crashes in native code
+          path: |
+            build/run/clientGameTest/screenshots
+            build/run/clientGameTest/logs
+            build/run/clientGameTest/hs_err_pid*.log
+          if-no-files-found: ignore
+
+  release:
+    # Publishes a GitHub Release (tag, jar and notes) when main gets a mod_version that has no release yet, so a release
+    # needs no tag and no manual run: raise mod_version in gradle.properties, add the "## <version>" section to
+    # CHANGELOG.md and merge. A merge that keeps the same mod_version publishes nothing, and this job never runs on pull requests.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # to create the tag and the release
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Does this version already have a release?
+        id: version
+        run: |
+          VERSION=$(grep '^mod_version=' gradle.properties | cut -d= -f2 | tr -d '\r ')
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if gh release view "v$VERSION" > /dev/null 2>&1; then
+            echo "v$VERSION already has a release, nothing to publish"
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+      # The jar the build job made
+      - uses: actions/download-artifact@v8
+        if: steps.version.outputs.new == 'true'
+        with:
+          name: starseed-skies
+          path: jar
+      - name: Publish the release
+        if: steps.version.outputs.new == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          # The notes are the "## <version>" section of CHANGELOG.md
+          awk -v v="$VERSION" '/^## / { if (on) exit; on=($2==v); next } on { print }' CHANGELOG.md > notes.md
+          [ -s notes.md ] || echo "See CHANGELOG.md for what changed." > notes.md
+          # This creates the tag too, on the commit that was built
+          gh release create "v$VERSION" "jar/starseed-skies-$VERSION.jar" \
+            --title "Starseed Skies $VERSION" --notes-file notes.md --target "$GITHUB_SHA"
