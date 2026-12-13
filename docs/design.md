@@ -67,3 +67,5 @@ crook-to-sieve loop, installable as a CurseForge profile.
   one of them is pinned.
 - Chapter V: the final Starseed is planted and grown, into a supernova tree; finishing is remembered on the computer and gives the
   next new world a fuller chest and faster growth; the trophy is one block.
+- Trophies: feats and long hauls that light by themselves beside the five gates; a placeable trophy for each chapter's gate; every
+  world starts dark. Farmhand asks for eight kinds of farm, since a Starseed world never has guardians or frogs.

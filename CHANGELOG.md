@@ -5,7 +5,13 @@ Pull requests are squash merged, so each one is a single commit on `main`.
 
 ## Unreleased
 
-Chapters III, IV and V of the star chart, **Current**, **Void** and **Supernova**.
+Chapters III, IV and V of the star chart, **Current**, **Void** and **Supernova**, and the **Trophies** map.
+
+### Trophies
+
+* **A wall of fifteen slots** that light by themselves: the five chapter gates, five feats and five long hauls, each with its
+  progress.
+* **Four new trophies** for chapters I to IV, claimed from their slots. A trophy set down turns to face you.
 
 ### Chapter V, Supernova
 

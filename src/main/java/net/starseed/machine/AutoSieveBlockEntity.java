@@ -28,6 +28,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.starseed.ModContent;
 import net.starseed.dawn.NewDawn;
 import net.starseed.island.SkyStart;
+import net.starseed.quest.TrophyProgress;
 import net.starseed.resource.SieveTable;
 
 /**
@@ -114,6 +115,7 @@ public class AutoSieveBlockEntity extends BaseContainerBlockEntity implements Wo
                 sieve.progress = 0;
                 input.shrink(1);
                 sieve.sift(level, kind);
+                TrophyProgress.sifted((ServerLevel) level);
             }
             sieve.setChanged();
         } else if (sieve.idle < IDLE_AFTER) {

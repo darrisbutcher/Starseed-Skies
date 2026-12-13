@@ -64,6 +64,7 @@ public class GenData {
         dewBarrel();
         crucible();
         supernova();
+        trophies();
     }
 
     /** Chapter V: the last tree's wood, leaves, seed and heart, and the trophy, as drawn in docs/previews/supernova. */
@@ -87,19 +88,74 @@ public class GenData {
                 "10.5 8.5 7 12.5 10.5 9 gold", "12.5 9 7.5 14.5 10 8.5 gold", "7 8.5 3.5 9 10.5 5.5 gold",
                 "7.5 9 1.5 8.5 10 3.5 gold", "7 8.5 10.5 9 10.5 12.5 gold", "7.5 9 12.5 8.5 10 14.5 gold", "7 12 7 9 14 9 gold",
                 "7.5 14 7.5 8.5 16 8.5 gold"}) {
-            String[] p = part.split(" ");
-            List<String> faces = new ArrayList<>();
-            for (String face : new String[] {"down", "up", "north", "south", "west", "east"}) {
-                faces.add("\"" + face + "\": {\"texture\": \"#" + p[6] + "\"}");
-            }
-            elements.add("{\"from\": [" + p[0] + ", " + p[1] + ", " + p[2] + "], \"to\": [" + p[3] + ", " + p[4] + ", " + p[5]
-                    + "], \"faces\": {" + String.join(", ", faces) + "}}");
+            elements.add(box(part));
         }
         model("block/supernova_trophy", "{\"parent\": \"minecraft:block/block\", \"textures\": {"
                 + "\"particle\": \"starseed_skies:block/trophy_gold\", \"gold\": \"starseed_skies:block/trophy_gold\", "
                 + "\"base\": \"starseed_skies:block/trophy_base\", \"heart\": \"starseed_skies:block/supernova_heart\"},\n"
                 + "\"elements\": [\n" + String.join(",\n", elements) + "]}");
         state("supernova_trophy", "{\"variants\": {\"\": {\"model\": \"starseed_skies:block/supernova_trophy\"}}}");
+    }
+
+    /** The trophies of chapters I to IV, as drawn in docs/previews/trophies: the Supernova Trophy's foot, and on it one thing each. */
+    static void trophies() throws IOException {
+        // A young star tree
+        trophy("driftwood", box("7 3 7 9 8 9 body"), box("4 8 4 12 10 12 glow"), box("5.5 10 5.5 10.5 12 10.5 glow"),
+                box("6.5 12 6.5 9.5 14 9.5 glow"), box("7.5 14 7.5 8.5 16 8.5 body"));
+        // A brazier with its flame. The inventory looks from the north-east corner, so the side tongues stand on the other two corners
+        trophy("ember", box("7 3 7 9 6 9 body"), box("5 6 5 11 7 11 body"), box("4 7 4 12 8 12 body"), box("5.5 8 5.5 10.5 9.5 10.5 glow"),
+                box("6 9.5 6 10 11 10 glow"), box("6.5 11 6.5 9 12.5 9 glow"), box("7 12.5 7 8.5 14 8.5 glow"), box("7 14 7 8 15.5 8 glow"),
+                box("10 8 9.5 11.5 11.5 11 glow"), box("10.5 11.5 9.5 11.5 13 10.5 glow"), box("4.5 8 5 6 12.5 6.5 glow"),
+                box("4.5 12.5 5 5.5 14.5 6 glow"));
+        // A bolt standing on its point: a thin plate a sixteenth at a time. Set down, it faces whoever set it there; in the inventory it
+        // is turned to face the corner the inventory looks from
+        List<String> bolt = new ArrayList<>(), turned = new ArrayList<>();
+        for (int row = 3; row < 16; row++) {
+            double y = row + 0.5;
+            double left = y >= 8.5 ? -3.5 + (y - 8.5) * 3.5 / 7.5 : -2.5 + (y - 3) * 2 / 5.5;
+            double right = y >= 11 ? 1.5 + (y - 11) * 3 / 5 : -2.5 + (y - 3) * 7 / 8;
+            left = Math.round(left * 2) / 2.0;
+            right = Math.max(left + 1, Math.round(right * 2) / 2.0);
+            bolt.add(box((8 + left) + " " + row + " 7 " + (8 + right) + " " + (row + 1) + " 9 glow"));
+            // Turned this way the plate runs right to left to whoever looks at its front, so the bolt is mirrored here
+            turned.add(box((8 - right) + " " + row + " 7 " + (8 - left) + " " + (row + 1) + " 9 glow")
+                    .replace("\"faces\"", "\"rotation\": {\"origin\": [8, 8, 8], \"axis\": \"y\", \"angle\": -45}, \"faces\""));
+        }
+        trophy("current", bolt.toArray(String[]::new));
+        trophyModel("current_trophy_item", "current_trophy", turned.toArray(String[]::new));
+        // A gate with an eye hanging in it
+        trophy("void", box("7 3 7 9 5 9 body"), box("4.5 5 7 11.5 6.5 9 body"), box("3 6.5 7 4.5 13.5 9 body"),
+                box("11.5 6.5 7 13 13.5 9 body"), box("4.5 13.5 7 11.5 15 9 body"), box("3 13.5 7 4.5 15.5 9 body"),
+                box("11.5 13.5 7 13 15.5 9 body"), box("6.5 8.5 6.5 9.5 11.5 9.5 glow"));
+    }
+
+    static void trophy(String chapter, String... parts) throws IOException {
+        String name = chapter + "_trophy";
+        trophyModel(name, name, parts);
+        List<String> turns = new ArrayList<>();
+        for (String[] turn : new String[][] {{"south", "0"}, {"west", "90"}, {"north", "180"}, {"east", "270"}}) {
+            turns.add("\"facing=" + turn[0] + "\": {\"model\": \"starseed_skies:block/" + name + "\", \"y\": " + turn[1] + "}");
+        }
+        state(name, "{\"variants\": {" + String.join(", ", turns) + "}}");
+    }
+
+    static void trophyModel(String model, String name, String... parts) throws IOException {
+        List<String> elements = new ArrayList<>(List.of(box("2 0 2 14 2 14 base"), box("4 2 4 12 3 12 body")));
+        elements.addAll(List.of(parts));
+        model("block/" + model, "{\"parent\": \"minecraft:block/block\", \"textures\": {\"particle\": \"starseed_skies:block/" + name
+                + "\", \"body\": \"starseed_skies:block/" + name + "\", \"glow\": \"starseed_skies:block/" + name + "_glow\", "
+                + "\"base\": \"starseed_skies:block/trophy_base\"},\n\"elements\": [\n" + String.join(",\n", elements) + "]}");
+    }
+
+    /** One part of a model: from, to and texture. */
+    static String box(String part) {
+        String[] p = part.split(" ");
+        List<String> faces = new ArrayList<>();
+        for (String face : new String[] {"down", "up", "north", "south", "west", "east"}) {
+            faces.add("\"" + face + "\": {\"texture\": \"#" + p[6] + "\"}");
+        }
+        return "{\"from\": [" + p[0] + ", " + p[1] + ", " + p[2] + "], \"to\": [" + p[3] + ", " + p[4] + ", " + p[5] + "], \"faces\": {"
+                + String.join(", ", faces) + "}}";
     }
 
     /** A lit casing with four posts and a rim, holding the sieve's own mesh, with what it is sifting on top. */
@@ -274,8 +330,9 @@ public class GenData {
         flatItem("void_relic", NS + ":item/void_relic");
         flatItem("nova_relic", NS + ":item/nova_relic");
         itemDefinition("auto_sieve", NS + ":block/auto_sieve_gravel");
-        for (String block : new String[] {"supernova_log", "supernova_leaves", "supernova_heart", "supernova_trophy"}) {
-            itemDefinition(block, NS + ":block/" + block);
+        for (String block : new String[] {"supernova_log", "supernova_leaves", "supernova_heart", "supernova_trophy", "driftwood_trophy",
+                "ember_trophy", "current_trophy", "void_trophy"}) {
+            itemDefinition(block, NS + ":block/" + block + (block.equals("current_trophy") ? "_item" : ""));
         }
         flatItem("supernova_sapling", NS + ":block/supernova_sapling");
         // In the inventory both show what they are for
@@ -301,7 +358,7 @@ public class GenData {
 
     static void loot() throws IOException {
         for (String name : new String[] {"star_log", "star_sapling", "stone_sapling", "supernova_log", "supernova_sapling",
-                "supernova_heart", "supernova_trophy"}) {
+                "supernova_heart", "supernova_trophy", "driftwood_trophy", "ember_trophy", "current_trophy", "void_trophy"}) {
             table(name, pool("minecraft:survives_explosion", item(NS + ":" + name)));
         }
         table("supernova_leaves",
@@ -461,7 +518,7 @@ public class GenData {
                 NS + ":gold_leaves", NS + ":diamond_leaves", NS + ":emerald_leaves", NS + ":supernova_leaves");
         tag("minecraft/tags/block/mineable/axe", NS + ":sieve", NS + ":dew_barrel");
         tag("minecraft/tags/block/mineable/pickaxe", NS + ":crucible", NS + ":auto_sieve", NS + ":supernova_heart",
-                NS + ":supernova_trophy");
+                NS + ":supernova_trophy", NS + ":driftwood_trophy", NS + ":ember_trophy", NS + ":current_trophy", NS + ":void_trophy");
         // The last chapter's seed star is lit by the seed, or by the heart it grows into
         tag(NS + "/tags/item/supernova", NS + ":supernova_sapling", NS + ":supernova_heart");
         tag(NS + "/tags/block/crucible_heat", "#minecraft:campfires", "#minecraft:fire", "minecraft:lava", "minecraft:torch",
@@ -555,6 +612,11 @@ public class GenData {
         words.put("block.starseed_skies.supernova_sapling", "Supernova Seed");
         words.put("block.starseed_skies.supernova_heart", "Supernova Heart");
         words.put("block.starseed_skies.supernova_trophy", "Supernova Trophy");
+        words.put("block.starseed_skies.driftwood_trophy", "Driftwood Trophy");
+        words.put("block.starseed_skies.ember_trophy", "Ember Trophy");
+        words.put("block.starseed_skies.current_trophy", "Current Trophy");
+        words.put("block.starseed_skies.void_trophy", "Void Trophy");
+        words.put("message.starseed_skies.trophy", "Trophy earned: %s");
         words.put("message.starseed_skies.new_dawn", "New Dawn %s. Your next Starseed Skies world starts with more.");
         words.put("screen.starseed_skies.auto_sieve.energy", "%s / %s NE");
         words.put("screen.starseed_skies.auto_sieve.rate", "%s NE/t");
@@ -587,8 +649,31 @@ public class GenData {
                 {"relic_again", "Click the star for another %s"},
                 {"other_world", "The star chart only works in Starseed Skies worlds"}, {"fortress", "Fortress: %s blocks"},
                 {"fortress_elsewhere", "Find the way in the Nether"}, {"fortress_none", "No fortresses in this world"},
-                {"kept", "You keep it"}, {"show", "Click the star to show these"}, {"shown", "Done"}, {"new_dawn", "New Dawn %s"}}) {
+                {"kept", "You keep it"}, {"show", "Click the star to show these"}, {"shown", "Done"}, {"new_dawn", "New Dawn %s"},
+                {"wall_lit", "%s of %s lit"}, {"row.gates", "Gates"}, {"row.feats", "Feats"}, {"row.totals", "Totals"},
+                {"of", "%s of %s"}, {"kilometres", "%s of %s km"}, {"from_new_dawn", "Its trophy comes from New Dawn"},
+                {"by_itself", "It lights by itself"}, {"claim_trophy", "Click the slot to claim your trophy"},
+                {"pin_slot", "Right-click a slot to pin it"}}) {
             words.put(screen + "." + line[0], line[1]);
+        }
+        for (String[] slot : new String[][] {
+                {"trophy_driftwood", "Driftwood", "Light The Gate, at the end of the first chapter."},
+                {"trophy_ember", "Ember", "Light The Ember Gate, at the end of the second chapter."},
+                {"trophy_current", "Current", "Light The Current Gate, at the end of the third chapter."},
+                {"trophy_void", "Void", "Light The Void Gate, at the end of the fourth chapter."},
+                {"trophy_supernova", "Supernova", "Light New Dawn, at the end of the last chapter."},
+                {"wither_down", "Wither Down", "Kill the Wither."},
+                {"dragon_down", "Dragon Down", "Kill the Ender Dragon."},
+                {"full_orchard", "Full Orchard", "Grow all seven star trees in this world, from Starwood to Emeraldbloom."},
+                {"farmhand", "Farmhand", "Get your hands on eight kinds of Nexium farm."},
+                {"full_beacon", "Full Beacon", "Build a beacon on all four levels of its pyramid."},
+                {"sifter", "Sifter", "Sift 10,000 blocks in this world, by hand or with an Auto Sieve."},
+                {"miner", "Miner", "Mine 10,000 blocks."},
+                {"forester", "Forester", "Grow 100 star trees in this world."},
+                {"traveller", "Traveller", "Travel 100 kilometres: on foot, in flight or however you like."},
+                {"builder", "Builder", "Place 5,000 blocks."}}) {
+            words.put("trophy.starseed_skies." + slot[0], slot[1]);
+            words.put("trophy.starseed_skies." + slot[0] + ".desc", slot[2]);
         }
         words.put("hud.starseed_skies.fortress", "Fortress");
         words.put("hud.starseed_skies.fortress_blocks", "%s blocks");

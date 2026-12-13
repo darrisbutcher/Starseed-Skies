@@ -27,6 +27,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.starseed.ModContent;
 import net.starseed.dawn.NewDawn;
 import net.starseed.island.SkyStart;
+import net.starseed.quest.TrophyProgress;
 
 /**
  * Put a mesh on it, then a block of gravel or dirt, then keep right-clicking. Everything it holds is in its block state,
@@ -111,6 +112,7 @@ public class SieveBlock extends Block {
             popResource(level, pos.above(), new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(id))));
         }
         level.setBlockAndUpdate(pos, state.setValue(LOAD, Load.EMPTY).setValue(PROGRESS, 0));
+        TrophyProgress.sifted((ServerLevel) level);
         return InteractionResult.SUCCESS;
     }
 }
