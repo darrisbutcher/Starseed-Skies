@@ -16,7 +16,6 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -33,7 +32,7 @@ import net.starseed.resource.MeshTier;
 import net.starseed.resource.SieveTable;
 
 /**
- * Sifts a block of gravel or dirt every {@link #TICKS} ticks (fewer after a New Dawn) while it has a mesh and power. Hoppers and conduits put blocks and the
+ * Sifts a block every {@link #TICKS} ticks (fewer after a New Dawn) while it has a mesh and power. Hoppers and conduits put blocks and the
  * mesh in from any side, and can only take finds out. What does not fit in the output waits, and nothing more is sifted until it does.
  */
 public class AutoSieveBlockEntity extends BaseContainerBlockEntity implements WorldlyContainer {
@@ -52,7 +51,7 @@ public class AutoSieveBlockEntity extends BaseContainerBlockEntity implements Wo
     private NonNullList<ItemStack> items = NonNullList.withSize(SIZE, ItemStack.EMPTY);
     /** What the last block held that has not found room in the output yet. */
     private final NonNullList<ItemStack> found =
-            NonNullList.withSize(SieveTable.GRAVEL.size() + SieveTable.DIRT.size(), ItemStack.EMPTY);
+            NonNullList.withSize(SieveTable.ALL.stream().mapToInt(List::size).sum(), ItemStack.EMPTY);
     private final EnergyBuffer energy = EnergyBuffer.machine(MachineEnergy.scale(CAPACITY), this::setChanged);
     private int progress, idle = IDLE_AFTER;
     /** The ticks a block takes in this world: fewer than {@link #TICKS} after a New Dawn. */
@@ -94,8 +93,7 @@ public class AutoSieveBlockEntity extends BaseContainerBlockEntity implements Wo
 
     /** What a stack is sifted as, or NONE if it cannot be. */
     static AutoSieveBlock.Work work(ItemStack stack) {
-        if (stack.is(Items.GRAVEL)) return AutoSieveBlock.Work.GRAVEL;
-        return stack.is(Items.DIRT) ? AutoSieveBlock.Work.DIRT : AutoSieveBlock.Work.NONE;
+        return AutoSieveBlock.Work.of(stack);
     }
 
     static void tick(Level level, BlockPos pos, BlockState state, AutoSieveBlockEntity sieve) {
@@ -130,9 +128,8 @@ public class AutoSieveBlockEntity extends BaseContainerBlockEntity implements Wo
     }
 
     private void sift(Level level, AutoSieveBlock.Work kind) {
-        List<SieveTable.Drop> table = kind == AutoSieveBlock.Work.GRAVEL ? SieveTable.GRAVEL : SieveTable.DIRT;
         MeshTier mesh = MeshTier.of(items.get(MESH));
-        for (String id : SieveTable.roll(table, mesh == null ? 1.0 : mesh.strength, level.getRandom()::nextDouble)) {
+        for (String id : SieveTable.roll(kind.drops(), mesh == null ? 1.0 : mesh.strength, level.getRandom()::nextDouble)) {
             keep(BuiltInRegistries.ITEM.getValue(Identifier.parse(id)));
         }
         store();

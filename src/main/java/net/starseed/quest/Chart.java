@@ -209,11 +209,16 @@ public final class Chart {
      */
     public static final Chapter TREES = new Chapter("trees", trees());
 
+    /** The middle of each of a Sieving map's three wheels, from the first, in units of the screen. It is set before the maps it makes. */
+    public static final int[] WHEELS_AT = {0, 166, 332};
+
     /**
-     * The Sieving map: a wheel of finds round each thing a sieve takes, and along the foot what it is sifted with. It is not laid out in
-     * rows, so its places are worked out in units of the screen and given as the rows and columns those come to.
+     * The two Sieving maps: a wheel of finds round each thing a sieve takes, three to a map, and on the first, along the foot, what they
+     * are sifted with. They are not laid out in rows, so their places are worked out in units of the screen and given as the rows and
+     * columns those come to.
      */
     public static final Chapter SIEVING = new Chapter("sieving", sieving());
+    public static final Chapter DEEP_SIEVING = new Chapter("deepsieving", deepSieving());
 
     /** Every map of stars: the story's chapters, the Star Trees and Sieving. */
     public static final List<Chapter> MAPS = maps();
@@ -264,22 +269,25 @@ public final class Chart {
         List<Chapter> maps = new ArrayList<>(CHAPTERS);
         maps.add(TREES);
         maps.add(SIEVING);
+        maps.add(DEEP_SIEVING);
         return List.copyOf(maps);
     }
 
-    /** The middle of each wheel, and how far out its finds are, in units of the screen from the first star. */
-    public static final int GRAVEL_AT = 0, DIRT_AT = 244, WHEEL = 72;
+    /** How far out a Sieving wheel's finds are from its middle, in units of the screen. */
+    public static final int WHEEL = 60;
     /** Where the row of tools begins, how far apart they are and how far below the wheels' middles. */
-    private static final int TOOLS_AT = -94, TOOLS_APART = 62, TOOLS_DOWN = 114;
+    private static final int TOOLS_AT = -51, TOOLS_APART = 62, TOOLS_DOWN = 103;
 
     private static List<Quest> sieving() {
         List<Quest> stars = new ArrayList<>();
-        wheel(stars, GRAVEL_AT, "sift_gravel", "minecraft:gravel", SieveTable.GRAVEL,
-                new String[] {"flint", "coal", "iron", "copper", "gold", "redstone", "lapis", "clay", "amethyst", "kelp"},
-                new int[] {32, 32, 32, 32, 8, 16, 8, 32, 4, 4});
-        wheel(stars, DIRT_AT, "sift_dirt", "minecraft:dirt", SieveTable.DIRT,
-                new String[] {"pebble", "wheat", "beetroot", "pumpkin", "melon", "stardust", "cane", "cactus", "bamboo", "moss"},
-                new int[] {64, 16, 8, 4, 4, 8, 4, 4, 4, 4});
+        wheel(stars, 0, "sift_gravel", "minecraft:gravel", SieveTable.GRAVEL,
+                new String[] {"flint", "coal", "iron", "copper", "gold", "redstone", "lapis", "amethyst"},
+                new int[] {32, 32, 32, 32, 8, 16, 8, 4});
+        wheel(stars, 1, "sift_sand", "minecraft:sand", SieveTable.SAND,
+                new String[] {"cane", "cactus", "kelp", "bamboo", "pickle", "cocoa"}, new int[] {16, 8, 8, 4, 4, 4});
+        wheel(stars, 2, "sift_dirt", "minecraft:dirt", SieveTable.DIRT,
+                new String[] {"pebble", "wheat", "beetroot", "pumpkin", "melon", "stardust", "berries", "moss"},
+                new int[] {64, 16, 8, 4, 4, 8, 4, 4});
         // The row of tools only looks. The Auto Sieve follows the sieve, not the best mesh; it comes before the meshes here so that
         // their lines are drawn over its long one
         tool(stars, 0, "sift_woodenhammer", null, "starseed_skies:wooden_hammer");
@@ -293,9 +301,24 @@ public final class Chart {
         return List.copyOf(stars);
     }
 
+    /** The materials that take more getting: clay and the Nether's two. */
+    private static List<Quest> deepSieving() {
+        List<Quest> stars = new ArrayList<>();
+        wheel(stars, 0, "sift_clay", "minecraft:clay", SieveTable.CLAY,
+                new String[] {"oak", "spruce", "birch", "jungle", "acacia", "darkoak", "cherry", "mangrove"},
+                new int[] {4, 4, 4, 4, 4, 4, 4, 4});
+        wheel(stars, 1, "sift_soulsand", "minecraft:soul_sand", SieveTable.SOUL_SAND,
+                new String[] {"quartz", "glowstone", "bone", "wart", "crimson", "warped"}, new int[] {32, 16, 16, 16, 4, 4});
+        wheel(stars, 2, "sift_soulsoil", "minecraft:soul_soil", SieveTable.SOUL_SOIL,
+                new String[] {"gunpowder", "blaze", "weeping", "twisting", "tear", "crimsonnylium", "warpednylium"},
+                new int[] {16, 8, 4, 4, 4, 4, 4});
+        return List.copyOf(stars);
+    }
+
     /** What is sifted in the middle, and round it a star for each thing it can hold, in the order of the table. */
-    private static void wheel(List<Quest> stars, int at, String hub, String material, List<SieveTable.Drop> table, String[] ids,
+    private static void wheel(List<Quest> stars, int place, String hub, String material, List<SieveTable.Drop> table, String[] ids,
             int[] counts) {
+        int at = WHEELS_AT[place];
         stars.add(back(true, hub, column(at), 0, null, material, 1));
         for (int i = 0; i < table.size(); i++) {
             double angle = Math.toRadians(-90 + i * 360.0 / table.size());

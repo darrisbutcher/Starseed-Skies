@@ -10,18 +10,23 @@ maps.
 
 ### Sieving
 
+* **Four more things to sieve:** sand, clay, soul sand and soul soil. A hammer now turns sand into clay, and soul sand into soul
+  soil. The sieve and the Auto Sieve take all six.
+* **The finds are shared out.** Sugar cane, cactus, kelp and bamboo now come from sand, and more often. New to the sieve: the
+  saplings of the game's woods in clay; sea pickles, cocoa beans and sweet berries; nether quartz, glowstone dust, bone, nether
+  wart, gunpowder, blaze powder, ghast tears and the Nether's fungi, vines and nylium. Clay balls are no longer a find: break a
+  block of hammered clay.
 * **Three better meshes:** flint, iron and diamond, each made from the one before. They make every find a quarter likelier, half
   again as likely, and twice as likely as a string mesh does, in the sieve and in the Auto Sieve.
-* **The Sieving map.** A star for each thing gravel and dirt can hold, handed in for more gravel or dirt, with stardust on top for
-  the rarest, and a row of tools to show from the wooden hammer to the Auto Sieve.
+* **Two maps, Sieving and Deep Sieving.** A star for each thing each of the six can hold, handed in for more of what it was sifted
+  from, with stardust on top for the rarest, and a row of tools to show from the wooden hammer to the Auto Sieve.
 
 ### Life in the Star Sea
 
 * **Animals.** Cows, sheep, pigs, chickens, horses and frogs now appear on grass, and cod, salmon and squid in water three deep.
 * **Monsters** come to dark places, drowned and guardians to roofed pools. Cure a zombie villager for villagers.
 * **Flowers and bees.** Bone meal on grass grows flowers, and a Starwood grown beside one can carry a bee nest.
-* **Rare sieve finds:** cactus, bamboo and moss in dirt; clay, kelp and amethyst in gravel. The Auto Sieve keeps working when a find
-  has no slot of its own.
+* **Rare sieve finds** such as cactus, bamboo, moss and amethyst. The Auto Sieve keeps working when a find has no slot of its own.
 * Worlds made before this get all of it too. All 22 of Nexium's one-block farms can now be built.
 
 ### Star Trees

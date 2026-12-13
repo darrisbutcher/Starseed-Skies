@@ -1,6 +1,8 @@
 package net.starseed.machine;
 
+import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -20,20 +22,33 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.starseed.ModContent;
 import net.starseed.resource.MeshTier;
+import net.starseed.resource.SieveBlock;
+import net.starseed.resource.SieveTable;
 
 /**
  * The sieve that works on its own, on Nexus Energy. Its block state only shows what is going on: whether it has a mesh, and
  * what it is sifting. What it holds is in {@link AutoSieveBlockEntity}.
  */
 public class AutoSieveBlock extends BaseEntityBlock {
-    /** What the block is shown sifting: nothing while it waits, for whatever reason. */
+    /** What the block is shown sifting: nothing while it waits, for whatever reason. The rest are {@link SieveBlock.Load}'s. */
     public enum Work implements StringRepresentable {
-        NONE("none"), GRAVEL("gravel"), DIRT("dirt");
+        NONE("none"), GRAVEL("gravel"), SAND("sand"), DIRT("dirt"), CLAY("clay"), SOUL_SAND("soul_sand"), SOUL_SOIL("soul_soil");
 
         private final String name;
 
         Work(String name) {
             this.name = name;
+        }
+
+        /** What a stack is sifted as, or NONE if it cannot be. */
+        static Work of(ItemStack stack) {
+            SieveBlock.Load load = SieveBlock.Load.of(stack);
+            return load == SieveBlock.Load.EMPTY ? NONE : valueOf(load.name());
+        }
+
+        /** What this kind of work can turn up. */
+        List<SieveTable.Drop> drops() {
+            return this == NONE ? List.of() : SieveBlock.Load.valueOf(name()).drops;
         }
 
         @Override

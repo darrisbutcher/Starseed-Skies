@@ -275,6 +275,10 @@ public class GenSievingPreviews {
         final Graphics2D g = over.createGraphics();
         final List<Object[]> items = new ArrayList<>();
         int lit, total;
+        /** The map that is showing, and whether the list has a second map of sieving under the first. */
+        String title = "Sieving";
+        boolean deep;
+        String deepCount = "";
 
         Screen() throws IOException {
             big.drawImage(GenTreePreviews.texture("gui/chart/sky"), 0, 0, 1280, 720, null);
@@ -343,13 +347,19 @@ public class GenSievingPreviews {
                     {"III. Current", "14/27", "on"}, {"IV. Void", "0/29", null}, {"V. Supernova", "", null}, {"Growth", null, null},
                     {"Star Trees", "9/29", "on"}, {"Production", null, null}, {"Sieving", lit + "/" + total, "on"},
                     {"Storage & Power", null, null}, {"Nexium", "", null}, {"Challenges", null, null}, {"Trophies", "2/15", "on"}};
+            if (deep) {
+                List<String[]> longer = new ArrayList<>(List.of(list));
+                longer.add(10, new String[] {"Deep Sieving", deepCount, "on"});
+                if (!title.equals("Sieving")) longer.get(9)[1] = "15/33";
+                list = longer.toArray(String[][]::new);
+            }
             int y = 30;
             for (String[] line : list) {
                 if (line[1] == null) {
                     y += 4;
                     text(line[0], 12, y, GenPreviews.TEAL);
                 } else {
-                    if (line[0].equals("Sieving")) {
+                    if (line[0].equals(title)) {
                         g.setColor(new Color(47, 214, 207, 60));
                         g.fillRect(9, y - 3, 122, 14);
                     }
@@ -358,7 +368,7 @@ public class GenSievingPreviews {
                 }
                 y += 16;
             }
-            text("Sieving", 150, 12, GenPreviews.WHITE);
+            text(title, 150, 12, GenPreviews.WHITE);
             text(lit + " of " + total + " lit", 150, 24, GenPreviews.GREY);
             g.setColor(new Color(0x2A2350));
             g.fillRect(470, 16, 156, 6);

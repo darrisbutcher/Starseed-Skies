@@ -5,4 +5,8 @@
 {"rolls": 1, "condition": {"type": "minecraft:match_block", "blocks": "starseed_skies:sieve", "state": {"mesh": "true", "tier": "iron"}}, "entries": [{"type": "minecraft:item", "name": "starseed_skies:iron_mesh"}]},
 {"rolls": 1, "condition": {"type": "minecraft:match_block", "blocks": "starseed_skies:sieve", "state": {"mesh": "true", "tier": "diamond"}}, "entries": [{"type": "minecraft:item", "name": "starseed_skies:diamond_mesh"}]},
 {"rolls": 1, "condition": {"type": "minecraft:match_block", "blocks": "starseed_skies:sieve", "state": {"load": "gravel"}}, "entries": [{"type": "minecraft:item", "name": "minecraft:gravel"}]},
-{"rolls": 1, "condition": {"type": "minecraft:match_block", "blocks": "starseed_skies:sieve", "state": {"load": "dirt"}}, "entries": [{"type": "minecraft:item", "name": "minecraft:dirt"}]}]}
+{"rolls": 1, "condition": {"type": "minecraft:match_block", "blocks": "starseed_skies:sieve", "state": {"load": "sand"}}, "entries": [{"type": "minecraft:item", "name": "minecraft:sand"}]},
+{"rolls": 1, "condition": {"type": "minecraft:match_block", "blocks": "starseed_skies:sieve", "state": {"load": "dirt"}}, "entries": [{"type": "minecraft:item", "name": "minecraft:dirt"}]},
+{"rolls": 1, "condition": {"type": "minecraft:match_block", "blocks": "starseed_skies:sieve", "state": {"load": "clay"}}, "entries": [{"type": "minecraft:item", "name": "minecraft:clay"}]},
+{"rolls": 1, "condition": {"type": "minecraft:match_block", "blocks": "starseed_skies:sieve", "state": {"load": "soul_sand"}}, "entries": [{"type": "minecraft:item", "name": "minecraft:soul_sand"}]},
+{"rolls": 1, "condition": {"type": "minecraft:match_block", "blocks": "starseed_skies:sieve", "state": {"load": "soul_soil"}}, "entries": [{"type": "minecraft:item", "name": "minecraft:soul_soil"}]}]}

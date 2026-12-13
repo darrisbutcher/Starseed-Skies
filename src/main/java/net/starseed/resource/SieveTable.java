@@ -4,10 +4,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.DoubleSupplier;
 
-/** What a mesh finds: the chances are a string mesh's. Plain Java with ids as strings, so it is tested without the game. */
+/**
+ * What a mesh finds in each thing a sieve takes: the chances are a string mesh's. Plain Java with ids as strings, so it is tested
+ * without the game.
+ */
 public final class SieveTable {
     public record Drop(String item, double chance) {}
 
+    /** Stone and metals. */
     public static final List<Drop> GRAVEL = List.of(
             new Drop("minecraft:flint", 0.25),
             new Drop("minecraft:coal", 0.12),
@@ -16,10 +20,18 @@ public final class SieveTable {
             new Drop("minecraft:gold_nugget", 0.05),
             new Drop("minecraft:redstone", 0.08),
             new Drop("minecraft:lapis_lazuli", 0.05),
-            new Drop("minecraft:clay_ball", 0.15), // common for a rare find: a Moss Farm is built from over a thousand
-            new Drop("minecraft:amethyst_shard", 0.02),
-            new Drop("minecraft:kelp", 0.02));
+            new Drop("minecraft:amethyst_shard", 0.02));
 
+    /** Warm shores. */
+    public static final List<Drop> SAND = List.of(
+            new Drop("minecraft:sugar_cane", 0.08),
+            new Drop("minecraft:cactus", 0.05),
+            new Drop("minecraft:kelp", 0.05),
+            new Drop("minecraft:bamboo", 0.03),
+            new Drop("minecraft:sea_pickle", 0.03),
+            new Drop("minecraft:cocoa_beans", 0.03));
+
+    /** Crops. */
     public static final List<Drop> DIRT = List.of(
             new Drop("starseed_skies:pebble", 0.50),
             new Drop("minecraft:wheat_seeds", 0.20),
@@ -27,10 +39,41 @@ public final class SieveTable {
             new Drop("minecraft:pumpkin_seeds", 0.05),
             new Drop("minecraft:melon_seeds", 0.05),
             new Drop("starseed_skies:stardust", 0.05),
-            new Drop("minecraft:sugar_cane", 0.03),
-            new Drop("minecraft:cactus", 0.02),
-            new Drop("minecraft:bamboo", 0.02),
+            new Drop("minecraft:sweet_berries", 0.03),
             new Drop("minecraft:moss_block", 0.02));
+
+    /** The saplings of the game's own woods. */
+    public static final List<Drop> CLAY = List.of(
+            new Drop("minecraft:oak_sapling", 0.05),
+            new Drop("minecraft:spruce_sapling", 0.05),
+            new Drop("minecraft:birch_sapling", 0.05),
+            new Drop("minecraft:jungle_sapling", 0.05),
+            new Drop("minecraft:acacia_sapling", 0.05),
+            new Drop("minecraft:dark_oak_sapling", 0.05),
+            new Drop("minecraft:cherry_sapling", 0.05),
+            new Drop("minecraft:mangrove_propagule", 0.05));
+
+    /** What grows in the Nether. */
+    public static final List<Drop> SOUL_SAND = List.of(
+            new Drop("minecraft:quartz", 0.20),
+            new Drop("minecraft:glowstone_dust", 0.12),
+            new Drop("minecraft:bone", 0.12),
+            new Drop("minecraft:nether_wart", 0.08),
+            new Drop("minecraft:crimson_fungus", 0.03),
+            new Drop("minecraft:warped_fungus", 0.03));
+
+    /** The Nether's rarer things. A fungus only grows into a tree on its own nylium. */
+    public static final List<Drop> SOUL_SOIL = List.of(
+            new Drop("minecraft:gunpowder", 0.10),
+            new Drop("minecraft:blaze_powder", 0.05),
+            new Drop("minecraft:weeping_vines", 0.03),
+            new Drop("minecraft:twisting_vines", 0.03),
+            new Drop("minecraft:ghast_tear", 0.02),
+            new Drop("minecraft:crimson_nylium", 0.02),
+            new Drop("minecraft:warped_nylium", 0.02));
+
+    /** Every table, in the order the sieve's materials come. */
+    public static final List<List<Drop>> ALL = List.of(GRAVEL, SAND, DIRT, CLAY, SOUL_SAND, SOUL_SOIL);
 
     /** Every drop rolls on its own; {@code random} gives numbers from 0 (included) to 1. */
     public static List<String> roll(List<Drop> drops, DoubleSupplier random) {

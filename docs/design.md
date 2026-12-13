@@ -72,6 +72,8 @@ crook-to-sieve loop, installable as a CurseForge profile.
 - Star Trees: harvest ladders growing upward, one column a tree; harvests are handed in and pay a little growing help; a column opens
   with the chapter that brings in its tree; a tree's own star lights when it grows in the world.
 - Creatures: the island biome follows the normal spawn rules, animals on grass and monsters in the dark; bees come from
-  flowers; cactus, kelp, bamboo, moss, clay and amethyst are rare sieve finds.
+  flowers; cactus, kelp, bamboo, moss, clay and amethyst are rare sieve finds (clay later left the sieve: see the six materials).
 - Sieving: a star for each find, handed in for help with the sifting; three better meshes, flint, iron and diamond, that raise every
   chance.
+- Six things to sieve, each with finds of its own: gravel, sand, dirt, clay, soul sand and soul soil, on two maps. A hammer turns
+  sand into clay and soul sand into soul soil.
