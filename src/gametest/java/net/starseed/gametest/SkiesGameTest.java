@@ -53,10 +53,17 @@ import net.starseed.quest.Chart;
 import net.starseed.quest.ChartItems;
 import net.starseed.quest.FortressFinder;
 import net.starseed.quest.QuestProgress;
+import net.starseed.quest.TrophyProgress;
+import net.starseed.quest.Trophies;
+import net.starseed.tree.StarSapling;
+import net.minecraft.stats.Stats;
+import net.minecraft.world.entity.EntityTypes;
 import net.starseed.resource.CrucibleBlock;
 import net.starseed.resource.DewBarrelBlock;
 import net.starseed.resource.SieveBlock;
 import net.starseed.tree.SupernovaShape;
+import net.starseed.tree.TrophyBlock;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.starseed.world.VoidNetherGenerator;
 
 public class SkiesGameTest {
@@ -408,6 +415,119 @@ public class SkiesGameTest {
         h.assertTrue(crook.equals(Set.of("stardust")), "crook drops: " + crook);
         Set<String> shears = leafDrops(h, ModContent.SUPERNOVA_LEAVES, new ItemStack(Items.SHEARS));
         h.assertTrue(shears.equals(Set.of("supernova_leaves")), "shears: " + shears);
+        h.succeed();
+    }
+
+    @GameTest
+    public void everyTrophySlotNamesRealThings(GameTestHelper h) {
+        for (Trophies.Slot slot : Trophies.SLOTS) {
+            h.assertTrue(BuiltInRegistries.ITEM.containsKey(Identifier.parse(slot.icon())), slot.id() + " icon " + slot.icon());
+            if (slot.reward() != null) {
+                h.assertTrue(BuiltInRegistries.ITEM.containsKey(Identifier.parse(slot.reward())), slot.id() + " reward");
+            }
+        }
+        for (String farm : Trophies.FARMS) h.assertTrue(BuiltInRegistries.ITEM.containsKey(Identifier.parse(farm)), farm);
+        for (String seed : Trophies.ORCHARD) {
+            h.assertTrue(BuiltInRegistries.BLOCK.getValue(Identifier.parse(seed)) instanceof StarSapling, seed);
+        }
+        h.succeed();
+    }
+
+    @GameTest
+    public void aGatesTrophyIsClaimedOnTheWallOnce(GameTestHelper h) {
+        ServerPlayer player = survivalPlayer(h);
+        h.assertTrue(TrophyProgress.claim(player, "trophy_driftwood") == QuestProgress.Result.LOCKED, "not earned yet");
+        walk(h, player, Chart.CHAPTERS.getFirst(), null);
+        TrophyProgress.update(player);
+        Set<String> lit = TrophyProgress.lit(player);
+        h.assertTrue(lit.contains("trophy_driftwood") && !lit.contains("trophy_ember"), "lit: " + lit);
+        h.assertTrue(TrophyProgress.claim(player, "sifter") == QuestProgress.Result.UNKNOWN, "a haul gives nothing");
+        h.assertTrue(TrophyProgress.claim(player, "trophy_supernova") == QuestProgress.Result.UNKNOWN, "New Dawn gives that one");
+        player.getInventory().clearContent();
+        for (int slot = 0; slot < 36; slot++) player.getInventory().setItem(slot, new ItemStack(Items.STONE, 64));
+        h.assertTrue(TrophyProgress.claim(player, "trophy_driftwood") == QuestProgress.Result.NO_ROOM, "full inventory");
+        player.getInventory().setItem(0, ItemStack.EMPTY);
+        h.assertTrue(TrophyProgress.claim(player, "trophy_driftwood") == QuestProgress.Result.DONE, "claimed");
+        h.assertTrue(TrophyProgress.claim(player, "trophy_driftwood") == QuestProgress.Result.ALREADY, "only once");
+        h.assertTrue(player.getInventory().countItem(ModContent.DRIFTWOOD_TROPHY.asItem()) == 1, "one trophy");
+        player.discard();
+        h.succeed();
+    }
+
+    @GameTest
+    public void aPlayersOwnDeedsLightTheirSlots(GameTestHelper h) {
+        ServerPlayer player = survivalPlayer(h);
+        TrophyProgress.update(player);
+        h.assertTrue(TrophyProgress.lit(player).isEmpty(), "nothing yet: " + TrophyProgress.lit(player));
+
+        player.awardStat(Stats.ENTITY_KILLED.get(EntityTypes.WITHER));
+        TrophyProgress.update(player);
+        h.assertTrue(TrophyProgress.lit(player).equals(Set.of("wither_down")), "after the Wither: " + TrophyProgress.lit(player));
+
+        // Blocks of every kind add up, and only blocks count as placed
+        player.awardStat(Stats.BLOCK_MINED.get(Blocks.COBBLESTONE), 9_999);
+        h.assertTrue(value(player, "miner") == 9_999, "mined " + value(player, "miner"));
+        player.awardStat(Stats.BLOCK_MINED.get(Blocks.STONE));
+        player.awardStat(Stats.ITEM_USED.get(Items.COBBLESTONE), 5);
+        player.awardStat(Stats.ITEM_USED.get(Items.DIAMOND_PICKAXE), 70);
+        h.assertTrue(value(player, "builder") == 5, "placed " + value(player, "builder"));
+        player.awardStat(Stats.CUSTOM.get(Stats.WALK_ONE_CM), 100_000);
+        player.awardStat(Stats.CUSTOM.get(Stats.AVIATE_ONE_CM), 23_000);
+        player.awardStat(Stats.CUSTOM.get(Stats.FALL_ONE_CM), 5_000_000);
+        h.assertTrue(value(player, "traveller") == 123_000, "travelled " + value(player, "traveller"));
+        TrophyProgress.update(player);
+        h.assertTrue(TrophyProgress.lit(player).contains("miner"), "ten thousand mined");
+
+        for (int i = 0; i < 7; i++) {
+            Item farm = BuiltInRegistries.ITEM.getValue(Identifier.parse(Trophies.FARMS.get(i)));
+            player.getInventory().setItem(i, new ItemStack(farm));
+        }
+        TrophyProgress.update(player);
+        h.assertTrue(value(player, "farmhand") == 7, "farms " + value(player, "farmhand"));
+        player.getInventory().clearContent(); // had once is enough
+        player.awardStat(Stats.ITEM_USED.get(BuiltInRegistries.ITEM.getValue(Identifier.parse("nexium:gem_farm"))));
+        TrophyProgress.update(player);
+        h.assertTrue(TrophyProgress.lit(player).contains("farmhand"), "an eighth, set down: " + value(player, "farmhand"));
+
+        var beacon = h.getLevel().getServer().getAdvancements().get(Identifier.withDefaultNamespace("nether/create_full_beacon"));
+        h.assertTrue(beacon != null, "the full beacon advancement is there");
+        for (String criterion : beacon.value().criteria().keySet()) player.getAdvancements().award(beacon, criterion);
+        TrophyProgress.update(player);
+        h.assertTrue(TrophyProgress.lit(player).contains("full_beacon"), "a full beacon");
+        h.assertTrue(!TrophyProgress.lit(player).contains("dragon_down"), "the dragon still stands");
+        player.discard();
+        h.succeed();
+    }
+
+    private static int value(ServerPlayer player, String slot) {
+        return TrophyProgress.value(player, Trophies.find(slot));
+    }
+
+    @GameTest
+    public void aTrophyTurnsToWhoeverSetsItDown(GameTestHelper h) {
+        ServerPlayer player = survivalPlayer(h);
+        BlockPos pos = h.absolutePos(new BlockPos(1, 1, 1));
+        for (Direction looking : new Direction[] {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST}) {
+            player.setYRot(looking.toYRot());
+            ItemStack stack = new ItemStack(ModContent.CURRENT_TROPHY);
+            BlockPlaceContext context = new BlockPlaceContext(player, InteractionHand.MAIN_HAND, stack,
+                    new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
+            BlockState placed = ModContent.CURRENT_TROPHY.getStateForPlacement(context);
+            h.assertTrue(placed.getValue(TrophyBlock.FACING) == looking.getOpposite(), "looking " + looking + ": " + placed);
+        }
+        player.discard();
+        h.succeed();
+    }
+
+    @GameTest
+    public void trophiesDropThemselves(GameTestHelper h) {
+        BlockPos pos = h.absolutePos(new BlockPos(1, 1, 1));
+        for (Block trophy : new Block[] {ModContent.DRIFTWOOD_TROPHY, ModContent.EMBER_TROPHY, ModContent.CURRENT_TROPHY,
+                ModContent.VOID_TROPHY}) {
+            List<ItemStack> drops = Block.getDrops(trophy.defaultBlockState(), h.getLevel(), pos, null, null,
+                    new ItemStack(Items.IRON_PICKAXE));
+            h.assertTrue(drops.size() == 1 && drops.getFirst().is(trophy.asItem()), trophy + " drops " + drops);
+        }
         h.succeed();
     }
 

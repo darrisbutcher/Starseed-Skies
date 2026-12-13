@@ -1,0 +1,1 @@
+{"variants": {"facing=south": {"model": "starseed_skies:block/ember_trophy", "y": 0}, "facing=west": {"model": "starseed_skies:block/ember_trophy", "y": 90}, "facing=north": {"model": "starseed_skies:block/ember_trophy", "y": 180}, "facing=east": {"model": "starseed_skies:block/ember_trophy", "y": 270}}}

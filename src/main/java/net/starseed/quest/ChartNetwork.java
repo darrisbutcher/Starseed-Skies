@@ -14,7 +14,7 @@ import net.starseed.island.SkyStart;
 
 /** What passes between the star chart screen and the server. The server decides everything; the screen only asks. */
 public final class ChartNetwork {
-    public static final int OPEN = 0, HAND_IN = 1, CLAIM = 2;
+    public static final int OPEN = 0, HAND_IN = 1, CLAIM = 2, TROPHY = 3;
 
     public record Request(int action, String quest) implements CustomPacketPayload {
         public static final Type<Request> TYPE = new Type<>(StarseedSkies.id("chart_request"));
@@ -27,11 +27,21 @@ public final class ChartNetwork {
         }
     }
 
+    /** The Trophies map: its lit and claimed slots, and how far each of {@link Trophies#SLOTS} has come, in that order. */
+    public record Wall(List<String> lit, List<String> claimed, List<Integer> values) {
+        static final StreamCodec<RegistryFriendlyByteBuf, Wall> CODEC = StreamCodec.composite(
+                ByteBufCodecs.stringUtf8(64).apply(ByteBufCodecs.list(64)), Wall::lit,
+                ByteBufCodecs.stringUtf8(64).apply(ByteBufCodecs.list(64)), Wall::claimed,
+                ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(64)), Wall::values,
+                Wall::new);
+    }
+
     /**
      * {@code open} makes the client show the chart. {@code note} is a translation key to show on it, or empty. {@code dawn} is the New Dawn
      * of the world.
      */
-    public record State(boolean open, List<String> lit, List<String> claimed, String note, int dawn) implements CustomPacketPayload {
+    public record State(boolean open, List<String> lit, List<String> claimed, String note, int dawn, Wall wall)
+            implements CustomPacketPayload {
         public static final Type<State> TYPE = new Type<>(StarseedSkies.id("chart_state"));
         static final StreamCodec<RegistryFriendlyByteBuf, State> CODEC = StreamCodec.composite(
                 ByteBufCodecs.BOOL, State::open,
@@ -39,6 +49,7 @@ public final class ChartNetwork {
                 ByteBufCodecs.stringUtf8(64).apply(ByteBufCodecs.list(512)), State::claimed,
                 ByteBufCodecs.stringUtf8(128), State::note,
                 ByteBufCodecs.VAR_INT, State::dawn,
+                Wall.CODEC, State::wall,
                 State::new);
 
         @Override
@@ -67,12 +78,18 @@ public final class ChartNetwork {
         if (request.action() == CLAIM && QuestProgress.claim(player, request.quest()) == QuestProgress.Result.NO_ROOM) {
             note = "screen.starseed_skies.chart.no_room";
         }
+        if (request.action() == TROPHY && TrophyProgress.claim(player, request.quest()) == QuestProgress.Result.NO_ROOM) {
+            note = "screen.starseed_skies.chart.no_room";
+        }
         send(player, request.action() == OPEN, note);
     }
 
     public static void send(ServerPlayer player, boolean open, String note) {
+        TrophyProgress.update(player); // so that the wall is as of now
+        Wall wall = new Wall(List.copyOf(TrophyProgress.lit(player)), List.copyOf(TrophyProgress.claimed(player)),
+                Trophies.SLOTS.stream().map(slot -> TrophyProgress.value(player, slot)).toList());
         ServerPlayNetworking.send(player, new State(open, List.copyOf(QuestProgress.lit(player)),
-                List.copyOf(QuestProgress.claimed(player)), note, SkyStart.dawn(player.level())));
+                List.copyOf(QuestProgress.claimed(player)), note, SkyStart.dawn(player.level()), wall));
     }
 
     private ChartNetwork() {}

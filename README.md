@@ -62,6 +62,18 @@ Lighting The Void Gate, at the end of the fourth chapter, earns the **Nova Relic
   off the hand sieve. Worlds that already exist do not change. The count is kept in `config/starseed_skies_new_dawn.txt`, so it
   belongs to that installation of the game.
 
+## Trophies
+
+**Trophies** in the chart's list is a wall of fifteen slots that light by themselves. Nothing is handed in.
+
+- **Gates:** one for each chapter's last star. Click a lit one for its trophy, a block to set down, which turns to face you. The
+  Supernova Trophy comes from New Dawn.
+- **Feats:** kill the Wither, kill the Ender Dragon, grow all seven star trees, get your hands on eight kinds of Nexium farm, and
+  build a full beacon.
+- **Totals:** sift 10,000 blocks, mine 10,000, grow 100 star trees, travel 100 km and place 5,000 blocks.
+
+Trees and sifting count for everyone in a world, the rest for each player. Every world starts with a dark wall.
+
 ## Download
 
 Take the jar from [Releases](https://github.com/darrisbutcher/Starseed-Skies/releases) and put it in your `mods` folder with Fabric API
@@ -97,4 +109,4 @@ stars; click a chapter's name to see its map.
 
 The stars are listed in `src/main/java/net/starseed/quest/Chart.java`; their words are in `tools/GenData.java`.
 
-Not built yet: the other groups.
+Not built yet: the Star Trees, Sieving and Nexium maps.

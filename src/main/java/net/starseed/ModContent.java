@@ -104,6 +104,12 @@ public final class ModContent {
             .strength(1.5F, 1200.0F).sound(SoundType.METAL).noOcclusion().lightLevel(state -> 10),
             new Item.Properties().rarity(Rarity.EPIC));
 
+    // The other chapters' trophies, claimed on the Trophies map
+    public static final Block DRIFTWOOD_TROPHY = trophy("driftwood_trophy");
+    public static final Block EMBER_TROPHY = trophy("ember_trophy");
+    public static final Block CURRENT_TROPHY = trophy("current_trophy");
+    public static final Block VOID_TROPHY = trophy("void_trophy");
+
     // Chapter III: the sieve that runs on Nexus Energy
     public static final Block AUTO_SIEVE = block("auto_sieve", AutoSieveBlock::new,
             BlockBehaviour.Properties.of().strength(2.0F).sound(SoundType.METAL).noOcclusion());
@@ -138,6 +144,11 @@ public final class ModContent {
 
     private static Item.Properties crook(ToolMaterial material) {
         return new Item.Properties().tool(material, BlockTags.LEAVES, 0.0F, -3.0F, 0.0F);
+    }
+
+    private static Block trophy(String name) {
+        return block(name, TrophyBlock::new, BlockBehaviour.Properties.of().strength(1.5F, 1200.0F).sound(SoundType.METAL)
+                .noOcclusion().lightLevel(state -> 7), new Item.Properties().rarity(Rarity.RARE));
     }
 
     private static TreeGrower grower(String tree) {

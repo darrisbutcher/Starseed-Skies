@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.grower.TreeGrower;
 import net.minecraft.world.level.block.state.BlockState;
 import net.starseed.ModContent;
+import net.starseed.quest.TrophyProgress;
 
 /**
  * The Supernova Seed. It grows like the other seeds, only slower, into the one great tree of {@link SupernovaShape}. It waits for as long
@@ -46,6 +47,7 @@ public class SupernovaSapling extends StarSapling {
             level.setBlockAndUpdate(pos, state.setValue(STAGE, 1));
         } else if (room(level, pos)) {
             open(level, pos);
+            TrophyProgress.grown(level, this);
         }
     }
 

@@ -9,6 +9,7 @@ import net.starseed.quest.ChartNetwork;
 import net.starseed.quest.FortressFinder;
 import net.starseed.quest.NexiumBook;
 import net.starseed.quest.StarChartItem;
+import net.starseed.quest.TrophyProgress;
 import net.starseed.resource.FrameEvents;
 import net.starseed.resource.HammerEvents;
 import net.starseed.world.VoidNetherGenerator;
@@ -32,6 +33,7 @@ public class StarseedSkies implements ModInitializer {
         SkyStart.register();
         ChartNetwork.register();
         FortressFinder.register();
+        TrophyProgress.register();
         NexiumBook.register();
         StarChartItem.giveOnFirstJoin(ModContent.STAR_CHART);
     }

@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -22,10 +23,12 @@ import net.starseed.quest.Chart;
 import net.starseed.quest.ChartItems;
 import net.starseed.quest.ChartNetwork;
 import net.starseed.quest.FortressWay;
+import net.starseed.quest.Trophies;
 
 /**
  * The star chart: chapters down the left, the chapter's stars on a map, and the star under the mouse (or the pinned one) along the bottom.
- * Click a chapter to see its map, an open star to hand its items in, a lit one to claim its reward, and right-click to pin.
+ * Click a chapter to see its map, an open star to hand its items in, a lit one to claim its reward, and right-click to pin. The Trophies map
+ * is a wall of slots in the same frame.
  *
  * <p>It is laid out in its own units, each a whole number of screen pixels, so that it fits as drawn (640 by 360 units) even when the game's
  * GUI scale is large. A map that still does not fit is moved by dragging or the wheel.
@@ -43,11 +46,15 @@ public class ChartScreen extends Screen {
      * the next open star.
      */
     private static Chart.Chapter chapter;
+    /** Whether the Trophies map is shown instead of the chapter's. */
+    private static boolean wall;
     private static double panX, panY;
     private static boolean moved;
     private static String pinned;
 
     private final Set<String> lit = new HashSet<>(), claimed = new HashSet<>();
+    private final Set<String> trophies = new HashSet<>(), trophiesClaimed = new HashSet<>();
+    private List<Integer> values = List.of();
     private String note = "";
     private int dawn;
     /** Screen pixels per unit, GUI units per unit, and the screen's size in units. */
@@ -75,6 +82,7 @@ public class ChartScreen extends Screen {
 
     private static void show(Chart.Chapter next) {
         chapter = next;
+        wall = false;
         moved = false;
         panX = panY = 0;
     }
@@ -86,6 +94,11 @@ public class ChartScreen extends Screen {
         claimed.addAll(state.claimed());
         note = state.note();
         dawn = state.dawn();
+        trophies.clear();
+        trophies.addAll(state.wall().lit());
+        trophiesClaimed.clear();
+        trophiesClaimed.addAll(state.wall().claimed());
+        values = state.wall().values();
     }
 
     /** Whether the pinned star is one that shows the way to a fortress. */
@@ -100,29 +113,35 @@ public class ChartScreen extends Screen {
     // ---- state for tests
 
     public boolean isLit(String id) {
-        return lit.contains(id);
+        return lit.contains(id) || trophies.contains(id);
     }
 
     public boolean isClaimed(String id) {
-        return claimed.contains(id);
+        return claimed.contains(id) || trophiesClaimed.contains(id);
     }
 
     public String chapter() {
-        return chapter.id();
+        return wall ? "trophies" : chapter.id();
+    }
+
+    /** How far a trophy slot has come. */
+    public int value(String slot) {
+        int at = Trophies.SLOTS.indexOf(Trophies.find(slot));
+        return at < values.size() ? values.get(at) : 0;
     }
 
     public int dawn() {
         return dawn;
     }
 
-    /** How many lines a star's description takes at this size. The panel along the bottom has room for three. */
+    /** How many lines a star's or a slot's description takes at this size. The panel along the bottom has room for three. */
     public int descriptionLines(String id) {
-        return description(Chart.find(id), detailWidth()).size();
+        return description(Chart.find(id) == null ? "trophy." : "quest.", id, detailWidth()).size();
     }
 
-    /** The middle of a star of the shown chapter, in window pixels. */
+    /** The middle of a star of the shown chapter, or of a slot on the wall, in window pixels. */
     public int[] starInWindow(String id) {
-        int[] at = centre(Chart.find(id));
+        int[] at = wall ? centre(Trophies.find(id)) : centre(Chart.find(id));
         return new int[] {at[0] * scale, at[1] * scale};
     }
 
@@ -203,8 +222,19 @@ public class ChartScreen extends Screen {
         return null;
     }
 
+    /** How far apart the wall's columns and rows are. */
+    private int across() {
+        return compact() ? 70 : 82;
+    }
+
+    private int down() {
+        return compact() ? 60 : 68;
+    }
+
     /** The box round every star of the chapter, measured from the first one: left, top, right, bottom. */
-    private static int[] bounds() {
+    private int[] bounds() {
+        // The wall has the rows' names to the left of it and the slots' names under them
+        if (wall) return new int[] {-across() / 2 - 47, -NODE / 2 - 3, across() * 4 + across() / 2, down() * 2 + 30};
         int[] box = {0, 0, 0, 0};
         for (Chart.Quest quest : chapter.quests()) {
             int x = (int) Math.round(quest.x() * COLUMN), y = (int) Math.round(quest.y() * ROW);
@@ -232,6 +262,10 @@ public class ChartScreen extends Screen {
         return new int[] {originX() + (int) Math.round(quest.x() * COLUMN), originY() + (int) Math.round(quest.y() * ROW)};
     }
 
+    private int[] centre(Trophies.Slot slot) {
+        return new int[] {originX() + slot.column() * across(), originY() + slot.row() * down()};
+    }
+
     private void clampPan() {
         int[] box = bounds();
         panX = Mth.clamp(panX, 0, Math.max(0, box[2] - box[0] - (mapX1() - mapX0())));
@@ -240,6 +274,10 @@ public class ChartScreen extends Screen {
 
     /** Puts the first open star in the middle of a map that does not fit. */
     private void focus() {
+        if (wall) {
+            panX = panY = 0;
+            return;
+        }
         Chart.Quest quest = next();
         int[] box = bounds();
         panX = quest.x() * COLUMN - box[0] - (mapX1() - mapX0()) / 2.0;
@@ -264,8 +302,22 @@ public class ChartScreen extends Screen {
         return lit.contains(quest.id()) && (!claimed.contains(quest.id()) || relicDue(quest));
     }
 
+    /** Whether a slot has a trophy to hand out. */
+    private boolean waiting(Trophies.Slot slot) {
+        return slot.reward() != null && trophies.contains(slot.id()) && !trophiesClaimed.contains(slot.id());
+    }
+
+    private Trophies.Slot slotAt(double x, double y) {
+        if (!wall || x < mapX0() || x >= mapX1() || y < mapY0() || y >= mapY1()) return null;
+        for (Trophies.Slot slot : Trophies.SLOTS) {
+            int[] at = centre(slot);
+            if (Math.abs(x - at[0]) <= 13 && Math.abs(y - at[1]) <= 13) return slot;
+        }
+        return null;
+    }
+
     private Chart.Quest starAt(double x, double y) {
-        if (x < mapX0() || x >= mapX1() || y < mapY0() || y >= mapY1()) return null;
+        if (wall || x < mapX0() || x >= mapX1() || y < mapY0() || y >= mapY1()) return null;
         for (Chart.Quest quest : chapter.quests()) {
             int[] at = centre(quest);
             if (Math.abs(x - at[0]) <= 13 && Math.abs(y - at[1]) <= 13) return quest;
@@ -279,7 +331,12 @@ public class ChartScreen extends Screen {
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         double x = event.x() / factor, y = event.y() / factor;
         Chart.Quest quest = starAt(x, y);
+        Trophies.Slot slot = slotAt(x, y);
         if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
+            if (slot != null) {
+                if (waiting(slot)) ClientPlayNetworking.send(new ChartNetwork.Request(ChartNetwork.TROPHY, slot.id()));
+                return true;
+            }
             if (quest != null) {
                 if (Chart.open(quest, lit)) ClientPlayNetworking.send(new ChartNetwork.Request(ChartNetwork.HAND_IN, quest.id()));
                 else if (waiting(quest)) ClientPlayNetworking.send(new ChartNetwork.Request(ChartNetwork.CLAIM, quest.id()));
@@ -287,9 +344,16 @@ public class ChartScreen extends Screen {
             }
             if (x >= 4 && x < 4 + sideWidth()) {
                 for (Entry entry : entries()) {
+                    if (y < entry.y() - 3 || y >= entry.y() + 11) continue;
                     Chart.Chapter picked = written(entry.key());
-                    if (picked != null && picked != chapter && y >= entry.y() - 3 && y < entry.y() + 11 && Chart.unlocked(picked, lit)) {
+                    if (picked != null && (wall || picked != chapter) && Chart.unlocked(picked, lit)) {
                         show(picked);
+                        focus();
+                        clampPan();
+                        note = "";
+                    } else if (!wall && entry.key().equals("chapter.trophies")) {
+                        wall = true;
+                        moved = false;
                         focus();
                         clampPan();
                         note = "";
@@ -300,8 +364,9 @@ public class ChartScreen extends Screen {
             dragging = x >= mapX0() && y >= mapY0() && y < mapY1();
             return true;
         }
-        if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT && quest != null) {
-            pinned = quest.id().equals(pinned) ? null : quest.id();
+        if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT && (quest != null || slot != null)) {
+            String id = quest != null ? quest.id() : slot.id();
+            pinned = id.equals(pinned) ? null : id;
             return true;
         }
         return super.mouseClicked(event, doubleClick);
@@ -369,15 +434,55 @@ public class ChartScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(g, mouseX, mouseY, partialTick);
-        Chart.Quest hovered = starAt(mouseX / factor, mouseY / factor);
-        Chart.Quest pin = pinned == null ? null : here(pinned);
         g.pose().pushMatrix();
         g.pose().scale(factor, factor);
-        map(g, hovered, pin);
-        chapters(g);
-        header(g);
-        detail(g, hovered != null ? hovered : pin != null ? pin : next());
+        if (wall) {
+            Trophies.Slot hovered = slotAt(mouseX / factor, mouseY / factor);
+            Trophies.Slot pin = pinned == null ? null : Trophies.find(pinned);
+            wallMap(g, hovered, pin);
+            chapters(g);
+            header(g);
+            detail(g, hovered != null ? hovered : pin != null ? pin : nextSlot());
+        } else {
+            Chart.Quest hovered = starAt(mouseX / factor, mouseY / factor);
+            Chart.Quest pin = pinned == null ? null : here(pinned);
+            map(g, hovered, pin);
+            chapters(g);
+            header(g);
+            detail(g, hovered != null ? hovered : pin != null ? pin : next());
+        }
         g.pose().popMatrix();
+    }
+
+    /** The first slot still dark, which the panel describes when nothing is pointed at. */
+    private Trophies.Slot nextSlot() {
+        return Trophies.SLOTS.stream().filter(slot -> !trophies.contains(slot.id())).findFirst().orElse(Trophies.SLOTS.getFirst());
+    }
+
+    private void wallMap(GuiGraphicsExtractor g, Trophies.Slot hovered, Trophies.Slot pin) {
+        g.enableScissor(mapX0(), mapY0(), mapX1(), mapY1());
+        for (Trophies.Slot slot : Trophies.SLOTS) {
+            int[] at = centre(slot);
+            String state = trophies.contains(slot.id()) ? "lit" : "locked";
+            g.blit(RenderPipelines.GUI_TEXTURED, texture((slot.row() == 0 ? "node_big_" : "node_") + state), at[0] - NODE / 2,
+                    at[1] - NODE / 2, 0, 0, NODE, NODE, NODE, NODE);
+            g.item(new ItemStack(ChartItems.of(slot.icon())), at[0] - 8, at[1] - 8);
+        }
+        g.nextStratum(); // above the items
+        for (Trophies.Slot slot : Trophies.SLOTS) {
+            int[] at = centre(slot);
+            boolean done = trophies.contains(slot.id());
+            if (!done) g.fill(at[0] - 8, at[1] - 8, at[0] + 8, at[1] + 8, DIM);
+            if (waiting(slot)) g.blit(RenderPipelines.GUI_TEXTURED, REWARD, at[0] + 3, at[1] - 19, 0, 0, 16, 16, 32, 32, 32, 32);
+            Component name = Component.translatable("trophy.starseed_skies." + slot.id());
+            g.text(font, name, at[0] - font.width(name) / 2, at[1] + 20, done ? WHITE : GREY, true);
+        }
+        for (int row = 0; row < Trophies.ROWS.size(); row++) {
+            g.text(font, words("row." + Trophies.ROWS.get(row)), originX() - across() / 2 - 47, originY() + row * down() - 4, TEAL, true);
+        }
+        if (pin != null) brackets(g, centre(pin), GOLD);
+        if (hovered != null) brackets(g, centre(hovered), WHITE);
+        g.disableScissor();
     }
 
     private void map(GuiGraphicsExtractor g, Chart.Quest hovered, Chart.Quest pin) {
@@ -448,11 +553,12 @@ public class ChartScreen extends Screen {
                 continue;
             }
             Chart.Chapter each = written(entry.key());
-            boolean open = each != null && Chart.unlocked(each, lit);
-            if (each == chapter) g.fill(9, entry.y() - 3, sideWidth() - 2, entry.y() + 11, 0x3C2FD6CF);
+            boolean isWall = entry.key().equals("chapter.trophies");
+            boolean open = isWall || each != null && Chart.unlocked(each, lit);
+            if (wall ? isWall : each == chapter) g.fill(9, entry.y() - 3, sideWidth() - 2, entry.y() + 11, 0x3C2FD6CF);
             g.text(font, words(entry.key()), compact() ? 14 : 18, entry.y(), open ? WHITE : GREY, true);
             if (open) {
-                String count = litIn(each) + "/" + each.quests().size();
+                String count = isWall ? trophies.size() + "/" + Trophies.SLOTS.size() : litIn(each) + "/" + each.quests().size();
                 g.text(font, count, sideWidth() - 4 - font.width(count), entry.y(), GREY, true);
             }
         }
@@ -463,9 +569,10 @@ public class ChartScreen extends Screen {
     }
 
     private void header(GuiGraphicsExtractor g) {
-        int x = mapX0() + 12, total = chapter.quests().size(), done = litIn(chapter);
-        g.text(font, words("chapter." + chapter.id()), x, 12, WHITE, true);
-        g.text(font, words("lit", done, total), x, 24, GREY, true);
+        int x = mapX0() + 12, total = wall ? Trophies.SLOTS.size() : chapter.quests().size();
+        int done = wall ? trophies.size() : litIn(chapter);
+        g.text(font, words("chapter." + chapter()), x, 12, WHITE, true);
+        g.text(font, words(wall ? "wall_lit" : "lit", done, total), x, 24, GREY, true);
         int bar = compact() ? 90 : 156, left = w - 14 - bar;
         if (dawn > 0) {
             Component words = words("new_dawn", dawn);
@@ -479,25 +586,73 @@ public class ChartScreen extends Screen {
         return w - mapX0() - 12;
     }
 
-    private List<FormattedCharSequence> description(Chart.Quest quest, int width) {
-        return font.split(Component.translatable("quest.starseed_skies." + quest.id() + ".desc"), width - 56);
+    private List<FormattedCharSequence> description(String kind, String id, int width) {
+        return font.split(Component.translatable(kind + "starseed_skies." + id + ".desc"), width - 56);
     }
 
-    private void detail(GuiGraphicsExtractor g, Chart.Quest quest) {
+    /** The panel along the bottom, with the icon, name and description that a star and a slot both have. */
+    private void about(GuiGraphicsExtractor g, String kind, String id, String icon) {
         int x = mapX0() + 4, height = detailHeight(), y = h - height - 4, width = detailWidth();
         panel(g, x, y, width, height);
         g.pose().pushMatrix();
         g.pose().translate(x + 8, y + 10);
         g.pose().scale(2, 2);
-        g.item(new ItemStack(ChartItems.of(quest.icon())), 0, 0);
+        g.item(new ItemStack(ChartItems.of(icon)), 0, 0);
         g.pose().popMatrix();
 
-        int text = x + 48;
-        String key = "quest.starseed_skies." + quest.id();
-        g.text(font, Component.translatable(key), text, y + 7, PEACH, true);
+        g.text(font, Component.translatable(kind + "starseed_skies." + id), x + 48, y + 7, PEACH, true);
+        List<FormattedCharSequence> lines = description(kind, id, width);
+        for (int i = 0; i < Math.min(3, lines.size()); i++) g.text(font, lines.get(i), x + 48, y + 19 + i * 11, WHITE, true);
+    }
+
+    /** The bottom line of the panel: what there is to do, and how to pin. */
+    private void foot(GuiGraphicsExtractor g, Component status, Component hint) {
+        int x = mapX0() + 4, height = detailHeight(), y = h - height - 4, bottom = y + height - 13;
+        g.text(font, status, x + 48, bottom, GREY, true);
+        if (!compact()) g.text(font, hint, x + detailWidth() - 8 - font.width(hint), bottom, GREY, true);
+    }
+
+    private void detail(GuiGraphicsExtractor g, Trophies.Slot slot) {
+        int x = mapX0() + 4, y = h - detailHeight() - 4, text = x + 48, row = y + 53;
+        about(g, "trophy.", slot.id(), slot.icon());
+        boolean done = trophies.contains(slot.id());
+        if (slot.target() > 1) {
+            int value = done ? slot.target() : value(slot.id());
+            Component progress = slot.goal() == Trophies.Goal.TRAVELLED
+                    ? words("kilometres", kilometres(value), String.valueOf(slot.target() / Trophies.KILOMETRE))
+                    : words("of", number(value), number(slot.target()));
+            g.text(font, progress, text, row + 4, WHITE, true);
+            int left = text + Math.max(font.width(progress) + 12, 100), bar = compact() ? 90 : 156;
+            g.fill(left, row + 5, left + bar, row + 11, 0xFF2A2350);
+            g.fill(left, row + 5, left + (int) ((long) bar * value / slot.target()), row + 11, TEAL);
+        } else if (slot.reward() != null) {
+            g.text(font, words("reward"), text, row + 4, GREY, true);
+            g.item(new ItemStack(ChartItems.of(slot.reward())), text + font.width(words("reward")) + 6, row);
+        } else if (slot.goal() == Trophies.Goal.GATE) {
+            g.text(font, words("from_new_dawn"), text, row + 4, GREY, true);
+        }
+
+        Component status;
+        if (waiting(slot)) status = note.isEmpty() ? words("claim_trophy") : Component.translatable(note);
+        else if (done) status = words(slot.reward() == null ? "shown" : "claimed");
+        else status = words("by_itself");
+        foot(g, status, words("pin_slot"));
+    }
+
+    private static String number(int value) {
+        return String.format(Locale.ROOT, "%,d", value);
+    }
+
+    /** Centimetres as kilometres with one decimal, rounded down so as not to say a haul is done before it is. */
+    private static String kilometres(int centimetres) {
+        int tenths = centimetres / (Trophies.KILOMETRE / 10);
+        return tenths / 10 + "." + tenths % 10;
+    }
+
+    private void detail(GuiGraphicsExtractor g, Chart.Quest quest) {
+        int x = mapX0() + 4, y = h - detailHeight() - 4, width = detailWidth(), text = x + 48;
+        about(g, "quest.", quest.id(), quest.icon());
         if (FortressWay.STARS.contains(quest.id())) fortress(g, x + width - 8, y);
-        List<FormattedCharSequence> lines = description(quest, width);
-        for (int i = 0; i < Math.min(3, lines.size()); i++) g.text(font, lines.get(i), text, y + 19 + i * 11, WHITE, true);
 
         int row = y + 53;
         Component needs = words(quest.needs() == null ? "needs_nothing" : "needs");
@@ -524,10 +679,7 @@ public class ChartScreen extends Screen {
             }
         }
 
-        int bottom = y + height - 13;
-        g.text(font, status(quest), text, bottom, GREY, true);
-        Component hint = words("pin");
-        if (!compact()) g.text(font, hint, x + width - 8 - font.width(hint), bottom, GREY, true);
+        foot(g, status(quest), words("pin"));
     }
 
     /** The way to a fortress, at the right of the title's line, on the stars that need one. */

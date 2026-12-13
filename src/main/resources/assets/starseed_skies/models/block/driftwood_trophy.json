@@ -1,0 +1,9 @@
+{"parent": "minecraft:block/block", "textures": {"particle": "starseed_skies:block/driftwood_trophy", "body": "starseed_skies:block/driftwood_trophy", "glow": "starseed_skies:block/driftwood_trophy_glow", "base": "starseed_skies:block/trophy_base"},
+"elements": [
+{"from": [2, 0, 2], "to": [14, 2, 14], "faces": {"down": {"texture": "#base"}, "up": {"texture": "#base"}, "north": {"texture": "#base"}, "south": {"texture": "#base"}, "west": {"texture": "#base"}, "east": {"texture": "#base"}}},
+{"from": [4, 2, 4], "to": [12, 3, 12], "faces": {"down": {"texture": "#body"}, "up": {"texture": "#body"}, "north": {"texture": "#body"}, "south": {"texture": "#body"}, "west": {"texture": "#body"}, "east": {"texture": "#body"}}},
+{"from": [7, 3, 7], "to": [9, 8, 9], "faces": {"down": {"texture": "#body"}, "up": {"texture": "#body"}, "north": {"texture": "#body"}, "south": {"texture": "#body"}, "west": {"texture": "#body"}, "east": {"texture": "#body"}}},
+{"from": [4, 8, 4], "to": [12, 10, 12], "faces": {"down": {"texture": "#glow"}, "up": {"texture": "#glow"}, "north": {"texture": "#glow"}, "south": {"texture": "#glow"}, "west": {"texture": "#glow"}, "east": {"texture": "#glow"}}},
+{"from": [5.5, 10, 5.5], "to": [10.5, 12, 10.5], "faces": {"down": {"texture": "#glow"}, "up": {"texture": "#glow"}, "north": {"texture": "#glow"}, "south": {"texture": "#glow"}, "west": {"texture": "#glow"}, "east": {"texture": "#glow"}}},
+{"from": [6.5, 12, 6.5], "to": [9.5, 14, 9.5], "faces": {"down": {"texture": "#glow"}, "up": {"texture": "#glow"}, "north": {"texture": "#glow"}, "south": {"texture": "#glow"}, "west": {"texture": "#glow"}, "east": {"texture": "#glow"}}},
+{"from": [7.5, 14, 7.5], "to": [8.5, 16, 8.5], "faces": {"down": {"texture": "#body"}, "up": {"texture": "#body"}, "north": {"texture": "#body"}, "south": {"texture": "#body"}, "west": {"texture": "#body"}, "east": {"texture": "#body"}}}]}
