@@ -53,7 +53,7 @@ public final class ModContent {
             BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LOG));
     public static final Block STAR_LEAVES = block("star_leaves", p -> new TintedParticleLeavesBlock(0.01F, p),
             BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LEAVES));
-    public static final Block STAR_SAPLING = block("star_sapling", p -> new StarSapling(grower("starwood"), p),
+    public static final Block STAR_SAPLING = block("star_sapling", p -> new StarSapling(grower("starwood", "starwood_bees"), p),
             BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_SAPLING));
     public static final Block STONE_LEAVES = block("stone_leaves", p -> new TintedParticleLeavesBlock(0.01F, p),
             BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LEAVES));
@@ -152,10 +152,16 @@ public final class ModContent {
     }
 
     private static TreeGrower grower(String tree) {
+        return grower(tree, null);
+    }
+
+    private static TreeGrower grower(String tree, String byFlowers) {
         ResourceKey<Feature> feature = ResourceKey.create(Registries.FEATURE, StarseedSkies.id(tree));
-        // Trees, two-by-two trees (none), trees near flowers (none), and the shortest tree
-        return new TreeGrower(StarseedSkies.MOD_ID + ":" + tree,
-                WeightedList.of(feature), WeightedList.of(), WeightedList.of(), feature);
+        // Trees, two-by-two trees (none), trees near flowers, and the shortest tree
+        return new TreeGrower(StarseedSkies.MOD_ID + ":" + tree, WeightedList.of(feature), WeightedList.of(),
+                byFlowers == null ? WeightedList.of()
+                        : WeightedList.of(ResourceKey.create(Registries.FEATURE, StarseedSkies.id(byFlowers))),
+                feature);
     }
 
     private static Block block(String name, Function<BlockBehaviour.Properties, Block> factory, BlockBehaviour.Properties properties) {

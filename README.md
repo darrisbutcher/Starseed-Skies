@@ -62,6 +62,22 @@ Lighting The Void Gate, at the end of the fourth chapter, earns the **Nova Relic
   off the hand sieve. Worlds that already exist do not change. The count is kept in `config/starseed_skies_new_dawn.txt`, so it
   belongs to that installation of the game.
 
+## Life in the Star Sea
+
+A Starseed world has its animals and monsters, by the usual rules of the game: nothing appears within 24 blocks of you, so the small
+starting rock is safe while you stand on it.
+
+- **Animals.** Cows, sheep, pigs, chickens, horses and frogs appear on grass in daylight. Build a pasture out from your island. They
+  are slow to come to a small one: about one group of four every 40 minutes on 16 by 16 blocks, every 11 minutes on 32 by 32, and
+  faster the lower in the world it is.
+- **Monsters.** Zombies, skeletons, spiders, creepers, endermen, witches and slimes come to dark places. A zombie villager can be cured
+  for villagers.
+- **Water.** A pool three deep draws cod, salmon and squid. Roof it over for drowned and guardians.
+- **Flowers and bees.** Bone meal on grass grows flowers. A Starwood grown beside one now and then carries a bee nest.
+- **Rare finds.** Sieved dirt now and then hides cactus, bamboo or moss; sieved gravel, clay, kelp or amethyst.
+
+Worlds made before this get all of it too.
+
 ## Star Trees
 
 **Star Trees** in the chart's list shows each tree as a column that grows upward.

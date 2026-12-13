@@ -166,6 +166,28 @@ public class AutoSieveGameTest {
         });
     }
 
+    /** A block can turn up more kinds than there are output slots, so one with no slot of its own does not stop the work. */
+    @GameTest(maxTicks = 800)
+    public void aKindWithNoSlotDoesNotStopAnAutoSieveWithRoom(GameTestHelper h) {
+        AutoSieveBlockEntity sieve = place(h, POS);
+        sieve.setItem(INPUT, new ItemStack(Items.GRAVEL, 10));
+        sieve.setItem(MESH, new ItemStack(ModContent.STRING_MESH));
+        // Nine kinds that gravel never holds, one of each: no stack is full, but nothing sifted has a slot
+        Item[] others = {Items.STONE, Items.ANDESITE, Items.DIORITE, Items.GRANITE, Items.TUFF, Items.BASALT, Items.CALCITE,
+                Items.DEEPSLATE, Items.SANDSTONE};
+        for (int i = 0; i < others.length; i++) sieve.setItem(FIRST_OUTPUT + i, new ItemStack(others[i]));
+        charge(h, POS);
+        h.runAfterDelay(10 * TICKS + 30, () -> {
+            h.assertTrue(sieve.getItem(INPUT).isEmpty(), "sifted on: " + sieve.getItem(INPUT));
+            h.assertTrue(finds(sieve) == others.length, "nothing fitted");
+            sieve.setItem(FIRST_OUTPUT, ItemStack.EMPTY);
+        });
+        h.runAfterDelay(10 * TICKS + 35, () -> {
+            h.assertTrue(!sieve.getItem(FIRST_OUTPUT).isEmpty(), "what was waiting moved in");
+            h.succeed();
+        });
+    }
+
     @GameTest
     public void aBrokenAutoSieveDropsWhatItHeld(GameTestHelper h) {
         AutoSieveBlockEntity sieve = place(h, POS);
