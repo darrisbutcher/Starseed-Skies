@@ -73,6 +73,16 @@ public final class ModContent {
     public static final Block CRUCIBLE = block("crucible", CrucibleBlock::new, BlockBehaviour.Properties.of().strength(2.0F)
             .sound(SoundType.STONE).noOcclusion().lightLevel(state -> state.getValue(CrucibleBlock.LAVA) ? 12 : 0));
 
+    // Chapter IV: the gem trees
+    public static final Block DIAMOND_LEAVES = block("diamond_leaves", p -> new TintedParticleLeavesBlock(0.01F, p),
+            BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LEAVES));
+    public static final Block DIAMOND_SAPLING = block("diamond_sapling", p -> new Sapling(grower("diamondbloom"), p),
+            BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_SAPLING));
+    public static final Block EMERALD_LEAVES = block("emerald_leaves", p -> new TintedParticleLeavesBlock(0.01F, p),
+            BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LEAVES));
+    public static final Block EMERALD_SAPLING = block("emerald_sapling", p -> new Sapling(grower("emeraldbloom"), p),
+            BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_SAPLING));
+
     // Chapter III: the sieve that runs on Nexus Energy
     public static final Block AUTO_SIEVE = block("auto_sieve", AutoSieveBlock::new,
             BlockBehaviour.Properties.of().strength(2.0F).sound(SoundType.METAL).noOcclusion());
@@ -86,6 +96,12 @@ public final class ModContent {
 
     /** Opens chapter III. The Ember Gate hands it out. */
     public static final Item CURRENT_RELIC = item("current_relic", Item::new, new Item.Properties().stacksTo(1).fireResistant());
+
+    /** Opens chapter IV. The Current Gate hands it out. */
+    public static final Item VOID_RELIC = item("void_relic", Item::new, new Item.Properties().stacksTo(1).fireResistant());
+
+    /** For chapter V. The Void Gate hands it out. */
+    public static final Item NOVA_RELIC = item("nova_relic", Item::new, new Item.Properties().stacksTo(1).fireResistant());
 
     public static final Item STARDUST = item("stardust", Item::new, new Item.Properties());
     public static final Item PEBBLE = item("pebble", Item::new, new Item.Properties());

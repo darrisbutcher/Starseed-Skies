@@ -1,0 +1,3 @@
+{"type": "minecraft:crafting_shapeless", "category": "misc",
+ "ingredients": ["starseed_skies:stone_sapling", "nexium:diamond_nugget", "nexium:diamond_nugget", "nexium:diamond_nugget", "nexium:diamond_nugget"],
+ "result": {"id": "starseed_skies:diamond_sapling"}}

@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["BDB", "OOO", "OOO"], "key": {"B": "minecraft:blaze_rod", "D": "minecraft:diamond", "O": "minecraft:obsidian"}, "result": {"id": "minecraft:end_portal_frame"}}

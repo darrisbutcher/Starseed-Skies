@@ -10,7 +10,7 @@ It is written from scratch: don't copy code from Nexium Skyblock. Design: `docs/
 - Show renders or previews of visual changes (textures, screens, islands) and wait for approval before adding
   them to the mod. Proposed art lives in `docs/previews`, not in `src/main/resources`.
 - Preview every new visual at 16x16, 32x32 and 64x64; the owner picks which size goes in the mod.
-  (The tools and string mesh are in at 64x64; the seeds, stardust, pebble, logs, leaves and sieve block at 16x16; chapter II's seeds, leaves, Dew Barrel, Crucible and Ember Relic at 16x16; chapter III's Current Relic and Auto Sieve at 16x16; the star chart's sky and stars, the Star Chart item, the reward
+  (The tools and string mesh are in at 64x64; the seeds, stardust, pebble, logs, leaves and sieve block at 16x16; chapter II's seeds, leaves, Dew Barrel, Crucible and Ember Relic at 16x16; chapter III's Current Relic and Auto Sieve at 16x16; chapter IV's gem trees and Void and Nova Relics at 16x16; the star chart's sky and stars, the Star Chart item, the reward
 marker and the title screen at 32x32.)
 - Ask which version a change goes to before bumping `mod_version`.
 - No new release until everything is built (said 2026-12-13): leave `mod_version` alone, merge finished work into `main`, and gather its
@@ -38,7 +38,9 @@ Run Gradle one command at a time.
 - `java tools\GenTitlePreviews.java <minecraft-client.jar>` redraws the title screen previews.
 - `java tools\GenEmberPreviews.java <minecraft-client.jar> <nexium.jar>` redraws chapter II's previews and writes its approved art into
   the mod.
-- `java tools\GenCurrentPreviews.java <minecraft-client.jar> <nexium.jar>` does the same for chapter III.
+- `java tools\GenCurrentPreviews.java <minecraft-client.jar> <nexium.jar>` does the same for chapter III, and `GenVoidPreviews.java`
+  for chapter IV.
+- New worlds get the void Nether (`net.starseed.world.VoidNetherGenerator`). A world keeps the Nether it was made with.
 
 ## 26.3 things that were learned the hard way
 
@@ -49,5 +51,7 @@ Run Gradle one command at a time.
 - Loom's `ClientProductionRunTask` does not pass Minecraft's own JVM options. Without `-XX:StackShadowPages=32` the game crashed in
   `jvm.dll` while loading, both times it was tried.
 - Loot conditions are `"condition": {"type": ...}`.
+- Any Nether generator but Minecraft's own marks a world "experimental", with a warning on every load, and Fabric only settles that
+  for dimensions outside the `minecraft` namespace; `WorldDimensionsMixin` does it for the void Nether.
 - Nexium multiplies what machines use and hold by `machineEnergyMultiplier`, 5 unless changed; generators are not multiplied. Pass
   base costs to `MachineEnergy.scale`: a base of 8 NE/t is what one Combustion Generator (40 NE/t) can run.

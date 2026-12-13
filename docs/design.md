@@ -60,3 +60,5 @@ crook-to-sieve loop, installable as a CurseForge profile.
 - The star theme.
 - Chapter III: a powered Auto Sieve; gravel and logs come from Nexium's Generator and Tree farms; star trees stay a hand job;
   sugar cane comes rarely from sieved dirt.
+- Chapter IV: End Portal Frames are crafted, since no stronghold can generate in a Starseed world; diamonds and emeralds grow on gem
+  trees; the Nether of a new world is a void one; the Wither and the Ender Dragon stand before the Nova Relic.
