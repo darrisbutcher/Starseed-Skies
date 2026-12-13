@@ -7,6 +7,15 @@ Pull requests are squash merged, so each one is a single commit on `main`.
 
 Chapters III, IV and V of the star chart, **Current**, **Void** and **Supernova**, and the **Star Trees** and **Trophies** maps.
 
+### Life in the Star Sea
+
+* **Animals.** Cows, sheep, pigs, chickens, horses and frogs now appear on grass, and cod, salmon and squid in water three deep.
+* **Monsters** come to dark places, drowned and guardians to roofed pools. Cure a zombie villager for villagers.
+* **Flowers and bees.** Bone meal on grass grows flowers, and a Starwood grown beside one can carry a bee nest.
+* **Rare sieve finds:** cactus, bamboo and moss in dirt; clay, kelp and amethyst in gravel. The Auto Sieve keeps working when a find
+  has no slot of its own.
+* Worlds made before this get all of it too. All 22 of Nexium's one-block farms can now be built.
+
 ### Star Trees
 
 * **A column for each tree.** Its own star lights when the tree grows, and shows how the seed is made.

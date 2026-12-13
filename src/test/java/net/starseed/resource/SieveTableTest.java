@@ -25,6 +25,15 @@ class SieveTableTest {
         assertEquals(0.03, cane.chance());
     }
 
+    /** Nothing else gives these, and Nexium's gourd, bamboo and moss farms are built from them. */
+    @Test
+    void sievingSometimesTurnsUpWhatTheSkyHasNone() {
+        List<String> gravel = SieveTable.GRAVEL.stream().map(SieveTable.Drop::item).toList();
+        List<String> dirt = SieveTable.DIRT.stream().map(SieveTable.Drop::item).toList();
+        assertTrue(gravel.containsAll(List.of("minecraft:clay_ball", "minecraft:amethyst_shard", "minecraft:kelp")), gravel.toString());
+        assertTrue(dirt.containsAll(List.of("minecraft:cactus", "minecraft:bamboo", "minecraft:moss_block")), dirt.toString());
+    }
+
     @Test
     void everyChanceIsARealChance() {
         for (List<SieveTable.Drop> table : List.of(SieveTable.GRAVEL, SieveTable.DIRT)) {

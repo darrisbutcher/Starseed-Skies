@@ -15,7 +15,10 @@ public final class SieveTable {
             new Drop("minecraft:copper_nugget", 0.20),
             new Drop("minecraft:gold_nugget", 0.05),
             new Drop("minecraft:redstone", 0.08),
-            new Drop("minecraft:lapis_lazuli", 0.05));
+            new Drop("minecraft:lapis_lazuli", 0.05),
+            new Drop("minecraft:clay_ball", 0.15), // common for a rare find: a Moss Farm is built from over a thousand
+            new Drop("minecraft:amethyst_shard", 0.02),
+            new Drop("minecraft:kelp", 0.02));
 
     public static final List<Drop> DIRT = List.of(
             new Drop("starseed_skies:pebble", 0.50),
@@ -24,7 +27,10 @@ public final class SieveTable {
             new Drop("minecraft:pumpkin_seeds", 0.05),
             new Drop("minecraft:melon_seeds", 0.05),
             new Drop("starseed_skies:stardust", 0.05),
-            new Drop("minecraft:sugar_cane", 0.03));
+            new Drop("minecraft:sugar_cane", 0.03),
+            new Drop("minecraft:cactus", 0.02),
+            new Drop("minecraft:bamboo", 0.02),
+            new Drop("minecraft:moss_block", 0.02));
 
     /** Every drop rolls on its own; {@code random} gives numbers from 0 (included) to 1. */
     public static List<String> roll(List<Drop> drops, DoubleSupplier random) {

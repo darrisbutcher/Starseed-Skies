@@ -538,16 +538,33 @@ public class GenData {
 
     static void world() throws IOException {
         tree("starwood", "star_leaves", 4);
+        // Grown beside a flower, now and then with a bee nest, as often as an oak
+        tree("starwood_bees", "star_leaves", 4, "{\"type\": \"minecraft:beehive\", \"probability\": 0.05}");
         tree("stonebloom", "stone_leaves", 3);
         tree("ironbloom", "iron_leaves", 3);
         tree("copperbloom", "copper_leaves", 3);
         tree("goldbloom", "gold_leaves", 3);
         tree("diamondbloom", "diamond_leaves", 3);
         tree("emeraldbloom", "emerald_leaves", 3);
+        // The island's biome: nothing generates in it, but it says which creatures appear and what bone meal can grow
+        String creatures = String.join(", ",
+                spawns("creature", spawn("sheep", 12, 4), spawn("pig", 10, 4), spawn("chicken", 10, 4), spawn("cow", 8, 4),
+                        spawn("horse", 5, 2, 6), spawn("frog", 10, 2, 5)),
+                spawns("monster", spawn("spider", 100, 4), spawn("zombie", 95, 4), spawn("zombie_villager", 5, 1),
+                        spawn("skeleton", 100, 4), spawn("creeper", 100, 4), spawn("slime", 100, 4), spawn("enderman", 10, 1, 4),
+                        spawn("witch", 5, 1), spawn("drowned", 100, 1), spawn("guardian", 20, 1, 2)),
+                spawns("water_creature", spawn("squid", 2, 1, 4)),
+                spawns("water_ambient", spawn("cod", 10, 3, 6), spawn("salmon", 5, 1, 5)));
         write("data/" + NS + "/worldgen/biome/starsea.json", """
-                {"attributes": {"minecraft:visual/sky_color": "#7ba4ff"},
-                 "carvers": [], "features": [], "has_precipitation": false, "temperature": 0.8, "downfall": 0.4,
-                 "effects": {"water_color": "#3f76e4"}}""");
+                {"attributes": {"minecraft:visual/sky_color": "#7ba4ff",
+                  "minecraft:gameplay/natural_mob_spawns": {"modifier": "overlay",
+                    "argument": {"spawn_costs": {}, "spawns_by_category": {%s}}}},
+                 "carvers": [], "features": [[], [], [], [], [], [], [], [], [], ["minecraft:flower_default", "minecraft:flower_plain"]],
+                 "has_precipitation": false, "temperature": 0.8, "downfall": 0.4,
+                 "effects": {"water_color": "#3f76e4"}}""".formatted(creatures));
+        // Without these two tags slimes would keep to deep slime chunks, and drowned to water below the bottom of the world
+        tag("minecraft/tags/worldgen/biome/allows_surface_slime_spawns", NS + ":starsea");
+        tag("minecraft/tags/worldgen/biome/more_frequent_drowned_spawns", NS + ":starsea");
         write("data/" + NS + "/worldgen/world_preset/starseed.json", """
                 {"dimensions": {
                   "minecraft:overworld": {"type": "minecraft:overworld", "generator": {"type": "minecraft:flat", "settings": {
@@ -559,14 +576,28 @@ public class GenData {
                     "biome_source": {"type": "minecraft:the_end"}, "settings": "minecraft:end"}}}}""");
     }
 
-    static void tree(String name, String leaves, int height) throws IOException {
+    static String spawns(String category, String... entries) {
+        return "\"" + category + "\": [" + String.join(", ", entries) + "]";
+    }
+
+    static String spawn(String mob, int weight, int count) {
+        return "{\"type\": \"minecraft:" + mob + "\", \"weight\": " + weight + ", \"count\": " + count + "}";
+    }
+
+    static String spawn(String mob, int weight, int least, int most) {
+        return "{\"type\": \"minecraft:" + mob + "\", \"weight\": " + weight + ", \"count\": {\"type\": \"minecraft:uniform\", "
+                + "\"min_inclusive\": " + least + ", \"max_inclusive\": " + most + "}}";
+    }
+
+    static void tree(String name, String leaves, int height, String... decorators) throws IOException {
         write("data/" + NS + "/worldgen/feature/" + name + ".json", """
-                {"type": "minecraft:tree", "below_trunk_provider": "minecraft:soil_beneath_tree", "decorators": [],
+                {"type": "minecraft:tree", "below_trunk_provider": "minecraft:soil_beneath_tree", "decorators": [%s],
                  "ignore_vines": true, "minimum_size": {"type": "minecraft:two_layers_feature_size"},
                  "foliage_placer": {"type": "minecraft:blob_foliage_placer", "height": 3, "offset": 0, "radius": 2},
                  "foliage_provider": {"id": "starseed_skies:%s", "properties": {"distance": "7", "persistent": "false", "waterlogged": "false"}},
                  "trunk_placer": {"type": "minecraft:straight_trunk_placer", "base_height": %d, "height_rand_a": 1, "height_rand_b": 0},
-                 "trunk_provider": {"id": "starseed_skies:star_log", "properties": {"axis": "y"}}}""".formatted(leaves, height));
+                 "trunk_provider": {"id": "starseed_skies:star_log", "properties": {"axis": "y"}}}""".formatted(
+                        String.join(", ", decorators), leaves, height));
     }
 
     // ---- words

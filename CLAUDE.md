@@ -45,6 +45,8 @@ Run Gradle one command at a time.
 - `java tools\GenHintPreviews.java <minecraft-client.jar> [nether screenshot]` redraws the fortress arrow's sketches and writes the
   16x16 arrow into the mod.
 - Mob types are on `EntityTypes`, not `EntityType`.
+- A flat world's sea level is -63. Fish, squid and drowned go by it: `SurfaceWaterSpawnMixin` and the biome tag
+  `more_frequent_drowned_spawns` are why they appear in the Star Sea.
 - The inventory looks at a block from its north-east corner, so art drawn from the south-east has to be mirrored or turned in its
   model.
 - New worlds get the void Nether (`net.starseed.world.VoidNetherGenerator`). A world keeps the Nether it was made with.

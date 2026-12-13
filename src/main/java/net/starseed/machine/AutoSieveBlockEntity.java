@@ -51,7 +51,7 @@ public class AutoSieveBlockEntity extends BaseContainerBlockEntity implements Wo
     private NonNullList<ItemStack> items = NonNullList.withSize(SIZE, ItemStack.EMPTY);
     /** What the last block held that has not found room in the output yet. */
     private final NonNullList<ItemStack> found =
-            NonNullList.withSize(Math.max(SieveTable.GRAVEL.size(), SieveTable.DIRT.size()), ItemStack.EMPTY);
+            NonNullList.withSize(SieveTable.GRAVEL.size() + SieveTable.DIRT.size(), ItemStack.EMPTY);
     private final EnergyBuffer energy = EnergyBuffer.machine(MachineEnergy.scale(CAPACITY), this::setChanged);
     private int progress, idle = IDLE_AFTER;
     /** The ticks a block takes in this world: fewer than {@link #TICKS} after a New Dawn. */
@@ -107,8 +107,7 @@ public class AutoSieveBlockEntity extends BaseContainerBlockEntity implements Wo
             if (sieve.sifting != null) sieve.progress = 0;
             sieve.sifting = input.getItem();
         }
-        boolean ready = kind != AutoSieveBlock.Work.NONE && !sieve.items.get(MESH).isEmpty()
-                && sieve.found.stream().allMatch(ItemStack::isEmpty);
+        boolean ready = kind != AutoSieveBlock.Work.NONE && !sieve.items.get(MESH).isEmpty() && sieve.room();
         if (ready && sieve.energy.use(MachineEnergy.scale(COST))) {
             sieve.idle = 0;
             if (++sieve.progress >= sieve.ticks) {
@@ -129,11 +128,39 @@ public class AutoSieveBlockEntity extends BaseContainerBlockEntity implements Wo
 
     private void sift(Level level, AutoSieveBlock.Work kind) {
         List<SieveTable.Drop> table = kind == AutoSieveBlock.Work.GRAVEL ? SieveTable.GRAVEL : SieveTable.DIRT;
-        List<String> ids = SieveTable.roll(table, level.getRandom()::nextDouble);
-        for (int i = 0; i < ids.size(); i++) {
-            found.set(i, new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(ids.get(i)))));
+        for (String id : SieveTable.roll(table, level.getRandom()::nextDouble)) {
+            keep(BuiltInRegistries.ITEM.getValue(Identifier.parse(id)));
         }
         store();
+    }
+
+    /** Adds a find to what is waiting for room: onto its own kind, or into an empty place. */
+    private void keep(Item item) {
+        for (ItemStack waiting : found) {
+            if (waiting.is(item)) {
+                waiting.grow(1);
+                return;
+            }
+        }
+        for (int i = 0; i < found.size(); i++) {
+            if (found.get(i).isEmpty()) {
+                found.set(i, new ItemStack(item));
+                return;
+            }
+        }
+    }
+
+    /**
+     * Whether to sift another block. A block can hold more kinds than there are output slots, so a kind with no slot of its own
+     * waits beside them while every stack still has room; once one is full, anything waiting stops the sieve.
+     */
+    private boolean room() {
+        if (found.stream().allMatch(ItemStack::isEmpty)) return true;
+        for (int slot = FIRST_OUTPUT; slot < SIZE; slot++) {
+            ItemStack there = items.get(slot);
+            if (!there.isEmpty() && there.getCount() >= there.getMaxStackSize()) return false;
+        }
+        return found.stream().allMatch(waiting -> waiting.isEmpty() || waiting.getCount() < waiting.getMaxStackSize());
     }
 
     /** Moves finds into the output: onto stacks of their own kind first, then into empty slots. */
