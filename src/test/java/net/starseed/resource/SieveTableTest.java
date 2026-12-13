@@ -17,6 +17,14 @@ class SieveTableTest {
         assertEquals(List.of(), SieveTable.roll(SieveTable.DIRT, () -> 0.999999));
     }
 
+    /** There is none in the world otherwise, and Nexium's filters and patterns need it. */
+    @Test
+    void dirtSometimesHidesSugarCane() {
+        SieveTable.Drop cane = SieveTable.DIRT.stream().filter(drop -> drop.item().equals("minecraft:sugar_cane")).findFirst()
+                .orElseThrow();
+        assertEquals(0.03, cane.chance());
+    }
+
     @Test
     void everyChanceIsARealChance() {
         for (List<SieveTable.Drop> table : List.of(SieveTable.GRAVEL, SieveTable.DIRT)) {

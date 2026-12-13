@@ -23,7 +23,8 @@ public final class SieveTable {
             new Drop("minecraft:beetroot_seeds", 0.08),
             new Drop("minecraft:pumpkin_seeds", 0.05),
             new Drop("minecraft:melon_seeds", 0.05),
-            new Drop("starseed_skies:stardust", 0.05));
+            new Drop("starseed_skies:stardust", 0.05),
+            new Drop("minecraft:sugar_cane", 0.03));
 
     /** Every drop rolls on its own; {@code random} gives numbers from 0 (included) to 1. */
     public static List<String> roll(List<Drop> drops, DoubleSupplier random) {

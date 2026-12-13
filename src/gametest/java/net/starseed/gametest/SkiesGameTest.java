@@ -75,7 +75,7 @@ public class SkiesGameTest {
     public void everyRecipeLoads(GameTestHelper h) {
         var recipes = h.getLevel().getServer().getRecipeManager();
         for (String name : List.of("wooden_crook", "stone_crook", "wooden_hammer", "stone_hammer", "sieve", "string_mesh",
-                "cobblestone_from_pebbles", "stone_sapling", "iron_sapling", "copper_sapling", "gold_sapling", "dew_barrel", "crucible")) {
+                "cobblestone_from_pebbles", "stone_sapling", "iron_sapling", "copper_sapling", "gold_sapling", "dew_barrel", "crucible", "auto_sieve")) {
             h.assertTrue(recipes.byKey(ResourceKey.create(Registries.RECIPE, StarseedSkies.id(name))).isPresent(), "recipe " + name);
         }
         h.succeed();
@@ -193,7 +193,7 @@ public class SkiesGameTest {
             for (Chart.Quest quest : chapter.quests()) {
                 if (!Chart.open(quest, QuestProgress.lit(player))) continue;
                 boolean relic = quest.needs() != null && quest.needs().endsWith("_relic"); // that one has to be the real one
-                if (!relic) player.getInventory().clearContent();
+                if (!relic) clearButRelics(player);
                 if (quest.needs() != null && !relic) {
                     Item item = sample(h, quest.needs());
                     for (int left = quest.count(); left > 0; left -= item.getDefaultMaxStackSize()) {
@@ -209,13 +209,44 @@ public class SkiesGameTest {
         }
     }
 
+    /** Empties the inventory of all but the relics earlier stars gave, which later ones take. */
+    private static void clearButRelics(ServerPlayer player) {
+        for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+            ItemStack stack = player.getInventory().getItem(slot);
+            if (!stack.is(ModContent.EMBER_RELIC) && !stack.is(ModContent.CURRENT_RELIC)) {
+                player.getInventory().setItem(slot, ItemStack.EMPTY);
+            }
+        }
+    }
+
+    /** Also the way of a player who lit the Ember Gate before it gave anything: the claim is made, the relic is still owed. */
+    @GameTest
+    public void theEmberGateGivesTheCurrentRelic(GameTestHelper h) {
+        ServerPlayer player = survivalPlayer(h);
+        walk(h, player, Chart.CHAPTERS.getFirst(), null);
+        walk(h, player, Chart.CHAPTERS.get(1), "embergate");
+        player.getInventory().clearContent();
+        h.assertTrue(QuestProgress.claim(player, "embergate") == QuestProgress.Result.DONE, "claimed");
+        h.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 1, "a diamond");
+        h.assertTrue(player.getInventory().countItem(ModContent.CURRENT_RELIC) == 1, "and the relic");
+        player.getInventory().clearContent();
+        h.assertTrue(QuestProgress.claim(player, "embergate") == QuestProgress.Result.DONE, "another relic");
+        h.assertTrue(player.getInventory().countItem(ModContent.CURRENT_RELIC) == 1, "the relic is back");
+        h.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 0, "but no second diamond");
+        h.assertTrue(QuestProgress.handIn(player, "spark") == QuestProgress.Result.DONE, "chapter III opens");
+        h.assertTrue(QuestProgress.claim(player, "embergate") == QuestProgress.Result.ALREADY, "nothing more once it is used");
+        player.discard();
+        h.succeed();
+    }
+
     @GameTest
     public void theWholeChartCanBeWalked(GameTestHelper h) {
         ServerPlayer player = survivalPlayer(h);
         for (Chart.Chapter chapter : Chart.CHAPTERS) walk(h, player, chapter, null);
         int stars = Chart.CHAPTERS.stream().mapToInt(chapter -> chapter.quests().size()).sum();
         h.assertTrue(QuestProgress.lit(player).size() == stars, "lit " + QuestProgress.lit(player).size() + " of " + stars);
-        h.assertTrue(player.getInventory().countItem(ModContent.EMBER_RELIC) == 0, "the relic was used up");
+        h.assertTrue(player.getInventory().countItem(ModContent.EMBER_RELIC) == 0, "the ember relic was used up");
+        h.assertTrue(player.getInventory().countItem(ModContent.CURRENT_RELIC) == 0, "and the current relic");
         player.discard();
         h.succeed();
     }
@@ -261,6 +292,10 @@ public class SkiesGameTest {
                 .is(ModContent.DEW_BARREL.asItem()), "dew barrel");
         h.assertTrue(crafted(h, 3, 3, List.of(cobble, none, cobble, cobble, none, cobble, cobble, cobble, cobble))
                 .is(ModContent.CRUCIBLE.asItem()), "crucible");
+        ItemStack iron = new ItemStack(Items.IRON_INGOT), red = new ItemStack(Items.REDSTONE), hopper = new ItemStack(Items.HOPPER),
+                sieve = new ItemStack(ModContent.SIEVE);
+        h.assertTrue(crafted(h, 3, 3, List.of(iron, hopper, iron, red, sieve, red, iron, copper, iron))
+                .is(ModContent.AUTO_SIEVE.asItem()), "auto sieve");
         Object[][] seeds = {{Items.IRON_NUGGET, ModContent.IRON_SAPLING}, {Items.COPPER_NUGGET, ModContent.COPPER_SAPLING},
                 {Items.GOLD_NUGGET, ModContent.GOLD_SAPLING}};
         for (Object[] seed : seeds) {

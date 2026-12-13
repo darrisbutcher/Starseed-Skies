@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["IHI", "RSR", "ICI"], "key": {"C": "minecraft:copper_ingot", "H": "minecraft:hopper", "I": "minecraft:iron_ingot", "R": "minecraft:redstone", "S": "starseed_skies:sieve"}, "result": {"id": "starseed_skies:auto_sieve"}}

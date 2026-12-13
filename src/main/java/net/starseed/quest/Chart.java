@@ -68,7 +68,7 @@ public final class Chart {
             star("blast", 8, 0, "stone", "minecraft:blast_furnace", "minecraft:blast_furnace", 1, "minecraft:iron_ingot", 2),
             milestone("generator", 9, 0, "blast", "nexium:combustion_generator", "nexium:combustion_generator", 1, "minecraft:coal", 16),
             milestone("nexus", 10, 0, "generator", "nexium:nexus_furnace", "nexium:nexus_furnace", 1, "minecraft:redstone", 8),
-            milestone("embergate", 10, -2.2, "nexus", "minecraft:nether_star", "minecraft:gold_ingot", 4, "minecraft:diamond", 1),
+            gate("embergate", 10, -2.2, "nexus", "minecraft:gold_ingot", 4, "minecraft:diamond", 1, "starseed_skies:current_relic"),
             star("ironbloom", 1, -1.6, "relic", "starseed_skies:iron_sapling", "starseed_skies:iron_sapling", 1, "minecraft:bone_meal", 8),
             star("ironharvest", 2, -1.6, "ironbloom", "minecraft:iron_nugget", "minecraft:iron_nugget", 32, "minecraft:iron_ingot", 2),
             star("copperbloom", 3, -1.6, "ironharvest", "starseed_skies:copper_sapling", "starseed_skies:copper_sapling", 1,
@@ -86,7 +86,38 @@ public final class Chart {
             star("pressed", 10, 1.6, "redstone", "nexium:compressed_cobblestone", "nexium:compressed_cobblestone", 4,
                     "minecraft:redstone", 4));
 
-    public static final List<Chapter> CHAPTERS = List.of(new Chapter("driftwood", DRIFTWOOD), new Chapter("ember", EMBER));
+    /** The big machines are handed straight back as the reward: they cost hundreds of blocks to build. */
+    public static final List<Quest> CURRENT = List.of(
+            milestone("spark", 0, 0, "embergate", "starseed_skies:current_relic", "starseed_skies:current_relic", 1, "minecraft:hopper", 4),
+            back(false, "assembler", 1, 0, "spark", "nexium:farm_assembler", 1),
+            back(true, "gravelfarm", 2, 0, "assembler", "nexium:generator_farm", 1),
+            star("ontap", 3, 0, "gravelfarm", "minecraft:gravel", "minecraft:gravel", 128, "minecraft:coal", 16),
+            back(true, "autosieve", 4, 0, "ontap", "starseed_skies:auto_sieve", 1),
+            star("haul", 5, 0, "autosieve", "minecraft:iron_nugget", "minecraft:iron_nugget", 64, "minecraft:redstone", 8),
+            star("red", 6, 0, "haul", "minecraft:redstone", "minecraft:redstone", 64, "minecraft:gold_ingot", 4),
+            star("blue", 7, 0, "red", "minecraft:lapis_lazuli", "minecraft:lapis_lazuli", 16, "minecraft:iron_ingot", 8),
+            star("blocks", 8, 0, "blue", "minecraft:iron_block", "minecraft:iron_block", 4, "minecraft:redstone", 16),
+            milestone("currentgate", 10, 0, "blocks", "minecraft:redstone_block", "minecraft:redstone_block", 8, "minecraft:diamond", 1),
+            back(false, "conduit", 1, -1.6, "spark", "nexium:conduit", 8),
+            back(false, "wrench", 2, -1.6, "conduit", "nexium:conduit_wrench", 1),
+            star("cane", 3, -1.6, "wrench", "minecraft:sugar_cane", "minecraft:sugar_cane", 8, "minecraft:bone_meal", 16),
+            back(false, "filter", 4, -1.6, "cane", "nexium:basic_filter", 1),
+            star("intake", 5, -1.6, "filter", "nexium:fluid_intake", "nexium:fluid_intake", 1, "minecraft:bucket", 2),
+            back(false, "tank", 6, -1.6, "intake", "nexium:iron_fluid_tank", 1),
+            back(false, "canefarm", 7, -1.6, "tank", "nexium:sugar_cane_farm", 1),
+            back(false, "pattern", 5, -3, "filter", "nexium:pattern_encoder", 1),
+            back(true, "autocrafter", 6, -3, "pattern", "nexium:autocrafter", 1),
+            back(false, "twice", 1, 1.6, "spark", "nexium:combustion_generator", 2),
+            back(false, "treefarm", 2, 1.6, "twice", "nexium:tree_farm", 1),
+            star("lumber", 3, 1.6, "treefarm", "minecraft:oak_log", "minecraft:oak_log", 128, "minecraft:bread", 16),
+            star("stoke", 4, 1.6, "lumber", "minecraft:charcoal", "minecraft:charcoal", 32, "minecraft:torch", 16),
+            back(true, "battery", 5, 1.6, "stoke", "nexium:iron_battery", 1),
+            back(false, "cell", 6, 1.6, "battery", "nexium:iron_cell", 1),
+            back(false, "charger", 7, 1.6, "cell", "nexium:charging_station", 1),
+            back(false, "pull", 8, 1.6, "charger", "nexium:magnet", 1));
+
+    public static final List<Chapter> CHAPTERS =
+            List.of(new Chapter("driftwood", DRIFTWOOD), new Chapter("ember", EMBER), new Chapter("current", CURRENT));
 
     private static Quest star(String id, double x, double y, String parent, String icon, String needs, int count, String reward,
             int rewardCount) {
@@ -96,6 +127,11 @@ public final class Chart {
     private static Quest milestone(String id, double x, double y, String parent, String icon, String needs, int count, String reward,
             int rewardCount) {
         return new Quest(id, x, y, true, parent, icon, needs, count, reward, rewardCount, null);
+    }
+
+    /** A star that shows you made something: it takes it and hands the same back. */
+    private static Quest back(boolean big, String id, double x, double y, String parent, String item, int count) {
+        return new Quest(id, x, y, big, parent, item, item, count, item, count, null);
     }
 
     /** A chapter's last big star, which also hands out the next chapter's relic. */

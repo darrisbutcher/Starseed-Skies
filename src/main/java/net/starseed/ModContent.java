@@ -7,10 +7,13 @@ import java.util.function.Function;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.random.WeightedList;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
@@ -22,9 +25,14 @@ import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SaplingBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.TintedParticleLeavesBlock;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.grower.TreeGrower;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.levelgen.feature.Feature;
+import net.nexium.energy.NexusEnergy;
+import net.starseed.machine.AutoSieveBlock;
+import net.starseed.machine.AutoSieveBlockEntity;
+import net.starseed.machine.AutoSieveMenu;
 import net.starseed.quest.StarChartItem;
 import net.starseed.resource.CrucibleBlock;
 import net.starseed.resource.DewBarrelBlock;
@@ -65,8 +73,19 @@ public final class ModContent {
     public static final Block CRUCIBLE = block("crucible", CrucibleBlock::new, BlockBehaviour.Properties.of().strength(2.0F)
             .sound(SoundType.STONE).noOcclusion().lightLevel(state -> state.getValue(CrucibleBlock.LAVA) ? 12 : 0));
 
+    // Chapter III: the sieve that runs on Nexus Energy
+    public static final Block AUTO_SIEVE = block("auto_sieve", AutoSieveBlock::new,
+            BlockBehaviour.Properties.of().strength(2.0F).sound(SoundType.METAL).noOcclusion());
+    public static final BlockEntityType<AutoSieveBlockEntity> AUTO_SIEVE_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+            StarseedSkies.id("auto_sieve"), FabricBlockEntityTypeBuilder.create(AutoSieveBlockEntity::new, AUTO_SIEVE).build());
+    public static final MenuType<AutoSieveMenu> AUTO_SIEVE_MENU = Registry.register(BuiltInRegistries.MENU,
+            StarseedSkies.id("auto_sieve"), new MenuType<>(AutoSieveMenu::new, FeatureFlags.VANILLA_SET));
+
     /** Opens chapter II. The Gate hands it out, and hands out another if it is lost. */
     public static final Item EMBER_RELIC = item("ember_relic", Item::new, new Item.Properties().stacksTo(1).fireResistant());
+
+    /** Opens chapter III. The Ember Gate hands it out. */
+    public static final Item CURRENT_RELIC = item("current_relic", Item::new, new Item.Properties().stacksTo(1).fireResistant());
 
     public static final Item STARDUST = item("stardust", Item::new, new Item.Properties());
     public static final Item PEBBLE = item("pebble", Item::new, new Item.Properties());
@@ -117,6 +136,7 @@ public final class ModContent {
     }
 
     public static void register() {
+        NexusEnergy.SIDED.registerForBlockEntity((sieve, side) -> sieve.energy(), AUTO_SIEVE_ENTITY);
         Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, StarseedSkies.id("main"),
                 CreativeModeTab.builder(CreativeModeTab.Row.TOP, 0)
                         .title(Component.translatable("itemGroup.starseed_skies"))

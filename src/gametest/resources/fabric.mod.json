@@ -6,7 +6,7 @@
   "description": "In-game tests for Starseed Skies. Not shipped with the mod.",
   "environment": "*",
   "entrypoints": {
-    "fabric-gametest": ["net.starseed.gametest.SkiesGameTest"],
-    "fabric-client-gametest": ["net.starseed.gametest.client.TitleClientTest", "net.starseed.gametest.client.IslandClientTest", "net.starseed.gametest.client.ChartClientTest", "net.starseed.gametest.client.EmberClientTest"]
+    "fabric-gametest": ["net.starseed.gametest.SkiesGameTest", "net.starseed.gametest.AutoSieveGameTest"],
+    "fabric-client-gametest": ["net.starseed.gametest.client.TitleClientTest", "net.starseed.gametest.client.IslandClientTest", "net.starseed.gametest.client.ChartClientTest", "net.starseed.gametest.client.EmberClientTest", "net.starseed.gametest.client.CurrentClientTest"]
   }
 }

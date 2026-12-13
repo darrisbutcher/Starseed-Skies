@@ -1,0 +1,7 @@
+{"variants": {
+"mesh=false,work=none": {"model": "starseed_skies:block/auto_sieve"},
+"mesh=false,work=gravel": {"model": "starseed_skies:block/auto_sieve_gravel"},
+"mesh=false,work=dirt": {"model": "starseed_skies:block/auto_sieve_dirt"},
+"mesh=true,work=none": {"model": "starseed_skies:block/auto_sieve_mesh"},
+"mesh=true,work=gravel": {"model": "starseed_skies:block/auto_sieve_gravel"},
+"mesh=true,work=dirt": {"model": "starseed_skies:block/auto_sieve_dirt"}}}
