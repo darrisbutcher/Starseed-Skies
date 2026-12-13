@@ -3,6 +3,7 @@ package net.starseed.gametest;
 import com.mojang.authlib.GameProfile;
 import com.mojang.serialization.Lifecycle;
 import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -197,6 +198,42 @@ public class SkiesGameTest {
                 if (quest.needs() != null) sample(h, quest.needs());
             }
         }
+        h.succeed();
+    }
+
+    @GameTest
+    public void everyTreeStarNamesRealItems(GameTestHelper h) {
+        for (Chart.Quest quest : Chart.TREES.quests()) {
+            for (String id : new String[] {quest.icon(), quest.reward()}) {
+                h.assertTrue(id == null || BuiltInRegistries.ITEM.containsKey(Identifier.parse(id)), quest.id() + ": no item " + id);
+            }
+            if (quest.needs() != null) sample(h, quest.needs());
+        }
+        h.succeed();
+    }
+
+    /** The Star Trees show how each seed is made, so what they show has to make it. */
+    @GameTest
+    public void theSeedRecipesOnTheStarTreesAreTrue(GameTestHelper h) {
+        Chart.SEEDS.forEach((seed, parts) -> {
+            List<ItemStack> grid = new ArrayList<>();
+            for (String part : parts) grid.add(new ItemStack(ChartItems.of(part)));
+            while (grid.size() < 9) grid.add(ItemStack.EMPTY);
+            ItemStack made = crafted(h, 3, 3, grid);
+            h.assertTrue(made.is(ChartItems.of(seed)), parts + " makes " + made + ", not " + seed);
+        });
+        h.succeed();
+    }
+
+    /** A tree's own star is lit by the tree growing, so a click does nothing, and its harvests wait for it. */
+    @GameTest
+    public void aTreesStarIsNotLitByAClick(GameTestHelper h) {
+        ServerPlayer player = survivalPlayer(h);
+        h.assertTrue(QuestProgress.handIn(player, "grow_starwood") == QuestProgress.Result.NOT_ENOUGH, "lit by a click");
+        h.assertTrue(QuestProgress.handIn(player, "starwood_1") == QuestProgress.Result.LOCKED, "the harvest came first");
+        h.assertTrue(QuestProgress.handIn(player, "grow_ironbloom") == QuestProgress.Result.LOCKED, "open in chapter I");
+        h.assertTrue(QuestProgress.lit(player).isEmpty(), "lit: " + QuestProgress.lit(player));
+        player.discard();
         h.succeed();
     }
 

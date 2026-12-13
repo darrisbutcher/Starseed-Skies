@@ -85,7 +85,8 @@ public final class ChartNetwork {
     }
 
     public static void send(ServerPlayer player, boolean open, String note) {
-        TrophyProgress.update(player); // so that the wall is as of now
+        QuestProgress.noticeTrees(player); // so that the trees and the wall are as of now
+        TrophyProgress.update(player);
         Wall wall = new Wall(List.copyOf(TrophyProgress.lit(player)), List.copyOf(TrophyProgress.claimed(player)),
                 Trophies.SLOTS.stream().map(slot -> TrophyProgress.value(player, slot)).toList());
         ServerPlayNetworking.send(player, new State(open, List.copyOf(QuestProgress.lit(player)),

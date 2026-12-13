@@ -42,6 +42,7 @@ public final class QuestProgress {
         Set<String> lit = lit(player);
         if (lit.contains(id)) return Result.ALREADY;
         if (!Chart.open(quest, lit)) return Result.LOCKED;
+        if (Chart.grows(quest)) return Result.NOT_ENOUGH; // it lights when its tree grows, not for a click
         if (quest.needs() != null) {
             Inventory inventory = player.getInventory();
             if (ChartItems.held(inventory, quest.needs()) < quest.count()) return Result.NOT_ENOUGH;
@@ -65,6 +66,25 @@ public final class QuestProgress {
         if (id.equals(Chart.LAST)) finish(player);
         player.level().playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0F, 1.0F);
         return Result.DONE;
+    }
+
+    /** Lights the trees' own stars for the trees that have grown in this world, once their columns are open. */
+    public static void noticeTrees(ServerPlayer player) {
+        Set<String> lit = lit(player), claimed = claimed(player);
+        Set<String> orchard = TrophyProgress.world(player.level().getServer()).orchard();
+        boolean changed = false;
+        for (Chart.Quest quest : Chart.TREES.quests()) {
+            if (!Chart.grows(quest) || !Chart.open(quest, lit) || !orchard.contains(quest.icon())) continue;
+            lit.add(quest.id());
+            claimed.add(quest.id()); // there is nothing to claim
+            changed = true;
+            player.sendSystemMessage(Component.translatable("message.starseed_skies.tree",
+                    Component.translatable("quest.starseed_skies." + quest.id())));
+        }
+        if (!changed) return;
+        player.setAttached(LIT, List.copyOf(lit));
+        player.setAttached(CLAIMED, List.copyOf(claimed));
+        player.level().playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0F, 1.0F);
     }
 
     /** Counts the world as finished, the first time anyone in it lights the last star. */
