@@ -1,5 +1,8 @@
 {"type": "minecraft:block", "pools": [
 {"rolls": 1, "condition": {"type": "minecraft:survives_explosion"}, "entries": [{"type": "minecraft:item", "name": "starseed_skies:sieve"}]},
-{"rolls": 1, "condition": {"type": "minecraft:match_block", "blocks": "starseed_skies:sieve", "state": {"mesh": "true"}}, "entries": [{"type": "minecraft:item", "name": "starseed_skies:string_mesh"}]},
+{"rolls": 1, "condition": {"type": "minecraft:match_block", "blocks": "starseed_skies:sieve", "state": {"mesh": "true", "tier": "string"}}, "entries": [{"type": "minecraft:item", "name": "starseed_skies:string_mesh"}]},
+{"rolls": 1, "condition": {"type": "minecraft:match_block", "blocks": "starseed_skies:sieve", "state": {"mesh": "true", "tier": "flint"}}, "entries": [{"type": "minecraft:item", "name": "starseed_skies:flint_mesh"}]},
+{"rolls": 1, "condition": {"type": "minecraft:match_block", "blocks": "starseed_skies:sieve", "state": {"mesh": "true", "tier": "iron"}}, "entries": [{"type": "minecraft:item", "name": "starseed_skies:iron_mesh"}]},
+{"rolls": 1, "condition": {"type": "minecraft:match_block", "blocks": "starseed_skies:sieve", "state": {"mesh": "true", "tier": "diamond"}}, "entries": [{"type": "minecraft:item", "name": "starseed_skies:diamond_mesh"}]},
 {"rolls": 1, "condition": {"type": "minecraft:match_block", "blocks": "starseed_skies:sieve", "state": {"load": "gravel"}}, "entries": [{"type": "minecraft:item", "name": "minecraft:gravel"}]},
 {"rolls": 1, "condition": {"type": "minecraft:match_block", "blocks": "starseed_skies:sieve", "state": {"load": "dirt"}}, "entries": [{"type": "minecraft:item", "name": "minecraft:dirt"}]}]}

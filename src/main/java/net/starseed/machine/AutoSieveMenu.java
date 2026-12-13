@@ -10,6 +10,7 @@ import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.starseed.ModContent;
+import net.starseed.resource.MeshTier;
 
 /** The Auto Sieve's slots: its input and mesh, nine for finds, and the player's inventory. */
 public class AutoSieveMenu extends AbstractContainerMenu {
@@ -36,7 +37,7 @@ public class AutoSieveMenu extends AbstractContainerMenu {
         addSlot(new Slot(sieve, AutoSieveBlockEntity.MESH, 32, 49) {
             @Override
             public boolean mayPlace(ItemStack stack) {
-                return stack.is(ModContent.STRING_MESH);
+                return MeshTier.of(stack) != null;
             }
 
             @Override

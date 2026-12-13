@@ -19,6 +19,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.starseed.ModContent;
+import net.starseed.resource.MeshTier;
 
 /**
  * The sieve that works on its own, on Nexus Energy. Its block state only shows what is going on: whether it has a mesh, and
@@ -42,17 +43,18 @@ public class AutoSieveBlock extends BaseEntityBlock {
     }
 
     public static final BooleanProperty MESH = BooleanProperty.create("mesh");
+    public static final EnumProperty<MeshTier> TIER = EnumProperty.create("tier", MeshTier.class);
     public static final EnumProperty<Work> WORK = EnumProperty.create("work", Work.class);
     private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 15, 16);
 
     public AutoSieveBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(MESH, false).setValue(WORK, Work.NONE));
+        registerDefaultState(stateDefinition.any().setValue(MESH, false).setValue(TIER, MeshTier.STRING).setValue(WORK, Work.NONE));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(MESH, WORK);
+        builder.add(MESH, TIER, WORK);
     }
 
     @Override

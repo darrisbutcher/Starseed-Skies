@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.DoubleSupplier;
 
-/** What a string mesh finds. Plain Java with ids as strings, so it is tested without the game. */
+/** What a mesh finds: the chances are a string mesh's. Plain Java with ids as strings, so it is tested without the game. */
 public final class SieveTable {
     public record Drop(String item, double chance) {}
 
@@ -34,9 +34,14 @@ public final class SieveTable {
 
     /** Every drop rolls on its own; {@code random} gives numbers from 0 (included) to 1. */
     public static List<String> roll(List<Drop> drops, DoubleSupplier random) {
+        return roll(drops, 1.0, random);
+    }
+
+    /** As {@link #roll(List, DoubleSupplier)}, with every chance that many times a string mesh's. */
+    public static List<String> roll(List<Drop> drops, double strength, DoubleSupplier random) {
         List<String> found = new ArrayList<>();
         for (Drop drop : drops) {
-            if (random.getAsDouble() < drop.chance()) found.add(drop.item());
+            if (random.getAsDouble() < drop.chance() * strength) found.add(drop.item());
         }
         return found;
     }

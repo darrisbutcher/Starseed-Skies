@@ -14,6 +14,8 @@ import java.util.Map;
  */
 public class GenData {
     static final String NS = "starseed_skies";
+    /** The meshes, weakest first. */
+    static final String[] TIERS = {"string", "flint", "iron", "diamond"};
     static final Path RES = Path.of("src/main/resources");
 
     public static void main(String[] args) throws IOException {
@@ -42,19 +44,19 @@ public class GenData {
         simple("star_sapling", "minecraft:block/cross", "cross", "starseed_skies:block/star_sapling");
         simple("stone_sapling", "minecraft:block/cross", "cross", "starseed_skies:block/stone_sapling");
 
-        StringBuilder variants = new StringBuilder();
-        for (boolean mesh : new boolean[] {false, true}) {
-            for (String load : new String[] {"empty", "gravel", "dirt"}) {
-                String name = "sieve" + (mesh ? "_mesh" : "") + (load.equals("empty") ? "" : "_" + load);
-                for (int progress = 0; progress < 8; progress++) {
-                    if (!variants.isEmpty()) variants.append(",\n");
-                    variants.append("\"mesh=").append(mesh).append(",load=").append(load).append(",progress=").append(progress)
-                            .append("\": {\"model\": \"starseed_skies:block/").append(name).append("\"}");
-                }
-                sieveModel(name, mesh, load);
+        // What a variant leaves out it takes any value of: how far the sifting is, and the tier of a mesh that is not there
+        List<String> variants = new ArrayList<>();
+        for (String load : new String[] {"empty", "gravel", "dirt"}) {
+            String loaded = load.equals("empty") ? "" : "_" + load;
+            variants.add("\"mesh=false,load=" + load + "\": {\"model\": \"starseed_skies:block/sieve" + loaded + "\"}");
+            sieveModel("sieve" + loaded, null, load);
+            for (String tier : TIERS) {
+                String name = "sieve_mesh" + suffix(tier) + loaded;
+                variants.add("\"mesh=true,tier=" + tier + ",load=" + load + "\": {\"model\": \"starseed_skies:block/" + name + "\"}");
+                sieveModel(name, tier, load);
             }
         }
-        state("sieve", "{\"variants\": {\n" + variants + "}}");
+        state("sieve", "{\"variants\": {\n" + String.join(",\n", variants) + "}}");
         autoSieve();
 
         for (String grown : BLOOMS) {
@@ -160,21 +162,29 @@ public class GenData {
 
     /** A lit casing with four posts and a rim, holding the sieve's own mesh, with what it is sifting on top. */
     static void autoSieve() throws IOException {
-        autoSieveModel("auto_sieve", false, null);
-        autoSieveModel("auto_sieve_mesh", true, null);
-        autoSieveModel("auto_sieve_gravel", true, "gravel");
-        autoSieveModel("auto_sieve_dirt", true, "dirt");
+        autoSieveModel("auto_sieve", null, null);
         List<String> variants = new ArrayList<>();
-        for (boolean mesh : new boolean[] {false, true}) {
+        variants.add("\"mesh=false,work=none\": {\"model\": \"starseed_skies:block/auto_sieve\"}");
+        for (String tier : TIERS) {
             for (String work : new String[] {"none", "gravel", "dirt"}) {
-                String model = !work.equals("none") ? "auto_sieve_" + work : mesh ? "auto_sieve_mesh" : "auto_sieve";
-                variants.add("\"mesh=" + mesh + ",work=" + work + "\": {\"model\": \"starseed_skies:block/" + model + "\"}");
+                boolean waiting = work.equals("none");
+                String name = "auto_sieve_" + (waiting ? "mesh" : work) + suffix(tier);
+                autoSieveModel(name, tier, waiting ? null : work);
+                // At work it shows its mesh for the moment after the mesh has been taken out, so only waiting asks about that
+                String when = waiting ? "mesh=true,work=none,tier=" + tier : "work=" + work + ",tier=" + tier;
+                variants.add("\"" + when + "\": {\"model\": \"starseed_skies:block/" + name + "\"}");
             }
         }
         state("auto_sieve", "{\"variants\": {\n" + String.join(",\n", variants) + "}}");
     }
 
-    static void autoSieveModel(String name, boolean mesh, String load) throws IOException {
+    /** What a tier adds to the names of its models and textures; the string mesh's are the plain ones. */
+    static String suffix(String tier) {
+        return tier.equals("string") ? "" : "_" + tier;
+    }
+
+    /** {@code tier} is the mesh's, or null without one. */
+    static void autoSieveModel(String name, String tier, String load) throws IOException {
         List<String> elements = new ArrayList<>();
         elements.add(box(0, 0, 0, 16, 8, 16, "#side")
                 .replace("\"down\": {\"texture\": \"#side\"", "\"down\": {\"texture\": \"#top\"")
@@ -187,13 +197,14 @@ public class GenData {
                     .replace("\"down\": {\"texture\": \"#side\"", "\"down\": {\"texture\": \"#top\"")
                     .replace("\"up\": {\"texture\": \"#side\"", "\"up\": {\"texture\": \"#top\""));
         }
-        if (mesh) elements.add(box(2, 11, 2, 14, 11, 14, "#mesh"));
+        if (tier != null) elements.add(box(2, 11, 2, 14, 11, 14, "#mesh"));
         if (load != null) elements.add(box(3, 11, 3, 13, 13, 13, "#load"));
         String side = load == null ? "auto_sieve_side" : "auto_sieve_side_on";
         model("block/" + name, "{\"parent\": \"minecraft:block/block\", \"textures\": {"
                 + "\"particle\": \"starseed_skies:block/" + side + "\", "
                 + "\"top\": \"starseed_skies:block/auto_sieve_top\", \"side\": \"starseed_skies:block/" + side + "\", "
-                + "\"mesh\": \"starseed_skies:block/sieve_mesh\", \"load\": \"minecraft:block/" + (load == null ? "gravel" : load) + "\"},\n"
+                + "\"mesh\": \"starseed_skies:block/sieve_mesh" + suffix(tier == null ? "string" : tier)
+                + "\", \"load\": \"minecraft:block/" + (load == null ? "gravel" : load) + "\"},\n"
                 + "\"elements\": [\n" + String.join(",\n", elements) + "]}");
     }
 
@@ -272,7 +283,7 @@ public class GenData {
                 + "\"elements\": [\n" + String.join(",\n", elements) + "]}");
     }
 
-    static void sieveModel(String name, boolean mesh, String load) throws IOException {
+    static void sieveModel(String name, String tier, String load) throws IOException {
         List<String> elements = new ArrayList<>();
         for (int[] leg : new int[][] {{0, 0}, {14, 0}, {0, 14}, {14, 14}}) {
             // The underside of a leg shows its stone shoe
@@ -284,13 +295,14 @@ public class GenData {
                     .replace("\"down\": {\"texture\": \"#side\"", "\"down\": {\"texture\": \"#top\"")
                     .replace("\"up\": {\"texture\": \"#side\"", "\"up\": {\"texture\": \"#top\""));
         }
-        if (mesh) elements.add(box(2, 10, 2, 14, 10, 14, "#mesh"));
+        if (tier != null) elements.add(box(2, 10, 2, 14, 10, 14, "#mesh"));
         if (!load.equals("empty")) elements.add(box(2, 10, 2, 14, 14, 14, "#load"));
         String loadTexture = load.equals("dirt") ? "minecraft:block/dirt" : "minecraft:block/gravel";
         model("block/" + name, "{\"parent\": \"minecraft:block/block\", \"textures\": {"
                 + "\"particle\": \"starseed_skies:block/sieve_frame_top\", "
                 + "\"top\": \"starseed_skies:block/sieve_frame_top\", \"side\": \"starseed_skies:block/sieve_frame_side\", "
-                + "\"mesh\": \"starseed_skies:block/sieve_mesh\", \"load\": \"" + loadTexture + "\"},\n"
+                + "\"mesh\": \"starseed_skies:block/sieve_mesh" + suffix(tier == null ? "string" : tier)
+                + "\", \"load\": \"" + loadTexture + "\"},\n"
                 + "\"elements\": [\n" + String.join(",\n", elements) + "]}");
     }
 
@@ -315,7 +327,7 @@ public class GenData {
         flatItem("stone_sapling", NS + ":block/stone_sapling");
         flatItem("stardust", NS + ":item/stardust");
         flatItem("pebble", NS + ":item/pebble");
-        flatItem("string_mesh", NS + ":item/string_mesh");
+        for (String tier : TIERS) flatItem(tier + "_mesh", NS + ":item/" + tier + "_mesh");
         flatItem("star_chart", NS + ":item/star_chart");
         flatItem("wooden_crook", NS + ":item/wooden_crook");
         flatItem("stone_crook", NS + ":item/stone_crook");
@@ -394,12 +406,15 @@ public class GenData {
         }
         table("crucible", crucible.toArray(String[]::new));
 
-        String meshed = "{\"type\": \"minecraft:match_block\", \"blocks\": \"starseed_skies:sieve\", \"state\": {\"mesh\": \"true\"}}";
-        table("sieve",
-                pool("minecraft:survives_explosion", item(NS + ":sieve")),
-                pool(meshed, item(NS + ":string_mesh")),
-                pool(loaded("gravel"), item("minecraft:gravel")),
-                pool(loaded("dirt"), item("minecraft:dirt")));
+        List<String> sieve = new ArrayList<>();
+        sieve.add(pool("minecraft:survives_explosion", item(NS + ":sieve")));
+        for (String tier : TIERS) {
+            sieve.add(pool("{\"type\": \"minecraft:match_block\", \"blocks\": \"starseed_skies:sieve\", "
+                    + "\"state\": {\"mesh\": \"true\", \"tier\": \"" + tier + "\"}}", item(NS + ":" + tier + "_mesh")));
+        }
+        sieve.add(pool(loaded("gravel"), item("minecraft:gravel")));
+        sieve.add(pool(loaded("dirt"), item("minecraft:dirt")));
+        table("sieve", sieve.toArray(String[]::new));
     }
 
     /** A tree from a Stonebloom Seed: what its leaves drop to a crook and to anything else, and its own seed. */
@@ -457,6 +472,12 @@ public class GenData {
         shaped("stone_hammer", NS + ":stone_hammer", Map.of("C", "minecraft:cobblestone", "S", "minecraft:stick"), " C ", " SC", "S  ");
         shaped("sieve", NS + ":sieve", Map.of("P", "#minecraft:planks", "S", "minecraft:stick"), "P P", "PPP", "S S");
         shaped("string_mesh", NS + ":string_mesh", Map.of("T", "minecraft:string", "S", "minecraft:stick"), "STS", "STS", "STS");
+        // Each better mesh is the one before with four of its own material round it
+        String[] studs = {"minecraft:flint", "minecraft:iron_ingot", "minecraft:diamond"};
+        for (int i = 0; i < studs.length; i++) {
+            shaped(TIERS[i + 1] + "_mesh", NS + ":" + TIERS[i + 1] + "_mesh",
+                    Map.of("M", NS + ":" + TIERS[i] + "_mesh", "X", studs[i]), " X ", "XMX", " X ");
+        }
         shaped("cobblestone_from_pebbles", "minecraft:cobblestone", Map.of("P", NS + ":pebble"), "PP", "PP");
         write("data/" + NS + "/recipe/stone_sapling.json", """
                 {"type": "minecraft:crafting_shapeless", "category": "misc",
@@ -616,6 +637,9 @@ public class GenData {
         words.put("item.starseed_skies.stardust", "Stardust");
         words.put("item.starseed_skies.pebble", "Pebble");
         words.put("item.starseed_skies.string_mesh", "String Mesh");
+        words.put("item.starseed_skies.flint_mesh", "Flint Mesh");
+        words.put("item.starseed_skies.iron_mesh", "Iron Mesh");
+        words.put("item.starseed_skies.diamond_mesh", "Diamond Mesh");
         words.put("item.starseed_skies.wooden_crook", "Wooden Crook");
         words.put("item.starseed_skies.stone_crook", "Stone Crook");
         words.put("item.starseed_skies.wooden_hammer", "Wooden Hammer");
@@ -690,6 +714,41 @@ public class GenData {
         }
     }
 
+    /** The Sieving map's words. The chances they give are SieveTable's; ChartTest holds them to it. */
+    static void sievingWords(Map<String, String> words) {
+        String[][] finds = {{"flint", "Flint", "gravel", "25"}, {"coal", "Coal", "gravel", "12"}, {"iron", "Iron Nuggets", "gravel", "20"},
+                {"copper", "Copper Nuggets", "gravel", "20"}, {"gold", "Gold Nuggets", "gravel", "5"},
+                {"redstone", "Redstone", "gravel", "8"}, {"lapis", "Lapis Lazuli", "gravel", "5"}, {"clay", "Clay", "gravel", "15"},
+                {"amethyst", "Amethyst Shards", "gravel", "2"}, {"kelp", "Kelp", "gravel", "2"}, {"pebble", "Pebbles", "dirt", "50"},
+                {"wheat", "Wheat Seeds", "dirt", "20"}, {"beetroot", "Beetroot Seeds", "dirt", "8"},
+                {"pumpkin", "Pumpkin Seeds", "dirt", "5"}, {"melon", "Melon Seeds", "dirt", "5"}, {"stardust", "Stardust", "dirt", "5"},
+                {"cane", "Sugar Cane", "dirt", "3"}, {"cactus", "Cactus", "dirt", "2"}, {"bamboo", "Bamboo", "dirt", "2"},
+                {"moss", "Moss", "dirt", "2"}};
+        for (String[] find : finds) {
+            int chance = Integer.parseInt(find[3]);
+            String how = chance >= 15 ? "Often" : chance > 3 ? "Sometimes" : "Rarely";
+            words.put("quest.starseed_skies.sift_" + find[0], find[1]);
+            words.put("quest.starseed_skies.sift_" + find[0] + ".desc", how + " in " + find[2] + ": " + chance + " in 100 with string, "
+                    + (chance * 2 >= 100 ? "every time" : chance * 2 + " in 100") + " with diamond.");
+        }
+        for (String[] star : new String[][] {
+                {"gravel", "Gravel", "Hammer cobblestone into gravel and show one here. A better mesh finds more of everything on this wheel."},
+                {"dirt", "Dirt", "Show a dirt. Two dirt and two gravel craft four coarse dirt, and a hoe turns each back into dirt."},
+                {"woodenhammer", "Wooden Hammer", "It breaks cobblestone into gravel. Show one."},
+                {"stonehammer", "Stone Hammer", "The same work, for longer. Show one."},
+                {"sieve", "Sieve", "Put a mesh on it, then a block, and click until it is sifted. Show one."},
+                {"stringmesh", "String Mesh", "Three string and six sticks. The better meshes are counted against it. Show one."},
+                {"flintmesh", "Flint Mesh", "A string mesh with four flint round it. Each find is a quarter likelier. Show one."},
+                {"ironmesh", "Iron Mesh", "A flint mesh with four iron ingots round it. Half again as likely as string. Show one."},
+                {"diamondmesh", "Diamond Mesh", "An iron mesh with four diamonds round it. Twice as likely as string. Show one."},
+                {"autosieve", "Auto Sieve", "With power and any of the meshes it sifts by itself. Show one."}}) {
+            words.put("quest.starseed_skies.sift_" + star[0], star[1]);
+            words.put("quest.starseed_skies.sift_" + star[0] + ".desc", star[2]);
+        }
+        words.put("screen.starseed_skies.chart.sieving.gravel", "Gravel");
+        words.put("screen.starseed_skies.chart.sieving.dirt", "Dirt");
+    }
+
     /** The star chart's words. The stars themselves are in src/main/java/net/starseed/quest/Chart.java. */
     static void chartWords(Map<String, String> words) {
         words.put("key.category.starseed_skies.main", "Starseed Skies");
@@ -739,6 +798,7 @@ public class GenData {
             words.put("trophy.starseed_skies." + slot[0] + ".desc", slot[2]);
         }
         treeWords(words);
+        sievingWords(words);
         words.put("message.starseed_skies.tree", "Star lit: %s has grown");
         words.put("hud.starseed_skies.fortress", "Fortress");
         words.put("hud.starseed_skies.fortress_blocks", "%s blocks");

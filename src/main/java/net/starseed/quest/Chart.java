@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import net.starseed.resource.SieveTable;
 
 /**
  * The chapters of the star chart. Plain Java with ids as strings, so it is tested without the game.
@@ -19,9 +20,10 @@ public final class Chart {
      * {@code relic} if it has one: the item the next chapter's first star takes. {@code icon} is the item drawn on the star.
      *
      * <p>A star that {@code keeps} takes nothing: the player only has to be holding what it asks for, and there is nothing to claim.
+     * {@code stardust} is how much stardust comes with the reward.
      */
     public record Quest(String id, double x, double y, boolean big, String parent, String icon, String needs, int count, String reward,
-            int rewardCount, String relic, boolean keeps) {}
+            int rewardCount, String relic, boolean keeps, int stardust) {}
 
     /** The last star of the story. Lighting it finishes the world. */
     public static final String LAST = "newdawn";
@@ -180,7 +182,7 @@ public final class Chart {
                     "minecraft:gold_ingot", 8),
             // The seed, or the heart for someone who has already planted it
             new Quest("novaseed", 8.3, 0, true, "novaemerald", "starseed_skies:supernova_sapling", "#starseed_skies:supernova", 1,
-                    "starseed_skies:supernova_sapling", 1, null, true),
+                    "starseed_skies:supernova_sapling", 1, null, true, 0),
             back(false, "novaheart", 9.4, 0, "novaseed", "starseed_skies:supernova_heart", 1),
             gate(LAST, 10.5, 0, "novaheart", "starseed_skies:supernova_heart", 1, "starseed_skies:supernova_trophy", 1, null),
             back(false, "oldtool", 1, -1.7, "novarelic", "nexium:netherite_aiot", 1),
@@ -207,7 +209,13 @@ public final class Chart {
      */
     public static final Chapter TREES = new Chapter("trees", trees());
 
-    /** Every map of stars: the story's chapters and the Star Trees. */
+    /**
+     * The Sieving map: a wheel of finds round each thing a sieve takes, and along the foot what it is sifted with. It is not laid out in
+     * rows, so its places are worked out in units of the screen and given as the rows and columns those come to.
+     */
+    public static final Chapter SIEVING = new Chapter("sieving", sieving());
+
+    /** Every map of stars: the story's chapters, the Star Trees and Sieving. */
     public static final List<Chapter> MAPS = maps();
 
     /** What each of the mod's seeds is made from, in the order it goes into a crafting grid. A Starseed has no recipe. */
@@ -242,7 +250,7 @@ public final class Chart {
 
     private static void tree(List<Quest> stars, int column, String id, String sapling, String opens, String harvest, int... counts) {
         String seed = "starseed_skies:" + sapling, before = "grow_" + id;
-        stars.add(new Quest(before, column, 0, true, opens, seed, null, 0, null, 0, null, false));
+        stars.add(new Quest(before, column, 0, true, opens, seed, null, 0, null, 0, null, false, 0));
         String[] rewards = {"minecraft:bone_meal", seed, "starseed_skies:stardust"};
         int[] amounts = {8, 4, 16};
         for (int step = 0; step < counts.length; step++) {
@@ -255,7 +263,62 @@ public final class Chart {
     private static List<Chapter> maps() {
         List<Chapter> maps = new ArrayList<>(CHAPTERS);
         maps.add(TREES);
+        maps.add(SIEVING);
         return List.copyOf(maps);
+    }
+
+    /** The middle of each wheel, and how far out its finds are, in units of the screen from the first star. */
+    public static final int GRAVEL_AT = 0, DIRT_AT = 244, WHEEL = 72;
+    /** Where the row of tools begins, how far apart they are and how far below the wheels' middles. */
+    private static final int TOOLS_AT = -94, TOOLS_APART = 62, TOOLS_DOWN = 114;
+
+    private static List<Quest> sieving() {
+        List<Quest> stars = new ArrayList<>();
+        wheel(stars, GRAVEL_AT, "sift_gravel", "minecraft:gravel", SieveTable.GRAVEL,
+                new String[] {"flint", "coal", "iron", "copper", "gold", "redstone", "lapis", "clay", "amethyst", "kelp"},
+                new int[] {32, 32, 32, 32, 8, 16, 8, 32, 4, 4});
+        wheel(stars, DIRT_AT, "sift_dirt", "minecraft:dirt", SieveTable.DIRT,
+                new String[] {"pebble", "wheat", "beetroot", "pumpkin", "melon", "stardust", "cane", "cactus", "bamboo", "moss"},
+                new int[] {64, 16, 8, 4, 4, 8, 4, 4, 4, 4});
+        // The row of tools only looks. The Auto Sieve follows the sieve, not the best mesh; it comes before the meshes here so that
+        // their lines are drawn over its long one
+        tool(stars, 0, "sift_woodenhammer", null, "starseed_skies:wooden_hammer");
+        tool(stars, 1, "sift_stonehammer", "sift_woodenhammer", "starseed_skies:stone_hammer");
+        tool(stars, 2, "sift_sieve", "sift_stonehammer", "starseed_skies:sieve");
+        tool(stars, 7, "sift_autosieve", "sift_sieve", "starseed_skies:auto_sieve");
+        tool(stars, 3, "sift_stringmesh", "sift_sieve", "starseed_skies:string_mesh");
+        tool(stars, 4, "sift_flintmesh", "sift_stringmesh", "starseed_skies:flint_mesh");
+        tool(stars, 5, "sift_ironmesh", "sift_flintmesh", "starseed_skies:iron_mesh");
+        tool(stars, 6, "sift_diamondmesh", "sift_ironmesh", "starseed_skies:diamond_mesh");
+        return List.copyOf(stars);
+    }
+
+    /** What is sifted in the middle, and round it a star for each thing it can hold, in the order of the table. */
+    private static void wheel(List<Quest> stars, int at, String hub, String material, List<SieveTable.Drop> table, String[] ids,
+            int[] counts) {
+        stars.add(back(true, hub, column(at), 0, null, material, 1));
+        for (int i = 0; i < table.size(); i++) {
+            double angle = Math.toRadians(-90 + i * 360.0 / table.size());
+            SieveTable.Drop drop = table.get(i);
+            // The rarer the find, the more it pays
+            int pays = drop.chance() <= 0.03 ? 32 : drop.chance() < 0.15 ? 24 : 16;
+            stars.add(new Quest("sift_" + ids[i], column(at + (int) Math.round(WHEEL * Math.cos(angle))),
+                    row((int) Math.round(WHEEL * Math.sin(angle))), false, hub, drop.item(), drop.item(), counts[i], material, pays,
+                    null, false, drop.chance() <= 0.03 ? 2 : 0));
+        }
+    }
+
+    private static void tool(List<Quest> stars, int place, String id, String parent, String item) {
+        stars.add(back(false, id, column(TOOLS_AT + place * TOOLS_APART), row(TOOLS_DOWN), parent, item, 1));
+    }
+
+    /** A distance across the Sieving map in units of the screen, as columns. */
+    private static double column(int units) {
+        return units / 44.0;
+    }
+
+    private static double row(int units) {
+        return units / 36.0;
     }
 
     /**
@@ -275,23 +338,23 @@ public final class Chart {
 
     private static Quest star(String id, double x, double y, String parent, String icon, String needs, int count, String reward,
             int rewardCount) {
-        return new Quest(id, x, y, false, parent, icon, needs, count, reward, rewardCount, null, false);
+        return new Quest(id, x, y, false, parent, icon, needs, count, reward, rewardCount, null, false, 0);
     }
 
     private static Quest milestone(String id, double x, double y, String parent, String icon, String needs, int count, String reward,
             int rewardCount) {
-        return new Quest(id, x, y, true, parent, icon, needs, count, reward, rewardCount, null, false);
+        return new Quest(id, x, y, true, parent, icon, needs, count, reward, rewardCount, null, false, 0);
     }
 
     /** A star that shows you made something: it looks, and leaves it with you, with whatever it holds or is enchanted with. */
     private static Quest back(boolean big, String id, double x, double y, String parent, String item, int count) {
-        return new Quest(id, x, y, big, parent, item, item, count, item, count, null, true);
+        return new Quest(id, x, y, big, parent, item, item, count, item, count, null, true, 0);
     }
 
     /** A chapter's last big star, which also hands out the next chapter's relic, if there is a next chapter. */
     private static Quest gate(String id, double x, double y, String parent, String needs, int count, String reward, int rewardCount,
             String relic) {
-        return new Quest(id, x, y, true, parent, "minecraft:nether_star", needs, count, reward, rewardCount, relic, false);
+        return new Quest(id, x, y, true, parent, "minecraft:nether_star", needs, count, reward, rewardCount, relic, false, 0);
     }
 
     /** The star with this id, or null. */

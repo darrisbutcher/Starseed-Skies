@@ -73,3 +73,5 @@ crook-to-sieve loop, installable as a CurseForge profile.
   with the chapter that brings in its tree; a tree's own star lights when it grows in the world.
 - Creatures: the island biome follows the normal spawn rules, animals on grass and monsters in the dark; bees come from
   flowers; cactus, kelp, bamboo, moss, clay and amethyst are rare sieve finds.
+- Sieving: a star for each find, handed in for help with the sifting; three better meshes, flint, iron and diamond, that raise every
+  chance.

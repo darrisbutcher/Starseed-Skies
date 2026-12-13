@@ -24,7 +24,6 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.server.level.ServerLevel;
-import net.starseed.ModContent;
 import net.starseed.dawn.NewDawn;
 import net.starseed.island.SkyStart;
 import net.starseed.quest.TrophyProgress;
@@ -51,18 +50,21 @@ public class SieveBlock extends Block {
 
     public static final int CLICKS = 8;
     public static final BooleanProperty MESH = BooleanProperty.create("mesh");
+    /** Which mesh it is, while there is one. A sieve from before there were tiers reads as string, which is what it has. */
+    public static final EnumProperty<MeshTier> TIER = EnumProperty.create("tier", MeshTier.class);
     public static final EnumProperty<Load> LOAD = EnumProperty.create("load", Load.class);
     public static final IntegerProperty PROGRESS = IntegerProperty.create("progress", 0, CLICKS - 1);
     private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 12, 16);
 
     public SieveBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(MESH, false).setValue(LOAD, Load.EMPTY).setValue(PROGRESS, 0));
+        registerDefaultState(stateDefinition.any().setValue(MESH, false).setValue(TIER, MeshTier.STRING)
+                .setValue(LOAD, Load.EMPTY).setValue(PROGRESS, 0));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(MESH, LOAD, PROGRESS);
+        builder.add(MESH, TIER, LOAD, PROGRESS);
     }
 
     @Override
@@ -74,9 +76,10 @@ public class SieveBlock extends Block {
     protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
             InteractionHand hand, BlockHitResult hit) {
         if (!state.getValue(MESH)) {
-            if (!stack.is(ModContent.STRING_MESH)) return InteractionResult.TRY_WITH_EMPTY_HAND;
+            MeshTier tier = MeshTier.of(stack);
+            if (tier == null) return InteractionResult.TRY_WITH_EMPTY_HAND;
             if (!level.isClientSide()) {
-                level.setBlockAndUpdate(pos, state.setValue(MESH, true));
+                level.setBlockAndUpdate(pos, state.setValue(MESH, true).setValue(TIER, tier));
                 stack.consume(1, player);
             }
             return InteractionResult.SUCCESS;
@@ -108,7 +111,7 @@ public class SieveBlock extends Block {
             return InteractionResult.SUCCESS;
         }
         List<SieveTable.Drop> table = state.getValue(LOAD) == Load.GRAVEL ? SieveTable.GRAVEL : SieveTable.DIRT;
-        for (String id : SieveTable.roll(table, level.getRandom()::nextDouble)) {
+        for (String id : SieveTable.roll(table, state.getValue(TIER).strength, level.getRandom()::nextDouble)) {
             popResource(level, pos.above(), new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(id))));
         }
         level.setBlockAndUpdate(pos, state.setValue(LOAD, Load.EMPTY).setValue(PROGRESS, 0));

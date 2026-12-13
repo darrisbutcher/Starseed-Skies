@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": [" X ", "XMX", " X "], "key": {"M": "starseed_skies:flint_mesh", "X": "minecraft:iron_ingot"}, "result": {"id": "starseed_skies:iron_mesh"}}

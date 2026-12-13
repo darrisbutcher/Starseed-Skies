@@ -29,6 +29,7 @@ import net.starseed.ModContent;
 import net.starseed.dawn.NewDawn;
 import net.starseed.island.SkyStart;
 import net.starseed.quest.TrophyProgress;
+import net.starseed.resource.MeshTier;
 import net.starseed.resource.SieveTable;
 
 /**
@@ -122,13 +123,16 @@ public class AutoSieveBlockEntity extends BaseContainerBlockEntity implements Wo
         }
         AutoSieveBlock.Work shown = sieve.idle == 0 ? kind
                 : sieve.idle < IDLE_AFTER ? state.getValue(AutoSieveBlock.WORK) : AutoSieveBlock.Work.NONE;
-        BlockState next = state.setValue(AutoSieveBlock.MESH, !sieve.items.get(MESH).isEmpty()).setValue(AutoSieveBlock.WORK, shown);
+        MeshTier mesh = MeshTier.of(sieve.items.get(MESH));
+        BlockState next = state.setValue(AutoSieveBlock.MESH, mesh != null).setValue(AutoSieveBlock.WORK, shown);
+        if (mesh != null) next = next.setValue(AutoSieveBlock.TIER, mesh);
         if (next != state) level.setBlockAndUpdate(pos, next);
     }
 
     private void sift(Level level, AutoSieveBlock.Work kind) {
         List<SieveTable.Drop> table = kind == AutoSieveBlock.Work.GRAVEL ? SieveTable.GRAVEL : SieveTable.DIRT;
-        for (String id : SieveTable.roll(table, level.getRandom()::nextDouble)) {
+        MeshTier mesh = MeshTier.of(items.get(MESH));
+        for (String id : SieveTable.roll(table, mesh == null ? 1.0 : mesh.strength, level.getRandom()::nextDouble)) {
             keep(BuiltInRegistries.ITEM.getValue(Identifier.parse(id)));
         }
         store();
@@ -203,12 +207,12 @@ public class AutoSieveBlockEntity extends BaseContainerBlockEntity implements Wo
     @Override
     public boolean canPlaceItem(int slot, ItemStack stack) {
         if (slot == INPUT) return work(stack) != AutoSieveBlock.Work.NONE;
-        return slot == MESH && stack.is(ModContent.STRING_MESH) && items.get(MESH).isEmpty();
+        return slot == MESH && MeshTier.of(stack) != null && items.get(MESH).isEmpty();
     }
 
     @Override
     public int getMaxStackSize(ItemStack stack) {
-        return stack.is(ModContent.STRING_MESH) ? 1 : super.getMaxStackSize(stack); // one mesh is all it takes
+        return MeshTier.of(stack) != null ? 1 : super.getMaxStackSize(stack); // one mesh is all it takes
     }
 
     @Override

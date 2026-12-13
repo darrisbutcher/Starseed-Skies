@@ -33,6 +33,7 @@ import net.nexium.energy.NexusEnergy;
 import net.starseed.ModContent;
 import net.starseed.machine.AutoSieveBlock;
 import net.starseed.machine.AutoSieveBlockEntity;
+import net.starseed.resource.MeshTier;
 import net.starseed.resource.SieveTable;
 
 public class AutoSieveGameTest {
@@ -122,6 +123,34 @@ public class AutoSieveGameTest {
             HopperBlockEntity below = h.getBlockEntity(POS.below(), HopperBlockEntity.class);
             h.assertTrue(below.countItem(Items.FLINT) == 5, "the finds come out: " + below.countItem(Items.FLINT));
             h.assertTrue(below.countItem(Items.GRAVEL) == 0 && below.countItem(ModContent.STRING_MESH) == 0, "and nothing else");
+            h.succeed();
+        });
+    }
+
+    /** A diamond mesh goes in as a string one does, shows on the block, and doubles the odds: each dirt then has a pebble. */
+    @GameTest(maxTicks = 500)
+    public void anAutoSieveSiftsByWhicheverMeshItHas(GameTestHelper h) {
+        AutoSieveBlockEntity sieve = place(h, POS);
+        Storage<ItemVariant> storage = ItemStorage.SIDED.find(h.getLevel(), h.absolutePos(POS), Direction.NORTH);
+        try (Transaction transaction = Transaction.openOuter()) {
+            long meshes = storage.insert(ItemVariant.of(ModContent.DIAMOND_MESH), 5, transaction);
+            h.assertTrue(meshes == 1, meshes + " meshes went in");
+            h.assertTrue(storage.insert(ItemVariant.of(ModContent.IRON_MESH), 1, transaction) == 0, "one mesh is all");
+            transaction.commit();
+        }
+        sieve.setItem(INPUT, new ItemStack(Items.DIRT, 5));
+        charge(h, POS);
+        h.runAfterDelay(2, () -> {
+            h.assertBlockProperty(POS, AutoSieveBlock.MESH, true);
+            h.assertBlockProperty(POS, AutoSieveBlock.TIER, MeshTier.DIAMOND);
+        });
+        h.runAfterDelay(5 * TICKS + 30, () -> {
+            h.assertTrue(sieve.getItem(INPUT).isEmpty(), "all sifted: " + sieve.getItem(INPUT));
+            int pebbles = 0;
+            for (int slot = FIRST_OUTPUT; slot < SIZE; slot++) {
+                if (sieve.getItem(slot).is(ModContent.PEBBLE)) pebbles += sieve.getItem(slot).getCount();
+            }
+            h.assertTrue(pebbles == 5, "a pebble from each of five dirt: " + pebbles);
             h.succeed();
         });
     }

@@ -1,7 +1,14 @@
 {"variants": {
 "mesh=false,work=none": {"model": "starseed_skies:block/auto_sieve"},
-"mesh=false,work=gravel": {"model": "starseed_skies:block/auto_sieve_gravel"},
-"mesh=false,work=dirt": {"model": "starseed_skies:block/auto_sieve_dirt"},
-"mesh=true,work=none": {"model": "starseed_skies:block/auto_sieve_mesh"},
-"mesh=true,work=gravel": {"model": "starseed_skies:block/auto_sieve_gravel"},
-"mesh=true,work=dirt": {"model": "starseed_skies:block/auto_sieve_dirt"}}}
+"mesh=true,work=none,tier=string": {"model": "starseed_skies:block/auto_sieve_mesh"},
+"work=gravel,tier=string": {"model": "starseed_skies:block/auto_sieve_gravel"},
+"work=dirt,tier=string": {"model": "starseed_skies:block/auto_sieve_dirt"},
+"mesh=true,work=none,tier=flint": {"model": "starseed_skies:block/auto_sieve_mesh_flint"},
+"work=gravel,tier=flint": {"model": "starseed_skies:block/auto_sieve_gravel_flint"},
+"work=dirt,tier=flint": {"model": "starseed_skies:block/auto_sieve_dirt_flint"},
+"mesh=true,work=none,tier=iron": {"model": "starseed_skies:block/auto_sieve_mesh_iron"},
+"work=gravel,tier=iron": {"model": "starseed_skies:block/auto_sieve_gravel_iron"},
+"work=dirt,tier=iron": {"model": "starseed_skies:block/auto_sieve_dirt_iron"},
+"mesh=true,work=none,tier=diamond": {"model": "starseed_skies:block/auto_sieve_mesh_diamond"},
+"work=gravel,tier=diamond": {"model": "starseed_skies:block/auto_sieve_gravel_diamond"},
+"work=dirt,tier=diamond": {"model": "starseed_skies:block/auto_sieve_dirt_diamond"}}}

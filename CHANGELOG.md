@@ -5,7 +5,15 @@ Pull requests are squash merged, so each one is a single commit on `main`.
 
 ## Unreleased
 
-Chapters III, IV and V of the star chart, **Current**, **Void** and **Supernova**, and the **Star Trees** and **Trophies** maps.
+Chapters III, IV and V of the star chart, **Current**, **Void** and **Supernova**, and the **Star Trees**, **Trophies** and **Sieving**
+maps.
+
+### Sieving
+
+* **Three better meshes:** flint, iron and diamond, each made from the one before. They make every find a quarter likelier, half
+  again as likely, and twice as likely as a string mesh does, in the sieve and in the Auto Sieve.
+* **The Sieving map.** A star for each thing gravel and dirt can hold, handed in for more gravel or dirt, with stardust on top for
+  the rarest, and a row of tools to show from the wooden hammer to the Auto Sieve.
 
 ### Life in the Star Sea
 
