@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["STS", "STS", "STS"], "key": {"S": "minecraft:stick", "T": "minecraft:string"}, "result": {"id": "starseed_skies:string_mesh"}}

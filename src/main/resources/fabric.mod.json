@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "starseed_skies",
+  "version": "${version}",
+  "name": "Starseed Skies",
+  "description": "A skyblock where everything grows from a star-seed.",
+  "authors": ["Darris"],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["net.starseed.StarseedSkies"],
+    "client": ["net.starseed.client.StarseedSkiesClient"]
+  },
+  "mixins": ["starseed_skies.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*",
+    "nexium": ">=1.39.3"
+  }
+}

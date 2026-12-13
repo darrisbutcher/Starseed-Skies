@@ -1,0 +1,45 @@
+# Working on Starseed Skies
+
+A standalone skyblock mod: Fabric, Minecraft 26.3, Java 25, mod id `starseed_skies`. Nexium is required.
+It is written from scratch: don't copy code from Nexium Skyblock. Design: `docs/design.md`.
+
+## The owner's standing rules
+
+- Ask, don't assume, when a choice changes what gets built. One decision per question, with a recommendation,
+  and put the question last.
+- Show renders or previews of visual changes (textures, screens, islands) and wait for approval before adding
+  them to the mod. Proposed art lives in `docs/previews`, not in `src/main/resources`.
+- Preview every new visual at 16x16, 32x32 and 64x64; the owner picks which size goes in the mod.
+  (The tools and string mesh are in at 64x64; the seeds, stardust, pebble, logs, leaves and sieve block at 16x16; the star chart's sky and stars, the Star Chart item, the reward marker and the title screen at 32x32.)
+- Ask which version a change goes to before bumping `mod_version`.
+- Don't send the mod's `.jar` unless asked.
+- Releases are GitHub Releases holding the jar, as in Nexium: merging a new `mod_version` into `main` publishes one (the `release` job
+  in `.github/workflows/build.yml`). Raise `mod_version` and add its `## <version>` section to `CHANGELOG.md` with what should ship.
+- Never skip or disable a test to get green. Don't spawn subagents unless asked.
+- Never put a model name in a commit or pull request text.
+- After pushing finished work, open a pull request into `main` and squash-merge it once every CI check passes. Don't ask first.
+  Stop and tell the owner when something blocks this: a failing check that isn't a quick fix, a merge conflict, review comments,
+  or a merge GitHub refuses.
+
+## Build and test (Windows)
+
+Run Gradle one command at a time.
+
+- `.\gradlew.bat build --no-daemon`: unit tests (`src/test`) and server game tests (`src/gametest`).
+- `.\gradlew.bat runClientGameTest --no-daemon`: opens a real game window; screenshots land in
+  `build\run\clientGameTest\screenshots`.
+- `.\gradlew.bat runClient`: play it. Create a world with the **Starseed Skies** world type.
+- `.\gradlew.bat curseForgeProfile`: the zip the CurseForge app imports, in `build\distributions`.
+- `java tools\GenData.java` rewrites the models, loot tables, recipes, tags and words.
+- `java tools\GenPreviews.java <minecraft-client.jar> <nexium.jar>` redraws `docs/previews`.
+- `java tools\GenTitlePreviews.java <minecraft-client.jar>` redraws the title screen previews.
+
+## 26.3 things that were learned the hard way
+
+- `TreeGrower(name, trees, twoByTwoTrees, flowerTrees, shortest)`.
+- A game test that grows a tree needs `@GameTest(skyAccess = true)`.
+- The menu panorama is drawn by `Panorama.extractRenderState`. Menu Background Blur only reaches GUI layers below the one it starts
+  in, so call `nextStratum()` after drawing something that should be blurred.
+- Loom's `ClientProductionRunTask` does not pass Minecraft's own JVM options. Without `-XX:StackShadowPages=32` the game crashed in
+  `jvm.dll` while loading, both times it was tried.
+- Loot conditions are `"condition": {"type": ...}`.

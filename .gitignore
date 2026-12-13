@@ -1,0 +1,8 @@
+.gradle/
+build/
+run/
+*.class
+project-infinity-layouts.png
+out/
+*.iml
+.idea/

@@ -1,0 +1,113 @@
+package net.starseed.resource;
+
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import net.starseed.ModContent;
+
+/**
+ * Put a mesh on it, then a block of gravel or dirt, then keep right-clicking. Everything it holds is in its block state,
+ * so it needs no block entity.
+ */
+public class SieveBlock extends Block {
+    public enum Load implements StringRepresentable {
+        EMPTY("empty"), GRAVEL("gravel"), DIRT("dirt");
+
+        private final String name;
+
+        Load(String name) {
+            this.name = name;
+        }
+
+        @Override
+        public String getSerializedName() {
+            return name;
+        }
+    }
+
+    public static final int CLICKS = 8;
+    public static final BooleanProperty MESH = BooleanProperty.create("mesh");
+    public static final EnumProperty<Load> LOAD = EnumProperty.create("load", Load.class);
+    public static final IntegerProperty PROGRESS = IntegerProperty.create("progress", 0, CLICKS - 1);
+    private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 12, 16);
+
+    public SieveBlock(Properties properties) {
+        super(properties);
+        registerDefaultState(stateDefinition.any().setValue(MESH, false).setValue(LOAD, Load.EMPTY).setValue(PROGRESS, 0));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(MESH, LOAD, PROGRESS);
+    }
+
+    @Override
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return SHAPE;
+    }
+
+    @Override
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+            InteractionHand hand, BlockHitResult hit) {
+        if (!state.getValue(MESH)) {
+            if (!stack.is(ModContent.STRING_MESH)) return InteractionResult.TRY_WITH_EMPTY_HAND;
+            if (!level.isClientSide()) {
+                level.setBlockAndUpdate(pos, state.setValue(MESH, true));
+                stack.consume(1, player);
+            }
+            return InteractionResult.SUCCESS;
+        }
+        if (state.getValue(LOAD) == Load.EMPTY) {
+            Load load = stack.is(Items.GRAVEL) ? Load.GRAVEL : stack.is(Items.DIRT) ? Load.DIRT : null;
+            if (load == null) return InteractionResult.TRY_WITH_EMPTY_HAND;
+            if (!level.isClientSide()) {
+                level.setBlockAndUpdate(pos, state.setValue(LOAD, load).setValue(PROGRESS, 0));
+                stack.consume(1, player);
+            }
+            return InteractionResult.SUCCESS;
+        }
+        return sift(state, level, pos);
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (state.getValue(LOAD) == Load.EMPTY) return InteractionResult.PASS;
+        return sift(state, level, pos);
+    }
+
+    private InteractionResult sift(BlockState state, Level level, BlockPos pos) {
+        if (level.isClientSide()) return InteractionResult.SUCCESS;
+        level.playSound(null, pos, SoundEvents.GRAVEL_HIT, SoundSource.BLOCKS, 0.6F, 1.2F);
+        int progress = state.getValue(PROGRESS);
+        if (progress < CLICKS - 1) {
+            level.setBlockAndUpdate(pos, state.setValue(PROGRESS, progress + 1));
+            return InteractionResult.SUCCESS;
+        }
+        List<SieveTable.Drop> table = state.getValue(LOAD) == Load.GRAVEL ? SieveTable.GRAVEL : SieveTable.DIRT;
+        for (String id : SieveTable.roll(table, level.getRandom()::nextDouble)) {
+            popResource(level, pos.above(), new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(id))));
+        }
+        level.setBlockAndUpdate(pos, state.setValue(LOAD, Load.EMPTY).setValue(PROGRESS, 0));
+        return InteractionResult.SUCCESS;
+    }
+}

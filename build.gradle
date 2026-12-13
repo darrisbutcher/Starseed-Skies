@@ -1,0 +1,130 @@
+plugins {
+    // Minecraft 26.1+ ships unobfuscated, so this is the non-remapping Loom plugin and there is no "mappings" line.
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+    archivesName = project.archives_base_name
+}
+
+repositories {
+    mavenCentral()
+}
+
+// Nexium is required at runtime but is not published to a Maven repository: fetch its GitHub release once and check it.
+def nexiumJar = file("${rootDir}/.gradle/nexium/nexium-${project.nexium_version}.jar")
+if (!nexiumJar.exists()) {
+    nexiumJar.parentFile.mkdirs()
+    def url = "https://github.com/darrisbutcher/Nexium/releases/download/v${project.nexium_version}/nexium-${project.nexium_version}.jar"
+    logger.lifecycle("Downloading ${url}")
+    def partial = new File(nexiumJar.path + '.part')
+    uri(url).toURL().withInputStream { stream -> partial.withOutputStream { it << stream } }
+    partial.renameTo(nexiumJar)
+}
+def nexiumSha = java.security.MessageDigest.getInstance('SHA-256').digest(nexiumJar.bytes).encodeHex().toString()
+if (nexiumSha != project.nexium_sha256) {
+    throw new GradleException("Nexium jar checksum mismatch: expected ${project.nexium_sha256}, got ${nexiumSha} (${nexiumJar})")
+}
+
+// In-game tests live in src/gametest (their own small mod, never in the release jar).
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = "starseed-gametest"
+        enableGameTests = true
+        enableClientGameTests = true
+        eula = true
+    }
+}
+
+// Where the CI environment variable is set, Loom starts the client tests inside an X display of its own, which takes no settings. The CI
+// workflow starts the display the tests need itself (see .github/workflows/build.yml), so Loom mustn't open a second one in front of it.
+tasks.named('runClientGameTest') {
+    useXvfb.set(false)
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+    implementation files(nexiumJar)
+
+    testImplementation platform("org.junit:junit-bom:${project.junit_version}")
+    testImplementation "org.junit.jupiter:junit-jupiter"
+    // Gradle 9 no longer bundles the launcher
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+test {
+    useJUnitPlatform()
+}
+
+processResources {
+    inputs.property "version", project.version
+
+    filesMatching("fabric.mod.json") {
+        expand "version": project.version
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = 25
+    it.options.encoding = 'UTF-8'
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+jar {
+    from("LICENSE") {
+        rename { "${it}_${project.base.archivesName.get()}" }
+    }
+}
+
+// A profile for the CurseForge app. Its manifest names Minecraft and Fabric Loader; the three mods travel inside it.
+configurations {
+    // Fabric API as the one jar a player installs, without the module jars Gradle would list beside it
+    profileMods { transitive = false }
+}
+
+dependencies {
+    profileMods "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+}
+
+def profileManifest = tasks.register("profileManifest") {
+    def text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson([
+            minecraft      : [version: project.minecraft_version,
+                              modLoaders: [[id: "fabric-${project.loader_version}".toString(), primary: true]]],
+            manifestType   : "minecraftModpack",
+            manifestVersion: 1,
+            name           : "Starseed Skies",
+            version        : project.mod_version,
+            author         : "Darris",
+            files          : [],
+            overrides      : "overrides"
+    ]))
+    def file = layout.buildDirectory.file("curseforge/manifest.json")
+    inputs.property "text", text
+    outputs.file file
+    doLast { file.get().asFile.text = text }
+}
+
+tasks.register("curseForgeProfile", Zip) {
+    group = "distribution"
+    description = "A zip the CurseForge app can import as a profile."
+    archiveFileName = "Starseed-Skies-${project.mod_version}-CurseForge.zip"
+    destinationDirectory = layout.buildDirectory.dir("distributions")
+    from(profileManifest)
+    into("overrides/mods") {
+        from(tasks.named("jar"))
+        from(nexiumJar)
+        from(configurations.profileMods)
+    }
+}

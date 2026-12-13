@@ -1,0 +1,60 @@
+# Starseed Skies (working title) - first design sketch
+
+A dead rock drifting in a nebula, and one star-seed. What you need grows from it.
+Each quest you finish lights a star; finished chapters become constellations.
+
+## What we take from each pack
+
+| Source | Idea we borrow | What we change |
+|---|---|---|
+| SkyFactory 4 | Trees that grow the resource you choose; optional prestige that carries across worlds | Every tree by-product gets a late-game use (a criticism one reviewer made of SF4) |
+| SkyFactory 5 | Collecting something unlocks crafting and automation; gateway fights that award trophies | Gates sit at the end of each age and hand out the key to the next |
+| Project Infinity 0.1 | Chapter groups, oversized milestone quests, coin shop, bounty board, trophy wall | Chapters small enough to read without much panning |
+
+## Progression
+
+| Age | You do | You unlock | Gate reward |
+|---|---|---|---|
+| 1. Driftwood | Grow the first tree, make a crook, get water and cobble | Barrel, hammer, sieve | Ember relic |
+| 2. Ember | Smelt, grow your first metal tree | Basic machines | Current relic |
+| 3. Current | Generate power, automate harvest and sieving | Item and fluid transport | Void relic |
+| 4. Void | Storage network, Nether and End, boss gates | High-tier crafting | Nova relic |
+| 5. Supernova | Build the final Starseed | Prestige ("New Dawn") | Trophy |
+
+## Screens
+
+- **Title screen:** nebula and ringed planet with a slow drift, a bobbing island, chunky multicolour logo, few buttons: New Starseed
+  World (world setup with the type already picked), Singleplayer, Multiplayer, Options, Quit. It always replaces Minecraft's main menu.
+  No Realms. The same sky, sharp, stands behind every menu outside a world.
+- **Quest book:** a star chart. Chapter groups: Story, Growth, Production, Storage and Power, Challenges.
+  A star is lit by handing its items in (they are used up) and its reward is claimed with a second click. It opens with N or the
+  Star Chart item. The chart only works in
+  Starseed Skies worlds. Nexium's quest book is switched off in those. No early star asks for something that cannot be made again.
+- **Trophy wall:** a grid, one slot per gate and challenge.
+
+## Quest layout rules (from Project Infinity's screens)
+
+- A large node opens each chapter; large nodes mark milestones.
+- Hub and spokes for "do these in any order".
+- Straight ladders for tiers of the same thing.
+- Grids for trophies and collections.
+- Aim for 25-60 quests a chapter. Project Infinity has about 2,950 quests in 43 chapters,
+  and its largest chapters pass 200.
+
+## Art direction
+
+- Deep indigo sky, magenta and peach nebula, teal as the highlight for anything unlocked.
+- Every new visual is previewed at 16, 32 and 64 pixels, and the size is picked per visual.
+- Our own textures, logo, background and quest text. The other packs are reference only:
+  their art and writing belong to their authors.
+
+## First playable slice
+
+Age 1 only: the title screen, one chapter of about 25 quests, the first tree, and the
+crook-to-sieve loop, installable as a CurseForge profile.
+
+## Decided
+
+- A standalone Fabric mod, written from scratch, with Nexium required.
+- Minecraft 26.3 for now; move to 26.4 later, together with Nexium.
+- The star theme.

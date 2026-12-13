@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "net.starseed.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["GuiMixin", "PanoramaMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

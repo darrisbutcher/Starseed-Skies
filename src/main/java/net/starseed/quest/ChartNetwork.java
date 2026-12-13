@@ -1,0 +1,75 @@
+package net.starseed.quest;
+
+import java.util.List;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.level.ServerPlayer;
+import net.starseed.StarseedSkies;
+import net.starseed.island.SkyStart;
+
+/** What passes between the star chart screen and the server. The server decides everything; the screen only asks. */
+public final class ChartNetwork {
+    public static final int OPEN = 0, HAND_IN = 1, CLAIM = 2;
+
+    public record Request(int action, String quest) implements CustomPacketPayload {
+        public static final Type<Request> TYPE = new Type<>(StarseedSkies.id("chart_request"));
+        static final StreamCodec<RegistryFriendlyByteBuf, Request> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, Request::action, ByteBufCodecs.stringUtf8(64), Request::quest, Request::new);
+
+        @Override
+        public Type<Request> type() {
+            return TYPE;
+        }
+    }
+
+    /** {@code open} makes the client show the chart. {@code note} is a translation key to show on it, or empty. */
+    public record State(boolean open, List<String> lit, List<String> claimed, String note) implements CustomPacketPayload {
+        public static final Type<State> TYPE = new Type<>(StarseedSkies.id("chart_state"));
+        static final StreamCodec<RegistryFriendlyByteBuf, State> CODEC = StreamCodec.composite(
+                ByteBufCodecs.BOOL, State::open,
+                ByteBufCodecs.stringUtf8(64).apply(ByteBufCodecs.list(512)), State::lit,
+                ByteBufCodecs.stringUtf8(64).apply(ByteBufCodecs.list(512)), State::claimed,
+                ByteBufCodecs.stringUtf8(128), State::note,
+                State::new);
+
+        @Override
+        public Type<State> type() {
+            return TYPE;
+        }
+    }
+
+    public static void register() {
+        PayloadTypeRegistry.serverboundPlay().register(Request.TYPE, Request.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(State.TYPE, State.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(Request.TYPE, (request, context) -> handle(context.player(), request));
+    }
+
+    /** The chart belongs to Starseed Skies worlds. Anywhere else this says so over the hotbar and returns false. */
+    public static boolean allowed(ServerPlayer player) {
+        if (SkyStart.isSkies(player.level().getServer())) return true;
+        player.sendOverlayMessage(Component.translatable("screen.starseed_skies.chart.other_world"));
+        return false;
+    }
+
+    private static void handle(ServerPlayer player, Request request) {
+        if (!allowed(player)) return;
+        String note = "";
+        if (request.action() == HAND_IN) QuestProgress.handIn(player, request.quest());
+        if (request.action() == CLAIM && QuestProgress.claim(player, request.quest()) == QuestProgress.Result.NO_ROOM) {
+            note = "screen.starseed_skies.chart.no_room";
+        }
+        send(player, request.action() == OPEN, note);
+    }
+
+    public static void send(ServerPlayer player, boolean open, String note) {
+        ServerPlayNetworking.send(player, new State(open, List.copyOf(QuestProgress.lit(player)),
+                List.copyOf(QuestProgress.claimed(player)), note));
+    }
+
+    private ChartNetwork() {}
+}

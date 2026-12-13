@@ -1,0 +1,48 @@
+# Starseed Skies (Fabric, Minecraft 26.3)
+
+A skyblock where everything grows from a star-seed. Needs Fabric API and
+[Nexium](https://github.com/darrisbutcher/Nexium) 1.39.3 or newer.
+
+Click **New Starseed World** on the title screen, or pick the **Starseed Skies** world type when creating a world.
+
+## The first age, so far
+
+1. The chest on your rock holds two Starseeds, bone meal and bread.
+2. Plant a Starseed. Starwood logs are oak logs for every recipe.
+3. A **crook** (sticks) gets more Starseeds, **stardust** and string from the leaves.
+4. A Starseed with four stardust makes a **Stonebloom Seed**. Its leaves drop pebbles; four make cobblestone.
+5. A **hammer** breaks stone to cobblestone, cobblestone to gravel, gravel to sand.
+6. A **sieve** with a string mesh: put gravel or dirt in and right-click eight times.
+
+## Download
+
+Take the jar from [Releases](https://github.com/darrisbutcher/Starseed-Skies/releases) and put it in your `mods` folder with Fabric API
+and Nexium.
+
+## Install with CurseForge
+
+`.\gradlew.bat curseForgeProfile` makes `build\distributions\Starseed-Skies-<version>-CurseForge.zip`. It holds Starseed Skies, Nexium and
+Fabric API, and names Minecraft 26.3 and Fabric Loader. In the CurseForge app, open Minecraft, choose Create Custom Profile, then
+Import, and pick the zip.
+
+## The title screen
+
+It replaces Minecraft's main menu. The sky, planet and island drift slowly, at the Panorama Scroll Speed set in Accessibility Settings
+(zero holds them still). There is no Realms button; Language and Accessibility are under Options.
+
+The same sky stands behind the menus and loading screens outside a world, in place of Minecraft's panorama. Its stars stay sharp there:
+Menu Background Blur does not touch it.
+
+## The star chart
+
+Press **N** (rebind it under Controls) or right-click the Star Chart item you are given on joining. The first chapter has 27 stars.
+
+- Click an open star to hand its items in. **They are used up**, tools included.
+- Click a lit star to claim its reward. It waits until you have room.
+- Right-click a star to keep it shown along the bottom. Drag or scroll the map if it does not all fit.
+- The star chart only works in Starseed Skies worlds.
+- Nexium's own quest book is switched off in Starseed Skies worlds, and left alone in other worlds.
+
+The stars are listed in `src/main/java/net/starseed/quest/Chart.java`; their words are in `tools/GenData.java`.
+
+Not built yet: the other chapters.

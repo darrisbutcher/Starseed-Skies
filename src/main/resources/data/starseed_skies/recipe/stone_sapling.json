@@ -1,0 +1,4 @@
+{"type": "minecraft:crafting_shapeless", "category": "misc",
+ "ingredients": ["starseed_skies:star_sapling", "starseed_skies:stardust", "starseed_skies:stardust",
+   "starseed_skies:stardust", "starseed_skies:stardust"],
+ "result": {"id": "starseed_skies:stone_sapling"}}

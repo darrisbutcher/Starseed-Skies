@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "starseed-gametest",
+  "version": "1.0.0",
+  "name": "Starseed Skies Game Tests",
+  "description": "In-game tests for Starseed Skies. Not shipped with the mod.",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": ["net.starseed.gametest.SkiesGameTest"],
+    "fabric-client-gametest": ["net.starseed.gametest.client.TitleClientTest", "net.starseed.gametest.client.IslandClientTest", "net.starseed.gametest.client.ChartClientTest"]
+  }
+}

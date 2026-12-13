@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["P P", "PPP", "S S"], "key": {"P": "#minecraft:planks", "S": "minecraft:stick"}, "result": {"id": "starseed_skies:sieve"}}

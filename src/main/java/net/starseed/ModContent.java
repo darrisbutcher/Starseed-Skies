@@ -1,0 +1,105 @@
+package net.starseed;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Function;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.random.WeightedList;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ToolMaterial;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.SaplingBlock;
+import net.minecraft.world.level.block.TintedParticleLeavesBlock;
+import net.minecraft.world.level.block.grower.TreeGrower;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.starseed.quest.StarChartItem;
+import net.starseed.resource.SieveBlock;
+
+/** Every block and item of the mod. */
+public final class ModContent {
+    private static final List<Item> ITEMS = new ArrayList<>();
+
+    public static final Block STAR_LOG = block("star_log", RotatedPillarBlock::new,
+            BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LOG));
+    public static final Block STAR_LEAVES = block("star_leaves", p -> new TintedParticleLeavesBlock(0.01F, p),
+            BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LEAVES));
+    public static final Block STAR_SAPLING = block("star_sapling", p -> new Sapling(grower("starwood"), p),
+            BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_SAPLING));
+    public static final Block STONE_LEAVES = block("stone_leaves", p -> new TintedParticleLeavesBlock(0.01F, p),
+            BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LEAVES));
+    public static final Block STONE_SAPLING = block("stone_sapling", p -> new Sapling(grower("stonebloom"), p),
+            BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_SAPLING));
+    public static final Block SIEVE = block("sieve", SieveBlock::new,
+            BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_PLANKS).noOcclusion());
+
+    public static final Item STARDUST = item("stardust", Item::new, new Item.Properties());
+    public static final Item PEBBLE = item("pebble", Item::new, new Item.Properties());
+    public static final Item STRING_MESH = item("string_mesh", Item::new, new Item.Properties());
+    public static final Item STAR_CHART = item("star_chart", StarChartItem::new, new Item.Properties().stacksTo(1));
+
+    public static final Item WOODEN_CROOK = item("wooden_crook", Item::new, crook(ToolMaterial.WOOD));
+    public static final Item STONE_CROOK = item("stone_crook", Item::new, crook(ToolMaterial.STONE));
+    public static final Item WOODEN_HAMMER = item("wooden_hammer", Item::new,
+            new Item.Properties().pickaxe(ToolMaterial.WOOD, 1.0F, -3.0F));
+    public static final Item STONE_HAMMER = item("stone_hammer", Item::new,
+            new Item.Properties().pickaxe(ToolMaterial.STONE, 1.0F, -3.0F));
+
+    private static Item.Properties crook(ToolMaterial material) {
+        return new Item.Properties().tool(material, BlockTags.LEAVES, 0.0F, -3.0F, 0.0F);
+    }
+
+    /** SaplingBlock's constructor is protected. */
+    private static final class Sapling extends SaplingBlock {
+        Sapling(TreeGrower grower, Properties properties) {
+            super(grower, properties);
+        }
+    }
+
+    private static TreeGrower grower(String tree) {
+        ResourceKey<Feature> feature = ResourceKey.create(Registries.FEATURE, StarseedSkies.id(tree));
+        // Trees, two-by-two trees (none), trees near flowers (none), and the shortest tree
+        return new TreeGrower(StarseedSkies.MOD_ID + ":" + tree,
+                WeightedList.of(feature), WeightedList.of(), WeightedList.of(), feature);
+    }
+
+    private static Block block(String name, Function<BlockBehaviour.Properties, Block> factory, BlockBehaviour.Properties properties) {
+        ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, StarseedSkies.id(name));
+        Block block = Registry.register(BuiltInRegistries.BLOCK, key, factory.apply(properties.setId(key)));
+        item(name, p -> new BlockItem(block, p), new Item.Properties().useBlockDescriptionPrefix());
+        return block;
+    }
+
+    private static Item item(String name, Function<Item.Properties, Item> factory, Item.Properties properties) {
+        ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, StarseedSkies.id(name));
+        Item item = Registry.register(BuiltInRegistries.ITEM, key, factory.apply(properties.setId(key)));
+        ITEMS.add(item);
+        return item;
+    }
+
+    public static List<Item> items() {
+        return List.copyOf(ITEMS);
+    }
+
+    public static void register() {
+        Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, StarseedSkies.id("main"),
+                CreativeModeTab.builder(CreativeModeTab.Row.TOP, 0)
+                        .title(Component.translatable("itemGroup.starseed_skies"))
+                        .icon(() -> new ItemStack(STAR_SAPLING))
+                        .displayItems((parameters, output) -> ITEMS.forEach(output::accept))
+                        .build());
+    }
+
+    private ModContent() {}
+}
