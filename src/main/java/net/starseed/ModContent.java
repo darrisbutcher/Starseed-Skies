@@ -6,6 +6,7 @@ import java.util.Optional;
 import java.util.function.Function;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.network.chat.Component;
@@ -18,15 +19,17 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.ToolMaterial;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RotatedPillarBlock;
-import net.minecraft.world.level.block.SaplingBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.TintedParticleLeavesBlock;
+import net.minecraft.world.level.block.UntintedParticleLeavesBlock;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.grower.TreeGrower;
+import net.minecraft.world.level.block.sounds.AmbientLeavesBlockSoundPlayer;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.nexium.energy.NexusEnergy;
@@ -37,6 +40,10 @@ import net.starseed.quest.StarChartItem;
 import net.starseed.resource.CrucibleBlock;
 import net.starseed.resource.DewBarrelBlock;
 import net.starseed.resource.SieveBlock;
+import net.starseed.tree.StarSapling;
+import net.starseed.tree.SupernovaHeartBlock;
+import net.starseed.tree.SupernovaSapling;
+import net.starseed.tree.TrophyBlock;
 
 /** Every block and item of the mod. */
 public final class ModContent {
@@ -46,11 +53,11 @@ public final class ModContent {
             BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LOG));
     public static final Block STAR_LEAVES = block("star_leaves", p -> new TintedParticleLeavesBlock(0.01F, p),
             BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LEAVES));
-    public static final Block STAR_SAPLING = block("star_sapling", p -> new Sapling(grower("starwood"), p),
+    public static final Block STAR_SAPLING = block("star_sapling", p -> new StarSapling(grower("starwood"), p),
             BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_SAPLING));
     public static final Block STONE_LEAVES = block("stone_leaves", p -> new TintedParticleLeavesBlock(0.01F, p),
             BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LEAVES));
-    public static final Block STONE_SAPLING = block("stone_sapling", p -> new Sapling(grower("stonebloom"), p),
+    public static final Block STONE_SAPLING = block("stone_sapling", p -> new StarSapling(grower("stonebloom"), p),
             BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_SAPLING));
     public static final Block SIEVE = block("sieve", SieveBlock::new,
             BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_PLANKS).noOcclusion());
@@ -58,15 +65,15 @@ public final class ModContent {
     // Chapter II: the metal trees, and the two blocks that make water and lava
     public static final Block IRON_LEAVES = block("iron_leaves", p -> new TintedParticleLeavesBlock(0.01F, p),
             BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LEAVES));
-    public static final Block IRON_SAPLING = block("iron_sapling", p -> new Sapling(grower("ironbloom"), p),
+    public static final Block IRON_SAPLING = block("iron_sapling", p -> new StarSapling(grower("ironbloom"), p),
             BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_SAPLING));
     public static final Block COPPER_LEAVES = block("copper_leaves", p -> new TintedParticleLeavesBlock(0.01F, p),
             BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LEAVES));
-    public static final Block COPPER_SAPLING = block("copper_sapling", p -> new Sapling(grower("copperbloom"), p),
+    public static final Block COPPER_SAPLING = block("copper_sapling", p -> new StarSapling(grower("copperbloom"), p),
             BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_SAPLING));
     public static final Block GOLD_LEAVES = block("gold_leaves", p -> new TintedParticleLeavesBlock(0.01F, p),
             BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LEAVES));
-    public static final Block GOLD_SAPLING = block("gold_sapling", p -> new Sapling(grower("goldbloom"), p),
+    public static final Block GOLD_SAPLING = block("gold_sapling", p -> new StarSapling(grower("goldbloom"), p),
             BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_SAPLING));
     public static final Block DEW_BARREL = block("dew_barrel", DewBarrelBlock::new,
             BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_PLANKS).noOcclusion());
@@ -76,12 +83,26 @@ public final class ModContent {
     // Chapter IV: the gem trees
     public static final Block DIAMOND_LEAVES = block("diamond_leaves", p -> new TintedParticleLeavesBlock(0.01F, p),
             BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LEAVES));
-    public static final Block DIAMOND_SAPLING = block("diamond_sapling", p -> new Sapling(grower("diamondbloom"), p),
+    public static final Block DIAMOND_SAPLING = block("diamond_sapling", p -> new StarSapling(grower("diamondbloom"), p),
             BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_SAPLING));
     public static final Block EMERALD_LEAVES = block("emerald_leaves", p -> new TintedParticleLeavesBlock(0.01F, p),
             BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LEAVES));
-    public static final Block EMERALD_SAPLING = block("emerald_sapling", p -> new Sapling(grower("emeraldbloom"), p),
+    public static final Block EMERALD_SAPLING = block("emerald_sapling", p -> new StarSapling(grower("emeraldbloom"), p),
             BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_SAPLING));
+
+    // Chapter V: the last tree, its heart, and the trophy for it
+    public static final Block SUPERNOVA_LOG = block("supernova_log", RotatedPillarBlock::new,
+            BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LOG));
+    public static final Block SUPERNOVA_LEAVES = block("supernova_leaves",
+            p -> new UntintedParticleLeavesBlock(0.02F, ParticleTypes.CHERRY_LEAVES, AmbientLeavesBlockSoundPlayer.noAmbientSound(), p),
+            BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LEAVES).lightLevel(state -> 7));
+    public static final Block SUPERNOVA_SAPLING = block("supernova_sapling", p -> new SupernovaSapling(grower("supernova"), p),
+            BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_SAPLING).lightLevel(state -> 9), new Item.Properties().rarity(Rarity.RARE));
+    public static final Block SUPERNOVA_HEART = block("supernova_heart", SupernovaHeartBlock::new, BlockBehaviour.Properties.of()
+            .strength(1.0F, 1200.0F).sound(SoundType.AMETHYST).lightLevel(state -> 15), new Item.Properties().rarity(Rarity.RARE));
+    public static final Block SUPERNOVA_TROPHY = block("supernova_trophy", TrophyBlock::new, BlockBehaviour.Properties.of()
+            .strength(1.5F, 1200.0F).sound(SoundType.METAL).noOcclusion().lightLevel(state -> 10),
+            new Item.Properties().rarity(Rarity.EPIC));
 
     // Chapter III: the sieve that runs on Nexus Energy
     public static final Block AUTO_SIEVE = block("auto_sieve", AutoSieveBlock::new,
@@ -100,7 +121,7 @@ public final class ModContent {
     /** Opens chapter IV. The Current Gate hands it out. */
     public static final Item VOID_RELIC = item("void_relic", Item::new, new Item.Properties().stacksTo(1).fireResistant());
 
-    /** For chapter V. The Void Gate hands it out. */
+    /** Opens chapter V. The Void Gate hands it out. */
     public static final Item NOVA_RELIC = item("nova_relic", Item::new, new Item.Properties().stacksTo(1).fireResistant());
 
     public static final Item STARDUST = item("stardust", Item::new, new Item.Properties());
@@ -119,13 +140,6 @@ public final class ModContent {
         return new Item.Properties().tool(material, BlockTags.LEAVES, 0.0F, -3.0F, 0.0F);
     }
 
-    /** SaplingBlock's constructor is protected. */
-    private static final class Sapling extends SaplingBlock {
-        Sapling(TreeGrower grower, Properties properties) {
-            super(grower, properties);
-        }
-    }
-
     private static TreeGrower grower(String tree) {
         ResourceKey<Feature> feature = ResourceKey.create(Registries.FEATURE, StarseedSkies.id(tree));
         // Trees, two-by-two trees (none), trees near flowers (none), and the shortest tree
@@ -134,9 +148,14 @@ public final class ModContent {
     }
 
     private static Block block(String name, Function<BlockBehaviour.Properties, Block> factory, BlockBehaviour.Properties properties) {
+        return block(name, factory, properties, new Item.Properties());
+    }
+
+    private static Block block(String name, Function<BlockBehaviour.Properties, Block> factory, BlockBehaviour.Properties properties,
+            Item.Properties itemProperties) {
         ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, StarseedSkies.id(name));
         Block block = Registry.register(BuiltInRegistries.BLOCK, key, factory.apply(properties.setId(key)));
-        item(name, p -> new BlockItem(block, p), new Item.Properties().useBlockDescriptionPrefix());
+        item(name, p -> new BlockItem(block, p), itemProperties.useBlockDescriptionPrefix());
         return block;
     }
 

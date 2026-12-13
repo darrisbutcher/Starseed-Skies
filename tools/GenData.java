@@ -63,6 +63,43 @@ public class GenData {
         }
         dewBarrel();
         crucible();
+        supernova();
+    }
+
+    /** Chapter V: the last tree's wood, leaves, seed and heart, and the trophy, as drawn in docs/previews/supernova. */
+    static void supernova() throws IOException {
+        state("supernova_log", """
+                {"variants": {
+                  "axis=y": {"model": "starseed_skies:block/supernova_log"},
+                  "axis=z": {"model": "starseed_skies:block/supernova_log", "x": 90},
+                  "axis=x": {"model": "starseed_skies:block/supernova_log", "x": 90, "y": 90}}}""");
+        model("block/supernova_log", """
+                {"parent": "minecraft:block/cube_column",
+                 "textures": {"end": "starseed_skies:block/supernova_log_top", "side": "starseed_skies:block/supernova_log"}}""");
+        simple("supernova_leaves", "minecraft:block/leaves", "all", "starseed_skies:block/supernova_leaves");
+        simple("supernova_sapling", "minecraft:block/cross", "cross", "starseed_skies:block/supernova_sapling");
+        simple("supernova_heart", "minecraft:block/cube_all", "all", "starseed_skies:block/supernova_heart");
+
+        // The trophy: a base, a stem, and a star with a point out of every side. From, to and texture of each part
+        List<String> elements = new ArrayList<>();
+        for (String part : new String[] {"2 0 2 14 2 14 base", "4 2 4 12 3 12 gold", "7 3 7 9 7 9 gold",
+                "5.5 7 5.5 10.5 12 10.5 heart", "3.5 8.5 7 5.5 10.5 9 gold", "1.5 9 7.5 3.5 10 8.5 gold",
+                "10.5 8.5 7 12.5 10.5 9 gold", "12.5 9 7.5 14.5 10 8.5 gold", "7 8.5 3.5 9 10.5 5.5 gold",
+                "7.5 9 1.5 8.5 10 3.5 gold", "7 8.5 10.5 9 10.5 12.5 gold", "7.5 9 12.5 8.5 10 14.5 gold", "7 12 7 9 14 9 gold",
+                "7.5 14 7.5 8.5 16 8.5 gold"}) {
+            String[] p = part.split(" ");
+            List<String> faces = new ArrayList<>();
+            for (String face : new String[] {"down", "up", "north", "south", "west", "east"}) {
+                faces.add("\"" + face + "\": {\"texture\": \"#" + p[6] + "\"}");
+            }
+            elements.add("{\"from\": [" + p[0] + ", " + p[1] + ", " + p[2] + "], \"to\": [" + p[3] + ", " + p[4] + ", " + p[5]
+                    + "], \"faces\": {" + String.join(", ", faces) + "}}");
+        }
+        model("block/supernova_trophy", "{\"parent\": \"minecraft:block/block\", \"textures\": {"
+                + "\"particle\": \"starseed_skies:block/trophy_gold\", \"gold\": \"starseed_skies:block/trophy_gold\", "
+                + "\"base\": \"starseed_skies:block/trophy_base\", \"heart\": \"starseed_skies:block/supernova_heart\"},\n"
+                + "\"elements\": [\n" + String.join(",\n", elements) + "]}");
+        state("supernova_trophy", "{\"variants\": {\"\": {\"model\": \"starseed_skies:block/supernova_trophy\"}}}");
     }
 
     /** A lit casing with four posts and a rim, holding the sieve's own mesh, with what it is sifting on top. */
@@ -237,6 +274,10 @@ public class GenData {
         flatItem("void_relic", NS + ":item/void_relic");
         flatItem("nova_relic", NS + ":item/nova_relic");
         itemDefinition("auto_sieve", NS + ":block/auto_sieve_gravel");
+        for (String block : new String[] {"supernova_log", "supernova_leaves", "supernova_heart", "supernova_trophy"}) {
+            itemDefinition(block, NS + ":block/" + block);
+        }
+        flatItem("supernova_sapling", NS + ":block/supernova_sapling");
         // In the inventory both show what they are for
         itemDefinition("dew_barrel", NS + ":block/dew_barrel_full");
         itemDefinition("crucible", NS + ":block/crucible_lava");
@@ -259,9 +300,14 @@ public class GenData {
     static final String NOT_CUT = "{\"type\": \"minecraft:inverted\", \"term\": " + SHEARS_OR_SILK + "}";
 
     static void loot() throws IOException {
-        for (String name : new String[] {"star_log", "star_sapling", "stone_sapling"}) {
+        for (String name : new String[] {"star_log", "star_sapling", "stone_sapling", "supernova_log", "supernova_sapling",
+                "supernova_heart", "supernova_trophy"}) {
             table(name, pool("minecraft:survives_explosion", item(NS + ":" + name)));
         }
+        table("supernova_leaves",
+                leafBlock("supernova_leaves"),
+                pool(notCutAnd(CROOK), item(NS + ":stardust", 0.25)),
+                pool(notCutAnd(not(CROOK)), item(NS + ":stardust", 0.05)));
         table("star_leaves",
                 leafBlock("star_leaves"),
                 pool(notCutAnd(CROOK), item(NS + ":star_sapling", 0.25)),
@@ -379,6 +425,10 @@ public class GenData {
                 {"type": "minecraft:crafting_shapeless", "category": "misc",
                  "ingredients": ["starseed_skies:stone_sapling", "minecraft:emerald"],
                  "result": {"id": "starseed_skies:emerald_sapling"}}""");
+        // Something from every age, and from all seven star trees
+        shaped("supernova_sapling", NS + ":supernova_sapling", Map.of("I", "minecraft:iron_block", "N", "minecraft:nether_star", "C",
+                "minecraft:copper_block", "P", "nexium:compressed_cobblestone", "S", NS + ":star_sapling", "G", "minecraft:gold_block",
+                "D", "minecraft:diamond_block", "T", NS + ":stardust", "E", "minecraft:emerald_block"), "INC", "PSG", "DTE");
         // No stronghold can generate in a Starseed world, so the End's door is built
         shaped("end_portal_frame", "minecraft:end_portal_frame", Map.of("B", "minecraft:blaze_rod", "D", "minecraft:diamond",
                 "O", "minecraft:obsidian"), "BDB", "OOO", "OOO");
@@ -400,16 +450,20 @@ public class GenData {
     static void tags() throws IOException {
         // Star logs are oak logs, so they make oak planks and everything that follows from them
         for (String kind : new String[] {"block", "item"}) {
-            tag("minecraft/tags/" + kind + "/oak_logs", NS + ":star_log");
+            tag("minecraft/tags/" + kind + "/oak_logs", NS + ":star_log", NS + ":supernova_log");
             tag("minecraft/tags/" + kind + "/leaves", NS + ":star_leaves", NS + ":stone_leaves", NS + ":iron_leaves", NS + ":copper_leaves",
-                    NS + ":gold_leaves", NS + ":diamond_leaves", NS + ":emerald_leaves");
+                    NS + ":gold_leaves", NS + ":diamond_leaves", NS + ":emerald_leaves", NS + ":supernova_leaves");
             tag("minecraft/tags/" + kind + "/saplings", NS + ":star_sapling", NS + ":stone_sapling", NS + ":iron_sapling",
-                    NS + ":copper_sapling", NS + ":gold_sapling", NS + ":diamond_sapling", NS + ":emerald_sapling");
+                    NS + ":copper_sapling", NS + ":gold_sapling", NS + ":diamond_sapling", NS + ":emerald_sapling",
+                    NS + ":supernova_sapling");
         }
         tag("minecraft/tags/block/mineable/hoe", NS + ":star_leaves", NS + ":stone_leaves", NS + ":iron_leaves", NS + ":copper_leaves",
-                NS + ":gold_leaves", NS + ":diamond_leaves", NS + ":emerald_leaves");
+                NS + ":gold_leaves", NS + ":diamond_leaves", NS + ":emerald_leaves", NS + ":supernova_leaves");
         tag("minecraft/tags/block/mineable/axe", NS + ":sieve", NS + ":dew_barrel");
-        tag("minecraft/tags/block/mineable/pickaxe", NS + ":crucible", NS + ":auto_sieve");
+        tag("minecraft/tags/block/mineable/pickaxe", NS + ":crucible", NS + ":auto_sieve", NS + ":supernova_heart",
+                NS + ":supernova_trophy");
+        // The last chapter's seed star is lit by the seed, or by the heart it grows into
+        tag(NS + "/tags/item/supernova", NS + ":supernova_sapling", NS + ":supernova_heart");
         tag(NS + "/tags/block/crucible_heat", "#minecraft:campfires", "#minecraft:fire", "minecraft:lava", "minecraft:torch",
                 "minecraft:wall_torch", "minecraft:soul_torch", "minecraft:soul_wall_torch", "minecraft:copper_torch",
                 "minecraft:copper_wall_torch");
@@ -496,6 +550,12 @@ public class GenData {
         words.put("block.starseed_skies.diamond_sapling", "Diamondbloom Seed");
         words.put("block.starseed_skies.emerald_leaves", "Emeraldbloom Leaves");
         words.put("block.starseed_skies.emerald_sapling", "Emeraldbloom Seed");
+        words.put("block.starseed_skies.supernova_log", "Supernova Log");
+        words.put("block.starseed_skies.supernova_leaves", "Supernova Leaves");
+        words.put("block.starseed_skies.supernova_sapling", "Supernova Seed");
+        words.put("block.starseed_skies.supernova_heart", "Supernova Heart");
+        words.put("block.starseed_skies.supernova_trophy", "Supernova Trophy");
+        words.put("message.starseed_skies.new_dawn", "New Dawn %s. Your next Starseed Skies world starts with more.");
         words.put("screen.starseed_skies.auto_sieve.energy", "%s / %s NE");
         words.put("screen.starseed_skies.auto_sieve.rate", "%s NE/t");
         chartWords(words);
@@ -526,14 +586,15 @@ public class GenData {
                 {"claim", "Click the star to claim your reward"}, {"claimed", "Claimed"}, {"no_room", "Make room in your inventory first"},
                 {"relic_again", "Click the star for another %s"},
                 {"other_world", "The star chart only works in Starseed Skies worlds"}, {"fortress", "Fortress: %s blocks"},
-                {"fortress_elsewhere", "Find the way in the Nether"}, {"fortress_none", "No fortresses in this world"}}) {
+                {"fortress_elsewhere", "Find the way in the Nether"}, {"fortress_none", "No fortresses in this world"},
+                {"kept", "You keep it"}, {"show", "Click the star to show these"}, {"shown", "Done"}, {"new_dawn", "New Dawn %s"}}) {
             words.put(screen + "." + line[0], line[1]);
         }
         words.put("hud.starseed_skies.fortress", "Fortress");
         words.put("hud.starseed_skies.fortress_blocks", "%s blocks");
         for (String[] star : new String[][] {
                 {"start", "A Single Star-Seed", "One rock, one chest, and the dark all around."},
-                {"chest", "Supplies", "The chest holds two Starseeds, bone meal and bread. It is all you get, so spend it well."},
+                {"chest", "Supplies", "The chest holds Starseeds, bone meal and bread. It is all you get, so spend it well."},
                 {"plant", "Put Down Roots", "Plant a Starseed on the soil and feed it bone meal. Bring back a Starwood Log."},
                 {"logs", "Timber", "Starwood counts as oak in every recipe. Bring three logs."},
                 {"planks", "Boards", "Turn logs into planks. Four will do."},
@@ -551,7 +612,7 @@ public class GenData {
                 {"gravel", "Crushed", "Break cobblestone with a hammer. Bring four gravel."},
                 {"sieve", "The Sieve", "Planks and sticks. Bring one, and build a second to keep."},
                 {"mesh", "A Fine Net", "Three string and six sticks weave a mesh. Bring one."},
-                {"flint", "Sharp Finds", "Put gravel on a meshed sieve and click eight times. Bring four flint."},
+                {"flint", "Sharp Finds", "Put gravel on a meshed sieve and click until it is sifted. Bring four flint."},
                 {"iron", "A Little Iron", "Gravel holds specks of iron. Bring six nuggets."},
                 {"copper", "A Little Copper", "And specks of copper. Bring six nuggets."},
                 {"magnet", "Pull", "A Magnet draws dropped items to you, so less is lost to the void. Bring one."},
@@ -626,7 +687,7 @@ public class GenData {
                 {"frames", "Build a Door", "Craft twelve portal frames. Set them from inside the ring; sneak with an empty hand to lift one."},
                 {"endstone", "The Other Side", "Set your eyes in the frames and step through. Bring sixty-four end stone."},
                 {"dragon", "Dragon's Breath", "Face the dragon. Catch its breath in glass bottles and bring four."},
-                {"voidgate", "The Void Gate", "Four Nexium ingots close the fourth age and earn the Nova Relic. The last age comes later."},
+                {"voidgate", "The Void Gate", "Four Nexium ingots close the fourth age and earn the Nova Relic, the key to the last."},
                 {"terminal", "One Big Chest", "A Crafting Terminal shows all your storage network holds. Bring one; you get it back."},
                 {"diskdrive", "Disk Drive", "A Disk Drive holds the disks of a storage network. Bring one; you get it back."},
                 {"disk", "First Disk", "Bring a 16k Storage Disk. You get it back."},
@@ -642,7 +703,33 @@ public class GenData {
                 {"barter", "Fair Trade", "Make a Piglin Barter Farm at the Assembler. Bring it; you get it back."},
                 {"netherite", "Old Debris", "Ancient debris hides in dark rocks and bastions. Bring a netherite ingot."},
                 {"nexium", "Nexium", "A diamond, an emerald and a netherite ingot make Nexium. Bring one; you get it back."},
-                {"temppad", "Doorways", "A Temppad opens a door to any place you saved. Bring one; you get it back."}}) {
+                {"temppad", "Doorways", "A Temppad opens a door to any place you saved. Bring one; you get it back."},
+                // Chapter V
+                {"novarelic", "The Nova Relic", "The Void Gate gave you this. It opens the last age."},
+                {"light", "Light of Starwood", "Bring sixty-four stardust. It all goes into what comes next."},
+                {"weight", "Weight of Stone", "Bring thirty-two compressed cobblestone."},
+                {"novairon", "Iron Harvest", "Bring eight blocks of iron."},
+                {"novacopper", "Copper Harvest", "Bring eight blocks of copper."},
+                {"novagold", "Gold Harvest", "Bring eight blocks of gold."},
+                {"novadiamond", "Diamond Heart", "Bring two blocks of diamond."},
+                {"novaemerald", "Emerald Heart", "Bring two blocks of emerald."},
+                {"novaseed", "The Supernova Seed", "Every age and all seven star trees, in one seed. Craft it; it is yours to plant."},
+                {"novaheart", "A Star Is Born", "Grow the seed on open soil, then take the heart from under its crown."},
+                {"newdawn", "New Dawn", "Give up one heart for a trophy. Your next world starts with more."},
+                {"oldtool", "The Old Tool", "Show your Netherite AIOT. You keep it."},
+                {"onetool", "One Tool", "Show your Nexium AIOT. You keep it."},
+                {"liftoff", "Lift Off", "Show a Diamond Jetpack. You keep it."},
+                {"flight", "Flight", "Show a Nexium Jetpack."},
+                {"reactor", "Reactor", "Show a Redstone Reactor."},
+                {"sun", "Bottled Sun", "Show a Nexium Solar Panel."},
+                {"charge", "Full Charge", "Show a Nexium Battery."},
+                {"vault", "Endless Shelves", "Show a Nexium Storage Disk."},
+                {"nexiumblock", "A Solid Block", "Show a Block of Nexium."},
+                {"bottomless", "Bottomless", "Show a Nexium Barrel."},
+                {"armor", "Dressed in Stars", "Show a Nexium Chestplate."},
+                {"beacon", "A Light Above", "Show a beacon."},
+                {"egg", "The Last Egg", "Show the dragon egg."},
+                {"wings", "Borrowed Wings", "Show an elytra, from the cities past the End."}}) {
             words.put("quest.starseed_skies." + star[0], star[1]);
             words.put("quest.starseed_skies." + star[0] + ".desc", star[2]);
         }

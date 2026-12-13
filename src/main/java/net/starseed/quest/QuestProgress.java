@@ -6,12 +6,14 @@ import java.util.List;
 import java.util.Set;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.starseed.StarseedSkies;
+import net.starseed.island.SkyStart;
 
 /** Which stars each player has lit and claimed. Saved on the player and kept through death. */
 public final class QuestProgress {
@@ -30,7 +32,10 @@ public final class QuestProgress {
         return new LinkedHashSet<>(player.getAttachedOrElse(CLAIMED, List.of()));
     }
 
-    /** Takes what the star asks for out of the player's inventory and lights it. Takes nothing unless there is enough. */
+    /**
+     * Takes what the star asks for out of the player's inventory and lights it. Takes nothing unless there is enough, and nothing at all
+     * for a star that only looks.
+     */
     public static Result handIn(ServerPlayer player, String id) {
         Chart.Quest quest = Chart.find(id);
         if (quest == null) return Result.UNKNOWN;
@@ -40,7 +45,7 @@ public final class QuestProgress {
         if (quest.needs() != null) {
             Inventory inventory = player.getInventory();
             if (ChartItems.held(inventory, quest.needs()) < quest.count()) return Result.NOT_ENOUGH;
-            int left = quest.count();
+            int left = quest.keeps() ? 0 : quest.count();
             for (int slot = 0; slot < inventory.getContainerSize() && left > 0; slot++) {
                 ItemStack stack = inventory.getItem(slot);
                 if (!ChartItems.matches(stack, quest.needs())) continue;
@@ -52,8 +57,22 @@ public final class QuestProgress {
         }
         lit.add(id);
         player.setAttached(LIT, List.copyOf(lit));
+        if (quest.keeps()) { // the player still has it, so there is nothing to claim
+            Set<String> claimed = claimed(player);
+            claimed.add(id);
+            player.setAttached(CLAIMED, List.copyOf(claimed));
+        }
+        if (id.equals(Chart.LAST)) finish(player);
         player.level().playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0F, 1.0F);
         return Result.DONE;
+    }
+
+    /** Counts the world as finished, the first time anyone in it lights the last star. */
+    private static void finish(ServerPlayer player) {
+        int dawn = SkyStart.finish(player.level().getServer());
+        if (dawn == 0) return;
+        player.sendSystemMessage(Component.translatable("message.starseed_skies.new_dawn", dawn));
+        player.level().playSound(null, player.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0F, 1.0F);
     }
 
     /**

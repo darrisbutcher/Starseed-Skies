@@ -11,10 +11,12 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.MappedRegistry;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -54,6 +56,7 @@ import net.starseed.quest.QuestProgress;
 import net.starseed.resource.CrucibleBlock;
 import net.starseed.resource.DewBarrelBlock;
 import net.starseed.resource.SieveBlock;
+import net.starseed.tree.SupernovaShape;
 import net.starseed.world.VoidNetherGenerator;
 
 public class SkiesGameTest {
@@ -83,7 +86,7 @@ public class SkiesGameTest {
         var recipes = h.getLevel().getServer().getRecipeManager();
         for (String name : List.of("wooden_crook", "stone_crook", "wooden_hammer", "stone_hammer", "sieve", "string_mesh",
                 "cobblestone_from_pebbles", "stone_sapling", "iron_sapling", "copper_sapling", "gold_sapling", "dew_barrel", "crucible", "auto_sieve",
-                "diamond_sapling", "emerald_sapling", "end_portal_frame")) {
+                "diamond_sapling", "emerald_sapling", "end_portal_frame", "supernova_sapling")) {
             h.assertTrue(recipes.byKey(ResourceKey.create(Registries.RECIPE, StarseedSkies.id(name))).isPresent(), "recipe " + name);
         }
         h.succeed();
@@ -92,10 +95,12 @@ public class SkiesGameTest {
     @GameTest
     public void islandHasSoilAndAStartingChest(GameTestHelper h) {
         BlockPos centre = new BlockPos(4, 5, 4);
-        Island.build(h.getLevel(), h.absolutePos(centre));
+        Island.build(h.getLevel(), h.absolutePos(centre), 0);
         h.assertTrue(h.getBlockState(centre).is(Blocks.GRASS_BLOCK), "grass in the middle");
         ChestBlockEntity chest = h.getBlockEntity(Island.chestPos(centre), ChestBlockEntity.class);
         h.assertTrue(chest.getItem(11).is(ModContent.STAR_SAPLING.asItem()), "starseeds in the chest");
+        h.assertTrue(chest.getItem(11).getCount() == 2 && chest.getItem(13).getCount() == 12 && chest.getItem(15).getCount() == 8,
+                "a first world's chest");
         h.succeed();
     }
 
@@ -210,6 +215,11 @@ public class SkiesGameTest {
                 }
                 QuestProgress.Result lit = QuestProgress.handIn(player, quest.id());
                 h.assertTrue(lit == QuestProgress.Result.DONE, quest.id() + " hand in: " + lit);
+                if (quest.keeps()) {
+                    int held = ChartItems.held(player.getInventory(), quest.needs());
+                    h.assertTrue(held >= quest.count(), quest.id() + " took something: " + held + " left");
+                    continue; // and there is nothing to claim
+                }
                 if (quest.id().equals(unclaimed)) continue;
                 QuestProgress.Result claimed = QuestProgress.claim(player, quest.id());
                 h.assertTrue(claimed == QuestProgress.Result.DONE, quest.id() + " claim: " + claimed);
@@ -257,7 +267,7 @@ public class SkiesGameTest {
         h.assertTrue(player.getInventory().countItem(ModContent.EMBER_RELIC) == 0, "the ember relic was used up");
         h.assertTrue(player.getInventory().countItem(ModContent.CURRENT_RELIC) == 0, "and the current relic");
         h.assertTrue(player.getInventory().countItem(ModContent.VOID_RELIC) == 0, "and the void relic");
-        h.assertTrue(player.getInventory().countItem(ModContent.NOVA_RELIC) == 1, "the nova relic waits for chapter V");
+        h.assertTrue(player.getInventory().countItem(ModContent.NOVA_RELIC) == 0, "and the nova relic");
         player.discard();
         h.succeed();
     }
@@ -321,6 +331,91 @@ public class SkiesGameTest {
         h.assertTrue(crafted(h, 2, 1, List.of(stone, emerald)).is(ModContent.EMERALD_SAPLING.asItem()), "emerald seed");
         ItemStack rod = new ItemStack(Items.BLAZE_ROD), gem = new ItemStack(Items.DIAMOND), dark = new ItemStack(Items.OBSIDIAN);
         h.assertTrue(crafted(h, 3, 3, List.of(rod, gem, rod, dark, dark, dark, dark, dark, dark)).is(Items.END_PORTAL_FRAME), "portal frame");
+        ItemStack packed = new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse("nexium:compressed_cobblestone")));
+        h.assertTrue(crafted(h, 3, 3, List.of(new ItemStack(Items.IRON_BLOCK), new ItemStack(Items.NETHER_STAR),
+                new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse("minecraft:copper_block"))), packed, new ItemStack(ModContent.STAR_SAPLING), new ItemStack(Items.GOLD_BLOCK),
+                new ItemStack(Items.DIAMOND_BLOCK), new ItemStack(ModContent.STARDUST), new ItemStack(Items.EMERALD_BLOCK)))
+                .is(ModContent.SUPERNOVA_SAPLING.asItem()), "supernova seed");
+        h.succeed();
+    }
+
+    @GameTest
+    public void aStarThatOnlyLooksLeavesTheThingAsItWas(GameTestHelper h) {
+        ServerPlayer player = survivalPlayer(h);
+        for (int i = 0; i < 4; i++) walk(h, player, Chart.CHAPTERS.get(i), null);
+        h.assertTrue(QuestProgress.handIn(player, "novarelic") == QuestProgress.Result.DONE, "chapter V opens");
+        player.getInventory().clearContent();
+        ItemStack tool = new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse("nexium:netherite_aiot")));
+        tool.set(DataComponents.CUSTOM_NAME, Component.literal("Old Faithful"));
+        ItemStack before = tool.copy();
+        player.getInventory().add(tool);
+        h.assertTrue(QuestProgress.handIn(player, "oldtool") == QuestProgress.Result.DONE, "lit");
+        h.assertTrue(player.getInventory().contains(stack -> ItemStack.isSameItemSameComponents(stack, before)), "the same tool");
+        h.assertTrue(QuestProgress.claim(player, "oldtool") == QuestProgress.Result.ALREADY, "and nothing to claim");
+        player.discard();
+        h.succeed();
+    }
+
+    @GameTest
+    public void theSeedStarTakesTheSeedOrTheHeart(GameTestHelper h) {
+        String needs = Chart.find("novaseed").needs();
+        h.assertTrue(ChartItems.matches(new ItemStack(ModContent.SUPERNOVA_SAPLING), needs), "the seed");
+        h.assertTrue(ChartItems.matches(new ItemStack(ModContent.SUPERNOVA_HEART), needs), "the heart");
+        h.succeed();
+    }
+
+    /** Blocked, the seed waits; cleared, it opens into the whole tree. */
+    @GameTest(padding = 16, skyAccess = true)
+    public void theSupernovaSeedGrowsItsTreeWhereThereIsRoom(GameTestHelper h) {
+        BlockPos pos = new BlockPos(4, 2, 4), inTheWay = pos.offset(1, 3, 1);
+        h.setBlock(pos.below(), Blocks.DIRT);
+        h.setBlock(pos, ModContent.SUPERNOVA_SAPLING);
+        h.setBlock(inTheWay, Blocks.STONE);
+        SaplingBlock sapling = (SaplingBlock) ModContent.SUPERNOVA_SAPLING;
+        ServerLevel level = h.getLevel();
+        for (int stage = 0; stage < 3; stage++) sapling.advanceTree(level, h.absolutePos(pos), h.getBlockState(pos), level.getRandom());
+        h.assertTrue(h.getBlockState(pos).is(ModContent.SUPERNOVA_SAPLING), "waiting for room");
+        h.setBlock(inTheWay, Blocks.AIR);
+        sapling.advanceTree(level, h.absolutePos(pos), h.getBlockState(pos), level.getRandom());
+        for (SupernovaShape.At at : SupernovaShape.LOGS) {
+            h.assertTrue(h.getBlockState(pos.offset(at.x(), at.y(), at.z())).is(ModContent.SUPERNOVA_LOG), "wood at " + at);
+        }
+        for (SupernovaShape.At at : SupernovaShape.LEAVES) {
+            h.assertTrue(h.getBlockState(pos.offset(at.x(), at.y(), at.z())).is(ModContent.SUPERNOVA_LEAVES), "leaves at " + at);
+        }
+        SupernovaShape.At heart = SupernovaShape.HEART;
+        h.assertTrue(h.getBlockState(pos.offset(heart.x(), heart.y(), heart.z())).is(ModContent.SUPERNOVA_HEART), "the heart");
+        h.succeed();
+    }
+
+    @GameTest
+    public void aBrokenHeartGoesStraightToThePlayer(GameTestHelper h) {
+        BlockPos pos = new BlockPos(1, 3, 1);
+        h.setBlock(pos, ModContent.SUPERNOVA_HEART);
+        ServerPlayer player = survivalPlayer(h);
+        player.gameMode.destroyBlock(h.absolutePos(pos));
+        h.assertTrue(h.getBlockState(pos).isAir(), "broken");
+        h.assertTrue(player.getInventory().countItem(ModContent.SUPERNOVA_HEART.asItem()) == 1, "in the inventory");
+        List<ItemEntity> items = h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(h.absolutePos(pos)).inflate(3));
+        h.assertTrue(items.stream().noneMatch(e -> e.getItem().is(ModContent.SUPERNOVA_HEART.asItem())), "nothing left to fall");
+        player.discard();
+        h.succeed();
+    }
+
+    @GameTest
+    public void supernovaLeavesGiveStardust(GameTestHelper h) {
+        Set<String> crook = leafDrops(h, ModContent.SUPERNOVA_LEAVES, new ItemStack(ModContent.WOODEN_CROOK));
+        h.assertTrue(crook.equals(Set.of("stardust")), "crook drops: " + crook);
+        Set<String> shears = leafDrops(h, ModContent.SUPERNOVA_LEAVES, new ItemStack(Items.SHEARS));
+        h.assertTrue(shears.equals(Set.of("supernova_leaves")), "shears: " + shears);
+        h.succeed();
+    }
+
+    /** Only a Starseed Skies world counts toward New Dawn, and this test world is not one. */
+    @GameTest
+    public void otherWorldsCountForNoNewDawn(GameTestHelper h) {
+        h.assertTrue(SkyStart.finish(h.getLevel().getServer()) == 0, "nothing counted");
+        h.assertTrue(SkyStart.dawn(h.getLevel()) == 0, "and no bonus here");
         h.succeed();
     }
 

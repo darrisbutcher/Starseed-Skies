@@ -23,7 +23,10 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraft.server.level.ServerLevel;
 import net.starseed.ModContent;
+import net.starseed.dawn.NewDawn;
+import net.starseed.island.SkyStart;
 
 /**
  * Put a mesh on it, then a block of gravel or dirt, then keep right-clicking. Everything it holds is in its block state,
@@ -99,7 +102,7 @@ public class SieveBlock extends Block {
         if (level.isClientSide()) return InteractionResult.SUCCESS;
         level.playSound(null, pos, SoundEvents.GRAVEL_HIT, SoundSource.BLOCKS, 0.6F, 1.2F);
         int progress = state.getValue(PROGRESS);
-        if (progress < CLICKS - 1) {
+        if (progress < NewDawn.sieveClicks(SkyStart.dawn((ServerLevel) level)) - 1) {
             level.setBlockAndUpdate(pos, state.setValue(PROGRESS, progress + 1));
             return InteractionResult.SUCCESS;
         }

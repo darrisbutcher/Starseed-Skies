@@ -8,11 +8,12 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.starseed.ModContent;
+import net.starseed.dawn.NewDawn;
 
-/** The starting rock: a small drifting asteroid with a patch of soil on top and a chest. */
+/** The starting rock: a small drifting asteroid with a patch of soil on top and a chest, which holds more after a New Dawn. */
 public final class Island {
     /** {@code centre} is the top (grass) block in the middle of the island; players stand one above it. */
-    public static void build(ServerLevel level, BlockPos centre) {
+    public static void build(ServerLevel level, BlockPos centre, int dawn) {
         // Each layer downward is narrower, so the rock tapers to a point
         int[] radius = {3, 3, 2, 1, 0};
         for (int depth = 0; depth < radius.length; depth++) {
@@ -31,9 +32,9 @@ public final class Island {
         BlockPos chest = chestPos(centre);
         level.setBlockAndUpdate(chest, Blocks.CHEST.defaultBlockState());
         if (level.getBlockEntity(chest) instanceof ChestBlockEntity contents) {
-            contents.setItem(11, new ItemStack(ModContent.STAR_SAPLING, 2));
-            contents.setItem(13, new ItemStack(Items.BONE_MEAL, 12));
-            contents.setItem(15, new ItemStack(Items.BREAD, 8));
+            contents.setItem(11, new ItemStack(ModContent.STAR_SAPLING, NewDawn.starseeds(dawn)));
+            contents.setItem(13, new ItemStack(Items.BONE_MEAL, NewDawn.boneMeal(dawn)));
+            contents.setItem(15, new ItemStack(Items.BREAD, NewDawn.bread(dawn)));
         }
     }
 
