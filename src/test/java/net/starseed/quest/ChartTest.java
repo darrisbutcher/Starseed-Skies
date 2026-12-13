@@ -69,6 +69,24 @@ class ChartTest {
         }
     }
 
+    /** Only the gates give diamonds, so a star that took one could leave a player stuck. */
+    @Test
+    void noStarAsksForDiamonds() {
+        for (Chart.Quest quest : ALL) {
+            assertTrue(quest.needs() == null || !(quest.needs().contains("diamond") || quest.needs().contains("netherite")), quest.id());
+        }
+    }
+
+    /** A farm or the Auto Sieve is hundreds of blocks of work, so the star that asks for one gives it back. */
+    @Test
+    void theBigMachinesAreHandedBack() {
+        for (Chart.Quest quest : ALL) {
+            if (quest.needs() == null || !(quest.needs().endsWith("_farm") || quest.needs().endsWith(":auto_sieve"))) continue;
+            assertEquals(quest.needs(), quest.reward(), quest.id());
+            assertEquals(quest.count(), quest.rewardCount(), quest.id());
+        }
+    }
+
     @Test
     void eachLaterChapterIsOpenedByARelicFromTheOneBefore() {
         for (int i = 1; i < Chart.CHAPTERS.size(); i++) {
@@ -87,6 +105,10 @@ class ChartTest {
         assertTrue(Chart.owesRelic(gate, Set.of("gate"), Set.of("gate")), "claimed and unused");
         assertFalse(Chart.owesRelic(gate, Set.of("gate", "relic"), Set.of("gate")), "used");
         assertFalse(Chart.owesRelic(Chart.find("start"), Set.of("start"), Set.of("start")), "no relic at all");
+        // The Ember Gate gave nothing when some players claimed it; it owes them the relic it gives now
+        Chart.Quest ember = Chart.find("embergate");
+        assertTrue(Chart.owesRelic(ember, Set.of("embergate"), Set.of("embergate")), "claimed before there was a relic");
+        assertFalse(Chart.owesRelic(ember, Set.of("embergate", "spark"), Set.of("embergate")), "used");
     }
 
     @Test
@@ -95,6 +117,8 @@ class ChartTest {
         assertTrue(Chart.unlocked(Chart.CHAPTERS.getFirst(), Set.of()));
         assertFalse(Chart.unlocked(ember, Set.of()));
         assertTrue(Chart.unlocked(ember, Set.of("gate")));
+        assertFalse(Chart.unlocked(Chart.CHAPTERS.get(2), Set.of("gate")));
+        assertTrue(Chart.unlocked(Chart.CHAPTERS.get(2), Set.of("gate", "embergate")));
     }
 
     @Test

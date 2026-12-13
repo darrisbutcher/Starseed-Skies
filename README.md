@@ -25,6 +25,17 @@ Lighting The Gate, at the end of the first chapter, earns the **Ember Relic**, w
   in. A minute later, bucket out the lava.
 - **First power.** The chapter leads to Nexium's Combustion Generator and Nexus Furnace.
 
+## The third age
+
+Lighting The Ember Gate, at the end of the second chapter, earns the **Current Relic**, which opens the third.
+
+- **Auto Sieve** (four iron ingots, two redstone, a hopper, a sieve and a copper ingot). With a string mesh and power it sifts a block
+  of gravel or dirt every two seconds. Hoppers and conduits feed it and take what it finds. It uses 40 NE/t, one Combustion
+  Generator's worth, and like Nexium's machines follows its Machine energy multiplier setting.
+- **Sugar cane.** Sieved dirt now and then hides some. Nexium's filters and patterns need it.
+- **Farms and conduits.** The chapter leads through Nexium's Generator, Tree and Sugar Cane farms, conduits, the Autocrafter and
+  batteries.
+
 ## Download
 
 Take the jar from [Releases](https://github.com/darrisbutcher/Starseed-Skies/releases) and put it in your `mods` folder with Fabric API
@@ -46,15 +57,15 @@ Menu Background Blur does not touch it.
 
 ## The star chart
 
-Press **N** (rebind it under Controls) or right-click the Star Chart item you are given on joining. The first chapter has 27 stars and the second 25; click a chapter's name to see its map.
+Press **N** (rebind it under Controls) or right-click the Star Chart item you are given on joining. The first chapter has 27 stars, the second 25 and the third 27; click a chapter's name to see its map.
 
 - Click an open star to hand its items in. **They are used up**, tools included.
 - Click a lit star to claim its reward. It waits until you have room.
-- If the Ember Relic is lost before you use it, click The Gate for another.
+- If a relic is lost before you use it, click the gate that gave it for another.
 - Right-click a star to keep it shown along the bottom. Drag or scroll the map if it does not all fit.
 - The star chart only works in Starseed Skies worlds.
 - Nexium's own quest book is switched off in Starseed Skies worlds, and left alone in other worlds.
 
 The stars are listed in `src/main/java/net/starseed/quest/Chart.java`; their words are in `tools/GenData.java`.
 
-Not built yet: chapters III to V, and the other groups.
+Not built yet: chapters IV and V, and the other groups.

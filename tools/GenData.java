@@ -55,6 +55,7 @@ public class GenData {
             }
         }
         state("sieve", "{\"variants\": {\n" + variants + "}}");
+        autoSieve();
 
         for (String metal : METALS) {
             simple(metal + "_leaves", "minecraft:block/leaves", "all", "starseed_skies:block/" + metal + "_leaves");
@@ -62,6 +63,45 @@ public class GenData {
         }
         dewBarrel();
         crucible();
+    }
+
+    /** A lit casing with four posts and a rim, holding the sieve's own mesh, with what it is sifting on top. */
+    static void autoSieve() throws IOException {
+        autoSieveModel("auto_sieve", false, null);
+        autoSieveModel("auto_sieve_mesh", true, null);
+        autoSieveModel("auto_sieve_gravel", true, "gravel");
+        autoSieveModel("auto_sieve_dirt", true, "dirt");
+        List<String> variants = new ArrayList<>();
+        for (boolean mesh : new boolean[] {false, true}) {
+            for (String work : new String[] {"none", "gravel", "dirt"}) {
+                String model = !work.equals("none") ? "auto_sieve_" + work : mesh ? "auto_sieve_mesh" : "auto_sieve";
+                variants.add("\"mesh=" + mesh + ",work=" + work + "\": {\"model\": \"starseed_skies:block/" + model + "\"}");
+            }
+        }
+        state("auto_sieve", "{\"variants\": {\n" + String.join(",\n", variants) + "}}");
+    }
+
+    static void autoSieveModel(String name, boolean mesh, String load) throws IOException {
+        List<String> elements = new ArrayList<>();
+        elements.add(box(0, 0, 0, 16, 8, 16, "#side")
+                .replace("\"down\": {\"texture\": \"#side\"", "\"down\": {\"texture\": \"#top\"")
+                .replace("\"up\": {\"texture\": \"#side\"", "\"up\": {\"texture\": \"#top\""));
+        for (int[] post : new int[][] {{0, 0}, {14, 0}, {0, 14}, {14, 14}}) {
+            elements.add(box(post[0], 8, post[1], post[0] + 2, 13, post[1] + 2, "#side"));
+        }
+        for (int[] rail : new int[][] {{0, 0, 16, 2}, {0, 14, 16, 16}, {0, 2, 2, 14}, {14, 2, 16, 14}}) {
+            elements.add(box(rail[0], 13, rail[1], rail[2], 15, rail[3], "#side")
+                    .replace("\"down\": {\"texture\": \"#side\"", "\"down\": {\"texture\": \"#top\"")
+                    .replace("\"up\": {\"texture\": \"#side\"", "\"up\": {\"texture\": \"#top\""));
+        }
+        if (mesh) elements.add(box(2, 11, 2, 14, 11, 14, "#mesh"));
+        if (load != null) elements.add(box(3, 11, 3, 13, 13, 13, "#load"));
+        String side = load == null ? "auto_sieve_side" : "auto_sieve_side_on";
+        model("block/" + name, "{\"parent\": \"minecraft:block/block\", \"textures\": {"
+                + "\"particle\": \"starseed_skies:block/" + side + "\", "
+                + "\"top\": \"starseed_skies:block/auto_sieve_top\", \"side\": \"starseed_skies:block/" + side + "\", "
+                + "\"mesh\": \"starseed_skies:block/sieve_mesh\", \"load\": \"minecraft:block/" + (load == null ? "gravel" : load) + "\"},\n"
+                + "\"elements\": [\n" + String.join(",\n", elements) + "]}");
     }
 
     /** The metal trees of chapter II. */
@@ -192,6 +232,8 @@ public class GenData {
             flatItem(metal + "_sapling", NS + ":block/" + metal + "_sapling");
         }
         flatItem("ember_relic", NS + ":item/ember_relic");
+        flatItem("current_relic", NS + ":item/current_relic");
+        itemDefinition("auto_sieve", NS + ":block/auto_sieve_gravel");
         // In the inventory both show what they are for
         itemDefinition("dew_barrel", NS + ":block/dew_barrel_full");
         itemDefinition("crucible", NS + ":block/crucible_lava");
@@ -243,6 +285,7 @@ public class GenData {
                     pool(notCutAnd(not(CROOK)), item(sapling, 0.05)));
         }
         table("dew_barrel", pool("minecraft:survives_explosion", item(NS + ":dew_barrel")));
+        table("auto_sieve", pool("minecraft:survives_explosion", item(NS + ":auto_sieve"))); // its block entity spills the rest
         List<String> crucible = new ArrayList<>();
         crucible.add(pool("minecraft:survives_explosion", item(NS + ":crucible")));
         for (int cobble = 1; cobble <= 16; cobble++) { // what it held comes back out
@@ -317,6 +360,8 @@ public class GenData {
         }
         shaped("dew_barrel", NS + ":dew_barrel", Map.of("P", "#minecraft:planks", "C", "minecraft:copper_ingot"), "P P", "P P", "PCP");
         shaped("crucible", NS + ":crucible", Map.of("C", "minecraft:cobblestone"), "C C", "C C", "CCC");
+        shaped("auto_sieve", NS + ":auto_sieve", Map.of("I", "minecraft:iron_ingot", "H", "minecraft:hopper", "R", "minecraft:redstone",
+                "S", NS + ":sieve", "C", "minecraft:copper_ingot"), "IHI", "RSR", "ICI");
     }
 
     static void shaped(String name, String result, Map<String, String> key, String... pattern) throws IOException {
@@ -344,7 +389,7 @@ public class GenData {
         tag("minecraft/tags/block/mineable/hoe", NS + ":star_leaves", NS + ":stone_leaves", NS + ":iron_leaves", NS + ":copper_leaves",
                 NS + ":gold_leaves");
         tag("minecraft/tags/block/mineable/axe", NS + ":sieve", NS + ":dew_barrel");
-        tag("minecraft/tags/block/mineable/pickaxe", NS + ":crucible");
+        tag("minecraft/tags/block/mineable/pickaxe", NS + ":crucible", NS + ":auto_sieve");
         tag(NS + "/tags/block/crucible_heat", "#minecraft:campfires", "#minecraft:fire", "minecraft:lava", "minecraft:torch",
                 "minecraft:wall_torch", "minecraft:soul_torch", "minecraft:soul_wall_torch", "minecraft:copper_torch",
                 "minecraft:copper_wall_torch");
@@ -421,6 +466,10 @@ public class GenData {
         words.put("block.starseed_skies.dew_barrel", "Dew Barrel");
         words.put("block.starseed_skies.crucible", "Crucible");
         words.put("item.starseed_skies.ember_relic", "Ember Relic");
+        words.put("block.starseed_skies.auto_sieve", "Auto Sieve");
+        words.put("item.starseed_skies.current_relic", "Current Relic");
+        words.put("screen.starseed_skies.auto_sieve.energy", "%s / %s NE");
+        words.put("screen.starseed_skies.auto_sieve.rate", "%s NE/t");
         chartWords(words);
         words.put("screen.starseed_skies.title.new_world", "New Starseed World");
         words.put("screen.starseed_skies.title.tagline", "everything grows from one seed");
@@ -491,7 +540,7 @@ public class GenData {
                 {"blast", "Hotter", "Five iron ingots, a furnace and three smooth stone make a blast furnace. Bring one."},
                 {"generator", "First Power", "A Combustion Generator burns coal into power: copper block, furnace, redstone, iron nuggets."},
                 {"nexus", "The Nexus Furnace", "Smoker, furnace, blast furnace, copper and redstone blocks, iron nuggets. It runs on power."},
-                {"embergate", "The Ember Gate", "Four gold ingots close the second age. The Current Age comes later."},
+                {"embergate", "The Ember Gate", "Four gold ingots close the second age and earn the Current Relic."},
                 {"ironbloom", "A Metal Tree", "A Stonebloom Seed and four iron nuggets. Its leaves drop iron to your crook."},
                 {"ironharvest", "Iron Harvest", "Bring thirty-two iron nuggets."},
                 {"copperbloom", "A Red Tree", "A Stonebloom Seed and four copper nuggets. Bring one."},
@@ -504,7 +553,35 @@ public class GenData {
                 {"charcoal", "Fuel", "Smelt logs into charcoal. Bring eight."},
                 {"smoker", "Smoke", "Four logs round a furnace make a smoker. The Nexus Furnace needs one too."},
                 {"redstone", "Red Dust", "Gravel holds a little redstone. Bring four."},
-                {"pressed", "Pressed Stone", "Nine cobblestone press into one compressed cobblestone. Bring four."}}) {
+                {"pressed", "Pressed Stone", "Nine cobblestone press into one compressed cobblestone. Bring four."},
+                // Chapter III
+                {"spark", "The Current Relic", "It hums in your hand. It opens the age where things run by themselves."},
+                {"assembler", "Farm Assembler", "Four crafting tables. Bring one, and you get it back."},
+                {"gravelfarm", "Endless Gravel", "Make a Generator farm at the Assembler. Bring it. You get it back."},
+                {"ontap", "On Tap", "Power the Generator, pick gravel in its Outputs menu and bring 128."},
+                {"autosieve", "Hands Free", "Build an Auto Sieve. With power and a mesh it sieves by itself. You get it back."},
+                {"haul", "First Haul", "Bring sixty-four iron nuggets."},
+                {"red", "Red Flood", "Bring sixty-four redstone."},
+                {"blue", "Blue Stones", "Gravel hides lapis lazuli. Bring sixteen."},
+                {"blocks", "Iron by the Block", "Bring four iron blocks."},
+                {"currentgate", "The Current Gate", "Eight redstone blocks close the third age. The Void Age comes later."},
+                {"conduit", "Move It", "Conduits carry items, water, lava and power. Bring eight; you get them back."},
+                {"wrench", "The Wrench", "A Conduit Wrench changes what each side of a conduit does. Bring one."},
+                {"cane", "Sweet Cane", "Sieved dirt now and then hides sugar cane. Plant it by water and bring eight."},
+                {"filter", "Sorting Out", "A Basic Filter tells a conduit what to carry. Bring one."},
+                {"intake", "Drink It In", "A Fluid Intake draws in the water it touches. Bring one."},
+                {"tank", "Holding Tank", "Bring an Iron Fluid Tank. You get it back."},
+                {"canefarm", "Cane Farm", "Make a Sugar Cane Farm at the Assembler. Bring it. You get it back."},
+                {"pattern", "Patterns", "A Pattern Encoder writes recipes down. Bring one."},
+                {"autocrafter", "It Builds Itself", "An Autocrafter makes things from your patterns. Bring one."},
+                {"twice", "Twice the Power", "Machines are hungry. Bring two Combustion Generators; you get both back."},
+                {"treefarm", "Tree Farm", "Make a Tree Farm at the Assembler from any logs. Bring it. You get it back."},
+                {"lumber", "Endless Wood", "Let the Tree Farm work. Bring 128 oak logs."},
+                {"stoke", "Keep It Burning", "Smelt logs into charcoal for your generators. Bring thirty-two."},
+                {"battery", "Stored Power", "An Iron Battery keeps spare power for later. Bring one."},
+                {"cell", "Pocket Power", "Bring an Iron Cell."},
+                {"charger", "Charge Up", "A Charging Station fills your cells. Bring one."},
+                {"pull", "Come Here", "A Magnet draws dropped items to you. Bring one; you get it back."}}) {
             words.put("quest.starseed_skies." + star[0], star[1]);
             words.put("quest.starseed_skies." + star[0] + ".desc", star[2]);
         }

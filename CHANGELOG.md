@@ -3,6 +3,17 @@
 All notable changes to Starseed Skies (mod id `starseed_skies`), newest first. The version is `mod_version` in `gradle.properties`.
 Pull requests are squash merged, so each one is a single commit on `main`.
 
+## Unreleased
+
+Chapter III of the star chart, **Current**.
+
+* **The Current Relic.** The Ember Gate, at the end of the second chapter, now hands it out, and it opens the third. If you claimed
+  the Ember Gate in 0.1.1, click it again to get yours.
+* **27 new stars**, from Nexium's Farm Assembler through its farms, conduits, Autocrafter and batteries.
+* **Auto Sieve.** Sifts gravel or dirt by itself, a block every two seconds, with a string mesh and 40 NE/t. It follows Nexium's
+  Machine energy multiplier.
+* **Sugar cane** now turns up, rarely, in sieved dirt.
+
 ## 0.1.1
 
 Chapter II of the star chart, **Ember**. For Minecraft 26.3, with Fabric API and Nexium 1.39.3 or newer.

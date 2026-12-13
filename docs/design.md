@@ -17,7 +17,7 @@ Each quest you finish lights a star; finished chapters become constellations.
 |---|---|---|---|
 | 1. Driftwood | Grow the first tree, make a crook, get cobble | Hammer, sieve | Ember relic |
 | 2. Ember | Make water and lava, grow metal trees | Dew Barrel, Crucible, first power | Current relic |
-| 3. Current | Generate power, automate harvest and sieving | Item and fluid transport | Void relic |
+| 3. Current | Generate more power, automate sieving | Auto Sieve, Nexium's farms and conduits | Void relic |
 | 4. Void | Storage network, Nether and End, boss gates | High-tier crafting | Nova relic |
 | 5. Supernova | Build the final Starseed | Prestige ("New Dawn") | Trophy |
 
@@ -58,3 +58,5 @@ crook-to-sieve loop, installable as a CurseForge profile.
 - A standalone Fabric mod, written from scratch, with Nexium required.
 - Minecraft 26.3 for now; move to 26.4 later, together with Nexium.
 - The star theme.
+- Chapter III: a powered Auto Sieve; gravel and logs come from Nexium's Generator and Tree farms; star trees stay a hand job;
+  sugar cane comes rarely from sieved dirt.
