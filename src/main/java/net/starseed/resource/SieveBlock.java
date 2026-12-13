@@ -10,6 +10,7 @@ import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.BlockGetter;
@@ -29,17 +30,37 @@ import net.starseed.island.SkyStart;
 import net.starseed.quest.TrophyProgress;
 
 /**
- * Put a mesh on it, then a block of gravel or dirt, then keep right-clicking. Everything it holds is in its block state,
- * so it needs no block entity.
+ * Put a mesh on it, then a block of something it takes (see {@link Load}), then keep right-clicking. Everything it holds is in its
+ * block state, so it needs no block entity.
  */
 public class SieveBlock extends Block {
+    /** What can be on the mesh. */
     public enum Load implements StringRepresentable {
-        EMPTY("empty"), GRAVEL("gravel"), DIRT("dirt");
+        EMPTY("empty", Items.AIR, List.of()),
+        GRAVEL("gravel", Items.GRAVEL, SieveTable.GRAVEL),
+        SAND("sand", Items.SAND, SieveTable.SAND),
+        DIRT("dirt", Items.DIRT, SieveTable.DIRT),
+        CLAY("clay", Items.CLAY, SieveTable.CLAY),
+        SOUL_SAND("soul_sand", Items.SOUL_SAND, SieveTable.SOUL_SAND),
+        SOUL_SOIL("soul_soil", Items.SOUL_SOIL, SieveTable.SOUL_SOIL);
 
         private final String name;
+        /** The block's own item, and what it can hold. */
+        public final Item item;
+        public final List<SieveTable.Drop> drops;
 
-        Load(String name) {
+        Load(String name, Item item, List<SieveTable.Drop> drops) {
             this.name = name;
+            this.item = item;
+            this.drops = drops;
+        }
+
+        /** What a stack goes on the mesh as, or EMPTY if it does not. */
+        public static Load of(ItemStack stack) {
+            for (Load load : values()) {
+                if (load != EMPTY && stack.is(load.item)) return load;
+            }
+            return EMPTY;
         }
 
         @Override
@@ -85,8 +106,8 @@ public class SieveBlock extends Block {
             return InteractionResult.SUCCESS;
         }
         if (state.getValue(LOAD) == Load.EMPTY) {
-            Load load = stack.is(Items.GRAVEL) ? Load.GRAVEL : stack.is(Items.DIRT) ? Load.DIRT : null;
-            if (load == null) return InteractionResult.TRY_WITH_EMPTY_HAND;
+            Load load = Load.of(stack);
+            if (load == Load.EMPTY) return InteractionResult.TRY_WITH_EMPTY_HAND;
             if (!level.isClientSide()) {
                 level.setBlockAndUpdate(pos, state.setValue(LOAD, load).setValue(PROGRESS, 0));
                 stack.consume(1, player);
@@ -110,8 +131,7 @@ public class SieveBlock extends Block {
             level.setBlockAndUpdate(pos, state.setValue(PROGRESS, progress + 1));
             return InteractionResult.SUCCESS;
         }
-        List<SieveTable.Drop> table = state.getValue(LOAD) == Load.GRAVEL ? SieveTable.GRAVEL : SieveTable.DIRT;
-        for (String id : SieveTable.roll(table, state.getValue(TIER).strength, level.getRandom()::nextDouble)) {
+        for (String id : SieveTable.roll(state.getValue(LOAD).drops, state.getValue(TIER).strength, level.getRandom()::nextDouble)) {
             popResource(level, pos.above(), new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(id))));
         }
         level.setBlockAndUpdate(pos, state.setValue(LOAD, Load.EMPTY).setValue(PROGRESS, 0));

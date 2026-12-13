@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class SieveTableTest {
@@ -19,19 +20,33 @@ class SieveTableTest {
 
     /** There is none in the world otherwise, and Nexium's filters and patterns need it. */
     @Test
-    void dirtSometimesHidesSugarCane() {
-        SieveTable.Drop cane = SieveTable.DIRT.stream().filter(drop -> drop.item().equals("minecraft:sugar_cane")).findFirst()
+    void sandSometimesHidesSugarCane() {
+        SieveTable.Drop cane = SieveTable.SAND.stream().filter(drop -> drop.item().equals("minecraft:sugar_cane")).findFirst()
                 .orElseThrow();
-        assertEquals(0.03, cane.chance());
+        assertEquals(0.08, cane.chance());
     }
 
     /** Nothing else gives these, and Nexium's gourd, bamboo and moss farms are built from them. */
     @Test
     void sievingSometimesTurnsUpWhatTheSkyHasNone() {
-        List<String> gravel = SieveTable.GRAVEL.stream().map(SieveTable.Drop::item).toList();
-        List<String> dirt = SieveTable.DIRT.stream().map(SieveTable.Drop::item).toList();
-        assertTrue(gravel.containsAll(List.of("minecraft:clay_ball", "minecraft:amethyst_shard", "minecraft:kelp")), gravel.toString());
-        assertTrue(dirt.containsAll(List.of("minecraft:cactus", "minecraft:bamboo", "minecraft:moss_block")), dirt.toString());
+        assertHolds(SieveTable.GRAVEL, "minecraft:amethyst_shard");
+        assertHolds(SieveTable.SAND, "minecraft:cactus", "minecraft:bamboo", "minecraft:kelp", "minecraft:cocoa_beans");
+        assertHolds(SieveTable.DIRT, "minecraft:moss_block", "minecraft:pumpkin_seeds", "minecraft:melon_seeds");
+        assertHolds(SieveTable.CLAY, "minecraft:oak_sapling", "minecraft:mangrove_propagule");
+        assertHolds(SieveTable.SOUL_SOIL, "minecraft:crimson_nylium", "minecraft:warped_nylium");
+    }
+
+    private static void assertHolds(List<SieveTable.Drop> table, String... items) {
+        List<String> held = table.stream().map(SieveTable.Drop::item).toList();
+        assertTrue(held.containsAll(List.of(items)), held.toString());
+    }
+
+    /** Six materials, so that no find has to share one with all the others. */
+    @Test
+    void everyFindIsInOneMaterialOnly() {
+        List<String> all = SieveTable.ALL.stream().flatMap(List::stream).map(SieveTable.Drop::item).toList();
+        assertEquals(all.size(), Set.copyOf(all).size(), all.toString());
+        assertEquals(6, SieveTable.ALL.size());
     }
 
     @Test
@@ -48,7 +63,7 @@ class SieveTableTest {
 
     @Test
     void everyChanceIsARealChance() {
-        for (List<SieveTable.Drop> table : List.of(SieveTable.GRAVEL, SieveTable.DIRT)) {
+        for (List<SieveTable.Drop> table : SieveTable.ALL) {
             for (SieveTable.Drop drop : table) assertTrue(drop.chance() > 0 && drop.chance() <= 1, drop.item());
         }
     }

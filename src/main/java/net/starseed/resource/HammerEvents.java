@@ -8,12 +8,14 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.starseed.ModContent;
 
-/** A hammer breaks a block into the next finer one: stone, cobblestone, gravel, sand. */
+/** A hammer breaks a block into the next finer one: stone, cobblestone, gravel, sand, clay; and soul sand into soul soil. */
 public final class HammerEvents {
     private static final Map<Block, Block> CRUSHES = Map.of(
             Blocks.STONE, Blocks.COBBLESTONE,
             Blocks.COBBLESTONE, Blocks.GRAVEL,
-            Blocks.GRAVEL, Blocks.SAND);
+            Blocks.GRAVEL, Blocks.SAND,
+            Blocks.SAND, Blocks.CLAY,
+            Blocks.SOUL_SAND, Blocks.SOUL_SOIL);
 
     public static boolean isHammer(ItemStack stack) {
         return stack.is(ModContent.WOODEN_HAMMER) || stack.is(ModContent.STONE_HAMMER);

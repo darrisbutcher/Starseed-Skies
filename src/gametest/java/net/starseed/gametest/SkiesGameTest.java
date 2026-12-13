@@ -8,6 +8,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -63,6 +64,7 @@ import net.starseed.resource.CrucibleBlock;
 import net.starseed.resource.DewBarrelBlock;
 import net.starseed.resource.MeshTier;
 import net.starseed.resource.SieveBlock;
+import net.starseed.resource.SieveTable;
 import net.minecraft.world.entity.player.Inventory;
 import net.starseed.tree.SupernovaShape;
 import net.starseed.tree.TrophyBlock;
@@ -167,6 +169,53 @@ public class SkiesGameTest {
         h.assertTrue(items.stream().anyMatch(e -> e.getItem().is(Items.GRAVEL)), "gravel dropped");
         h.assertTrue(items.stream().noneMatch(e -> e.getItem().is(Items.COBBLESTONE)), "no cobblestone");
         h.assertTrue(player.getMainHandItem().getDamageValue() == 1, "hammer wore by one");
+        player.discard();
+        h.succeed();
+    }
+
+    /** The two steps past sand: clay for the other woods, and soul soil, which the void Nether has none of. */
+    @GameTest
+    public void aHammerTurnsSandIntoClayAndSoulSandIntoSoulSoil(GameTestHelper h) {
+        BlockPos sand = new BlockPos(1, 1, 1), soul = new BlockPos(5, 1, 5);
+        h.setBlock(sand, Blocks.SAND);
+        h.setBlock(soul, Blocks.SOUL_SAND);
+        ServerPlayer player = survivalPlayer(h);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModContent.STONE_HAMMER));
+        player.gameMode.destroyBlock(h.absolutePos(sand));
+        player.gameMode.destroyBlock(h.absolutePos(soul));
+        h.assertTrue(h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(h.absolutePos(sand)).inflate(1.5)).stream()
+                .anyMatch(e -> e.getItem().is(Items.CLAY)), "a block of clay");
+        h.assertTrue(h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(h.absolutePos(soul)).inflate(1.5)).stream()
+                .anyMatch(e -> e.getItem().is(Items.SOUL_SOIL)), "soul soil");
+        player.discard();
+        h.succeed();
+    }
+
+    /** Each of the six goes on the mesh, comes back if the sieve is broken, and gives only what its own table holds. */
+    @GameTest
+    public void aSieveTakesEachOfItsMaterials(GameTestHelper h) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        h.setBlock(pos, ModContent.SIEVE);
+        ServerPlayer player = survivalPlayer(h);
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(h.absolutePos(pos)), Direction.UP, h.absolutePos(pos), false);
+        h.getBlockState(pos).useItemOn(new ItemStack(ModContent.DIAMOND_MESH), h.getLevel(), player, InteractionHand.MAIN_HAND, hit);
+        AABB around = new AABB(h.absolutePos(pos)).inflate(2);
+        for (SieveBlock.Load load : SieveBlock.Load.values()) {
+            if (load == SieveBlock.Load.EMPTY) continue;
+            ItemStack block = new ItemStack(load.item);
+            h.getBlockState(pos).useItemOn(block, h.getLevel(), player, InteractionHand.MAIN_HAND, hit);
+            h.assertTrue(block.isEmpty() && h.getBlockState(pos).getValue(SieveBlock.LOAD) == load, load + " loaded");
+            h.assertTrue(Block.getDrops(h.getBlockState(pos), h.getLevel(), h.absolutePos(pos), null).stream()
+                    .anyMatch(stack -> stack.is(load.item)), load + " comes back");
+            for (int i = 0; i < SieveBlock.CLICKS; i++) h.getBlockState(pos).useWithoutItem(h.getLevel(), player, hit);
+            h.assertTrue(h.getBlockState(pos).getValue(SieveBlock.LOAD) == SieveBlock.Load.EMPTY, load + " sifted");
+            Set<String> possible = load.drops.stream().map(SieveTable.Drop::item).collect(Collectors.toSet());
+            h.getLevel().getEntitiesOfClass(ItemEntity.class, around).forEach(entity -> {
+                h.assertTrue(possible.contains(BuiltInRegistries.ITEM.getKey(entity.getItem().getItem()).toString()),
+                        load + " does not hold " + entity.getItem());
+                entity.discard();
+            });
+        }
         player.discard();
         h.succeed();
     }

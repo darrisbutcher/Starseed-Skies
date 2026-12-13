@@ -39,7 +39,7 @@ public class ChartScreen extends Screen {
     private static final int COLUMN = 44, ROW = 36, NODE = 32, SKY_WIDTH = 640, SKY_HEIGHT = 360;
     private static final Identifier SKY = texture("sky"), REWARD = texture("reward_marker");
     private static final String[][] GROUPS = {{"story", "driftwood", "ember", "current", "void", "supernova"}, {"growth", "trees"},
-            {"production", "sieving"}, {"storage", "nexium"}, {"challenges", "trophies"}};
+            {"production", "sieving", "deepsieving"}, {"storage", "nexium"}, {"challenges", "trophies"}};
 
     /**
      * The chapter shown, where its map was left and what was pinned, kept while the game runs. Until the map is moved by hand it follows
@@ -253,6 +253,7 @@ public class ChartScreen extends Screen {
             box[3] = Math.max(box[3], y + NODE / 2 + 3);
         }
         if (chapter == Chart.TREES) box[3] += 12; // the trees' names under them
+        if (sievingMap()) box[1] = Math.min(box[1], -Chart.WHEEL - 22); // the wheels' names over them
         return box;
     }
 
@@ -521,7 +522,7 @@ public class ChartScreen extends Screen {
             }
         }
         if (chapter == Chart.TREES) treeWords(g);
-        if (chapter == Chart.SIEVING) sievingWords(g);
+        if (sievingMap()) sievingWords(g);
         if (pin != null) brackets(g, centre(pin), GOLD);
         if (hovered != null) brackets(g, centre(hovered), WHITE);
         g.disableScissor();
@@ -543,18 +544,24 @@ public class ChartScreen extends Screen {
         }
     }
 
-    /** What only the Sieving map has: how many of each find it asks for, and the names of its two wheels. */
+    private static boolean sievingMap() {
+        return chapter == Chart.SIEVING || chapter == Chart.DEEP_SIEVING;
+    }
+
+    /** What only the Sieving maps have: how many of each find they ask for, and the names of their wheels. */
     private void sievingWords(GuiGraphicsExtractor g) {
         for (Chart.Quest quest : chapter.quests()) {
-            if (quest.keeps()) continue;
             int[] at = centre(quest);
+            if (quest.keeps()) {
+                if (!quest.big()) continue; // a tool, not the middle of a wheel
+                Component name = Component.translatable("quest.starseed_skies." + quest.id());
+                g.text(font, name, at[0] - 76, originY() - Chart.WHEEL - 22, TEAL, true);
+                continue;
+            }
             String count = String.valueOf(quest.count());
             boolean reached = lit.contains(quest.id()) || Chart.open(quest, lit);
             g.text(font, count, at[0] + 13 - font.width(count), at[1] + 3, reached ? WHITE : GREY, true);
         }
-        int top = originY() - Chart.WHEEL - 12;
-        g.text(font, words("sieving.gravel"), originX() + Chart.GRAVEL_AT - 108, top, TEAL, true);
-        g.text(font, words("sieving.dirt"), originX() + Chart.DIRT_AT - 108, top, TEAL, true);
     }
 
     private static void brackets(GuiGraphicsExtractor g, int[] at, int colour) {
@@ -696,7 +703,7 @@ public class ChartScreen extends Screen {
             treeDetail(g, quest);
             return;
         }
-        if (chapter == Chart.SIEVING && !quest.keeps()) { // a find, which is handed in as a harvest is
+        if (sievingMap() && !quest.keeps()) { // a find, which is handed in as a harvest is
             about(g, "quest.", quest.id(), quest.icon());
             handIn(g, quest);
             return;

@@ -7,7 +7,9 @@ import static net.starseed.machine.AutoSieveBlockEntity.MESH;
 import static net.starseed.machine.AutoSieveBlockEntity.SIZE;
 import static net.starseed.machine.AutoSieveBlockEntity.TICKS;
 
+import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
@@ -34,6 +36,7 @@ import net.starseed.ModContent;
 import net.starseed.machine.AutoSieveBlock;
 import net.starseed.machine.AutoSieveBlockEntity;
 import net.starseed.resource.MeshTier;
+import net.starseed.resource.SieveBlock;
 import net.starseed.resource.SieveTable;
 
 public class AutoSieveGameTest {
@@ -83,6 +86,38 @@ public class AutoSieveGameTest {
                         "gravel does not hold " + stack);
             }
             h.assertBlockProperty(POS, AutoSieveBlock.WORK, AutoSieveBlock.Work.NONE);
+            h.succeed();
+        });
+    }
+
+    @GameTest(maxTicks = 200)
+    public void anAutoSieveSiftsEachMaterial(GameTestHelper h) {
+        List<SieveBlock.Load> loads = Arrays.stream(SieveBlock.Load.values()).filter(load -> load != SieveBlock.Load.EMPTY).toList();
+        List<BlockPos> spots = loads.stream()
+                .map(load -> new BlockPos(1 + 2 * ((load.ordinal() - 1) % 3), 2, 1 + 2 * ((load.ordinal() - 1) / 3))).toList();
+        for (int i = 0; i < loads.size(); i++) {
+            AutoSieveBlockEntity sieve = place(h, spots.get(i));
+            h.assertTrue(sieve.canPlaceItem(INPUT, new ItemStack(loads.get(i).item)), loads.get(i) + " can go in");
+            sieve.setItem(INPUT, new ItemStack(loads.get(i).item, 2));
+            sieve.setItem(MESH, new ItemStack(ModContent.DIAMOND_MESH));
+            charge(h, spots.get(i));
+        }
+        h.runAfterDelay(TICKS / 2, () -> {
+            for (int i = 0; i < loads.size(); i++) {
+                h.assertBlockProperty(spots.get(i), AutoSieveBlock.WORK, AutoSieveBlock.Work.valueOf(loads.get(i).name()));
+            }
+        });
+        h.runAfterDelay(2 * TICKS + 10, () -> {
+            for (int i = 0; i < loads.size(); i++) {
+                AutoSieveBlockEntity sieve = h.getBlockEntity(spots.get(i), AutoSieveBlockEntity.class);
+                h.assertTrue(sieve.getItem(INPUT).isEmpty(), loads.get(i) + " sifted: " + sieve.getItem(INPUT));
+                Set<String> possible = loads.get(i).drops.stream().map(SieveTable.Drop::item).collect(Collectors.toSet());
+                for (int slot = FIRST_OUTPUT; slot < SIZE; slot++) {
+                    ItemStack stack = sieve.getItem(slot);
+                    h.assertTrue(stack.isEmpty() || possible.contains(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString()),
+                            loads.get(i) + " does not hold " + stack);
+                }
+            }
             h.succeed();
         });
     }

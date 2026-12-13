@@ -44,6 +44,8 @@ Run Gradle one command at a time.
 - `java tools\GenTreePreviews.java <minecraft-client.jar> <nexium.jar>` redraws the Star Trees sketches (no art of its own).
 - `java tools\GenSievingPreviews.java <minecraft-client.jar> <nexium.jar>` redraws the Sieving map's previews and writes the three
   meshes into the mod.
+- `java tools\GenWiderSievingPreviews.java <minecraft-client.jar> <nexium.jar>` draws the sketches for sieving more materials (no art
+  of its own).
 - `java tools\GenHintPreviews.java <minecraft-client.jar> [nether screenshot]` redraws the fortress arrow's sketches and writes the
   16x16 arrow into the mod.
 - Mob types are on `EntityTypes`, not `EntityType`.

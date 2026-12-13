@@ -16,6 +16,8 @@ public class GenData {
     static final String NS = "starseed_skies";
     /** The meshes, weakest first. */
     static final String[] TIERS = {"string", "flint", "iron", "diamond"};
+    /** What a sieve takes, each named as its block is. */
+    static final String[] LOADS = {"gravel", "sand", "dirt", "clay", "soul_sand", "soul_soil"};
     static final Path RES = Path.of("src/main/resources");
 
     public static void main(String[] args) throws IOException {
@@ -46,7 +48,9 @@ public class GenData {
 
         // What a variant leaves out it takes any value of: how far the sifting is, and the tier of a mesh that is not there
         List<String> variants = new ArrayList<>();
-        for (String load : new String[] {"empty", "gravel", "dirt"}) {
+        List<String> loads = new ArrayList<>(List.of("empty"));
+        loads.addAll(List.of(LOADS));
+        for (String load : loads) {
             String loaded = load.equals("empty") ? "" : "_" + load;
             variants.add("\"mesh=false,load=" + load + "\": {\"model\": \"starseed_skies:block/sieve" + loaded + "\"}");
             sieveModel("sieve" + loaded, null, load);
@@ -166,7 +170,9 @@ public class GenData {
         List<String> variants = new ArrayList<>();
         variants.add("\"mesh=false,work=none\": {\"model\": \"starseed_skies:block/auto_sieve\"}");
         for (String tier : TIERS) {
-            for (String work : new String[] {"none", "gravel", "dirt"}) {
+            List<String> works = new ArrayList<>(List.of("none"));
+            works.addAll(List.of(LOADS));
+            for (String work : works) {
                 boolean waiting = work.equals("none");
                 String name = "auto_sieve_" + (waiting ? "mesh" : work) + suffix(tier);
                 autoSieveModel(name, tier, waiting ? null : work);
@@ -297,7 +303,7 @@ public class GenData {
         }
         if (tier != null) elements.add(box(2, 10, 2, 14, 10, 14, "#mesh"));
         if (!load.equals("empty")) elements.add(box(2, 10, 2, 14, 14, 14, "#load"));
-        String loadTexture = load.equals("dirt") ? "minecraft:block/dirt" : "minecraft:block/gravel";
+        String loadTexture = "minecraft:block/" + (load.equals("empty") ? "gravel" : load);
         model("block/" + name, "{\"parent\": \"minecraft:block/block\", \"textures\": {"
                 + "\"particle\": \"starseed_skies:block/sieve_frame_top\", "
                 + "\"top\": \"starseed_skies:block/sieve_frame_top\", \"side\": \"starseed_skies:block/sieve_frame_side\", "
@@ -412,8 +418,7 @@ public class GenData {
             sieve.add(pool("{\"type\": \"minecraft:match_block\", \"blocks\": \"starseed_skies:sieve\", "
                     + "\"state\": {\"mesh\": \"true\", \"tier\": \"" + tier + "\"}}", item(NS + ":" + tier + "_mesh")));
         }
-        sieve.add(pool(loaded("gravel"), item("minecraft:gravel")));
-        sieve.add(pool(loaded("dirt"), item("minecraft:dirt")));
+        for (String load : LOADS) sieve.add(pool(loaded(load), item("minecraft:" + load)));
         table("sieve", sieve.toArray(String[]::new));
     }
 
@@ -714,26 +719,40 @@ public class GenData {
         }
     }
 
-    /** The Sieving map's words. The chances they give are SieveTable's; ChartTest holds them to it. */
+    /** The Sieving maps' words. The chances they give are SieveTable's; SievingTest holds them to it. */
     static void sievingWords(Map<String, String> words) {
-        String[][] finds = {{"flint", "Flint", "gravel", "25"}, {"coal", "Coal", "gravel", "12"}, {"iron", "Iron Nuggets", "gravel", "20"},
-                {"copper", "Copper Nuggets", "gravel", "20"}, {"gold", "Gold Nuggets", "gravel", "5"},
-                {"redstone", "Redstone", "gravel", "8"}, {"lapis", "Lapis Lazuli", "gravel", "5"}, {"clay", "Clay", "gravel", "15"},
-                {"amethyst", "Amethyst Shards", "gravel", "2"}, {"kelp", "Kelp", "gravel", "2"}, {"pebble", "Pebbles", "dirt", "50"},
-                {"wheat", "Wheat Seeds", "dirt", "20"}, {"beetroot", "Beetroot Seeds", "dirt", "8"},
-                {"pumpkin", "Pumpkin Seeds", "dirt", "5"}, {"melon", "Melon Seeds", "dirt", "5"}, {"stardust", "Stardust", "dirt", "5"},
-                {"cane", "Sugar Cane", "dirt", "3"}, {"cactus", "Cactus", "dirt", "2"}, {"bamboo", "Bamboo", "dirt", "2"},
-                {"moss", "Moss", "dirt", "2"}};
-        for (String[] find : finds) {
-            int chance = Integer.parseInt(find[3]);
-            String how = chance >= 15 ? "Often" : chance > 3 ? "Sometimes" : "Rarely";
-            words.put("quest.starseed_skies.sift_" + find[0], find[1]);
-            words.put("quest.starseed_skies.sift_" + find[0] + ".desc", how + " in " + find[2] + ": " + chance + " in 100 with string, "
-                    + (chance * 2 >= 100 ? "every time" : chance * 2 + " in 100") + " with diamond.");
+        // A material's name, then each thing it holds: its star's id, its name and how often in a hundred a string mesh finds it
+        String[][] materials = {
+                {"gravel", "flint:Flint:25", "coal:Coal:12", "iron:Iron Nuggets:20", "copper:Copper Nuggets:20", "gold:Gold Nuggets:5",
+                        "redstone:Redstone:8", "lapis:Lapis Lazuli:5", "amethyst:Amethyst Shards:2"},
+                {"sand", "cane:Sugar Cane:8", "cactus:Cactus:5", "kelp:Kelp:5", "bamboo:Bamboo:3", "pickle:Sea Pickles:3",
+                        "cocoa:Cocoa Beans:3"},
+                {"dirt", "pebble:Pebbles:50", "wheat:Wheat Seeds:20", "beetroot:Beetroot Seeds:8", "pumpkin:Pumpkin Seeds:5",
+                        "melon:Melon Seeds:5", "stardust:Stardust:5", "berries:Sweet Berries:3", "moss:Moss:2"},
+                {"clay", "oak:Oak Sapling:5", "spruce:Spruce Sapling:5", "birch:Birch Sapling:5", "jungle:Jungle Sapling:5",
+                        "acacia:Acacia Sapling:5", "darkoak:Dark Oak Sapling:5", "cherry:Cherry Sapling:5",
+                        "mangrove:Mangrove Propagule:5"},
+                {"soul sand", "quartz:Nether Quartz:20", "glowstone:Glowstone Dust:12", "bone:Bone:12", "wart:Nether Wart:8",
+                        "crimson:Crimson Fungus:3", "warped:Warped Fungus:3"},
+                {"soul soil", "gunpowder:Gunpowder:10", "blaze:Blaze Powder:5", "weeping:Weeping Vines:3", "twisting:Twisting Vines:3",
+                        "tear:Ghast Tear:2", "crimsonnylium:Crimson Nylium:2", "warpednylium:Warped Nylium:2"}};
+        for (String[] material : materials) {
+            for (int i = 1; i < material.length; i++) {
+                String[] find = material[i].split(":");
+                int chance = Integer.parseInt(find[2]);
+                String how = chance >= 15 ? "Often" : chance > 3 ? "Sometimes" : "Rarely";
+                words.put("quest.starseed_skies.sift_" + find[0], find[1]);
+                words.put("quest.starseed_skies.sift_" + find[0] + ".desc", how + " in " + material[0] + ": " + chance
+                        + " in 100 with string, " + (chance * 2 >= 100 ? "every time" : chance * 2 + " in 100") + " with diamond.");
+            }
         }
         for (String[] star : new String[][] {
                 {"gravel", "Gravel", "Hammer cobblestone into gravel and show one here. A better mesh finds more of everything on this wheel."},
-                {"dirt", "Dirt", "Show a dirt. Two dirt and two gravel craft four coarse dirt, and a hoe turns each back into dirt."},
+                {"sand", "Sand", "Hammer gravel into sand and show one here."},
+                {"dirt", "Dirt", "Show some dirt. Two dirt and two gravel craft four coarse dirt, and a hoe turns each back into dirt."},
+                {"clay", "Clay", "Hammer sand into clay and show one here. Its wheel holds the saplings of the other woods."},
+                {"soulsand", "Soul Sand", "It drifts on rocks in the Nether. Show one here."},
+                {"soulsoil", "Soul Soil", "Hammer soul sand into soul soil and show one here."},
                 {"woodenhammer", "Wooden Hammer", "It breaks cobblestone into gravel. Show one."},
                 {"stonehammer", "Stone Hammer", "The same work, for longer. Show one."},
                 {"sieve", "Sieve", "Put a mesh on it, then a block, and click until it is sifted. Show one."},
@@ -745,8 +764,6 @@ public class GenData {
             words.put("quest.starseed_skies.sift_" + star[0], star[1]);
             words.put("quest.starseed_skies.sift_" + star[0] + ".desc", star[2]);
         }
-        words.put("screen.starseed_skies.chart.sieving.gravel", "Gravel");
-        words.put("screen.starseed_skies.chart.sieving.dirt", "Dirt");
     }
 
     /** The star chart's words. The stars themselves are in src/main/java/net/starseed/quest/Chart.java. */
@@ -758,7 +775,7 @@ public class GenData {
         for (String[] line : new String[][] {{"title", "STAR CHART"}, {"group.story", "Story"}, {"chapter.driftwood", "I. Driftwood"},
                 {"chapter.ember", "II. Ember"}, {"chapter.current", "III. Current"}, {"chapter.void", "IV. Void"},
                 {"chapter.supernova", "V. Supernova"}, {"group.growth", "Growth"}, {"chapter.trees", "Star Trees"},
-                {"group.production", "Production"}, {"chapter.sieving", "Sieving"}, {"group.storage", "Storage & Power"},
+                {"group.production", "Production"}, {"chapter.sieving", "Sieving"}, {"chapter.deepsieving", "Deep Sieving"}, {"group.storage", "Storage & Power"},
                 {"chapter.nexium", "Nexium"}, {"group.challenges", "Challenges"}, {"chapter.trophies", "Trophies"},
                 {"lit", "%s of %s stars lit"}, {"needs", "Needs"}, {"needs_nothing", "Needs nothing"}, {"reward", "Reward"},
                 {"pin", "Right-click a star to pin it"}, {"locked", "Light the star before this one first"},
@@ -869,7 +886,7 @@ public class GenData {
                 {"currentgate", "The Current Gate", "Eight redstone blocks close the third age and earn the Void Relic."},
                 {"conduit", "Move It", "Conduits carry items, water, lava and power. Bring eight; you get them back."},
                 {"wrench", "The Wrench", "A Conduit Wrench changes what each side of a conduit does. Bring one."},
-                {"cane", "Sweet Cane", "Sieved dirt now and then hides sugar cane. Plant it by water and bring eight."},
+                {"cane", "Sweet Cane", "Sieved sand now and then hides sugar cane. Plant it by water and bring eight."},
                 {"filter", "Sorting Out", "A Basic Filter tells a conduit what to carry. Bring one."},
                 {"intake", "Drink It In", "A Fluid Intake draws in the water it touches. Bring one."},
                 {"tank", "Holding Tank", "Bring an Iron Fluid Tank. You get it back."},

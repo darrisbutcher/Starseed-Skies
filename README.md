@@ -11,9 +11,9 @@ Click **New Starseed World** on the title screen, or pick the **Starseed Skies**
 2. Plant a Starseed. Starwood logs are oak logs for every recipe.
 3. A **crook** (sticks) gets more Starseeds, **stardust** and string from the leaves.
 4. A Starseed with four stardust makes a **Stonebloom Seed**. Its leaves drop pebbles; four make cobblestone.
-5. A **hammer** breaks stone to cobblestone, cobblestone to gravel, gravel to sand.
-6. A **sieve** with a string mesh: put gravel or dirt in and right-click eight times (fewer after a New Dawn). Better meshes come
-   later: see [Sieving](#sieving).
+5. A **hammer** breaks stone to cobblestone, cobblestone to gravel, gravel to sand, and sand to clay.
+6. A **sieve** with a string mesh: put gravel, sand, dirt or clay in and right-click eight times (fewer after a New Dawn). What each
+   holds, and the better meshes, are under [Sieving](#sieving).
 
 ## The second age
 
@@ -31,9 +31,9 @@ Lighting The Gate, at the end of the first chapter, earns the **Ember Relic**, w
 Lighting The Ember Gate, at the end of the second chapter, earns the **Current Relic**, which opens the third.
 
 - **Auto Sieve** (four iron ingots, two redstone, a hopper, a sieve and a copper ingot). With a mesh and power it sifts a block
-  of gravel or dirt every two seconds. Hoppers and conduits feed it and take what it finds. It uses 40 NE/t, one Combustion
-  Generator's worth, and like Nexium's machines follows its Machine energy multiplier setting.
-- **Sugar cane.** Sieved dirt now and then hides some. Nexium's filters and patterns need it.
+  of anything the sieve takes every two seconds. Hoppers and conduits feed it and take what it finds. It uses 40 NE/t, one
+  Combustion Generator's worth, and like Nexium's machines follows its Machine energy multiplier setting.
+- **Sugar cane.** Sieved sand now and then hides some. Nexium's filters and patterns need it.
 - **Farms and conduits.** The chapter leads through Nexium's Generator, Tree and Sugar Cane farms, conduits, the Autocrafter and
   batteries.
 
@@ -75,7 +75,7 @@ starting rock is safe while you stand on it.
   for villagers.
 - **Water.** A pool three deep draws cod, salmon and squid. Roof it over for drowned and guardians.
 - **Flowers and bees.** Bone meal on grass grows flowers. A Starwood grown beside one now and then carries a bee nest.
-- **Rare finds.** Sieved dirt now and then hides cactus, bamboo or moss; sieved gravel, clay, kelp or amethyst.
+- **Rare finds.** Much that nothing else gives comes out of the sieve, cactus, bamboo, moss and amethyst among it.
 
 Worlds made before this get all of it too.
 
@@ -91,10 +91,22 @@ Worlds made before this get all of it too.
 
 ## Sieving
 
-**Sieving** in the chart's list is open from the start: a wheel for gravel and a wheel for dirt, and a row of tools along the foot.
+The sieve takes six things, and each holds finds of its own:
 
-- Each wheel has a star for every find: show a gravel or a dirt, then hand in the finds. They pay 16 to 32 more gravel or dirt, more
-  for the rarer ones, and the rarest add 2 stardust.
+| Sieve this | Got by | It holds |
+| --- | --- | --- |
+| Gravel | Hammering cobblestone | Flint, coal, iron, copper and gold nuggets, redstone, lapis lazuli, amethyst shards |
+| Sand | Hammering gravel | Sugar cane, cactus, kelp, bamboo, sea pickles, cocoa beans |
+| Dirt | Hoeing coarse dirt | Pebbles, wheat, beetroot, pumpkin and melon seeds, stardust, sweet berries, moss |
+| Clay | Hammering sand | Oak, spruce, birch, jungle, acacia, dark oak and cherry saplings, mangrove propagules |
+| Soul sand | Rocks in the Nether | Nether quartz, glowstone dust, bone, nether wart, crimson and warped fungus |
+| Soul soil | Hammering soul sand | Gunpowder, blaze powder, weeping and twisting vines, ghast tears, crimson and warped nylium |
+
+**Sieving** and **Deep Sieving** in the chart's list are open from the start: a wheel for each of the six, and on the first a row of
+tools along the foot.
+
+- Each wheel has a star for every find: show the block in its middle, then hand in the finds. They pay 16 to 32 more of that block,
+  more for the rarer ones, and the rarest add 2 stardust.
 - Point at a find to see its chances.
 - The row of tools only asks to be shown: hammers, the sieve, the four meshes and the Auto Sieve.
 - **Meshes.** The sieve and the Auto Sieve take any of them. To change the mesh on a sieve, break the sieve and place it again.
