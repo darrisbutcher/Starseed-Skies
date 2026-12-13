@@ -55,6 +55,87 @@ public class GenData {
             }
         }
         state("sieve", "{\"variants\": {\n" + variants + "}}");
+
+        for (String metal : METALS) {
+            simple(metal + "_leaves", "minecraft:block/leaves", "all", "starseed_skies:block/" + metal + "_leaves");
+            simple(metal + "_sapling", "minecraft:block/cross", "cross", "starseed_skies:block/" + metal + "_sapling");
+        }
+        dewBarrel();
+        crucible();
+    }
+
+    /** The metal trees of chapter II. */
+    static final String[] METALS = {"iron", "copper", "gold"};
+
+    static void dewBarrel() throws IOException {
+        state("dew_barrel", """
+                {"variants": {
+                  "full=false": {"model": "starseed_skies:block/dew_barrel"},
+                  "full=true": {"model": "starseed_skies:block/dew_barrel_full"}}}""");
+        List<String> empty = walls(0);
+        empty.add(flat(3, 0, 3, 13, 2, 13, "#side", "down", "up"));
+        hollow("dew_barrel", "dew_barrel", empty);
+        List<String> full = new ArrayList<>(empty);
+        full.add(flat(3, 14, 3, 13, 14, 13, "#top", "up"));
+        hollow("dew_barrel_full", "dew_barrel", full);
+    }
+
+    static void crucible() throws IOException {
+        List<String> bowl = walls(3);
+        bowl.add(flat(3, 3, 3, 13, 4, 13, "#side", "down", "up"));
+        for (int[] leg : new int[][] {{0, 0}, {12, 0}, {0, 12}, {12, 12}}) {
+            // Every face of a leg wears the left-hand leg of the side art
+            String faces = "";
+            for (String face : new String[] {"north", "south", "west", "east"}) {
+                faces += "\"" + face + "\": {\"uv\": [0, 13, 4, 16], \"texture\": \"#side\"}, ";
+            }
+            bowl.add("{\"from\": [" + leg[0] + ", 0, " + leg[1] + "], \"to\": [" + (leg[0] + 4) + ", 3, " + (leg[1] + 4) + "], \"faces\": {"
+                    + faces + "\"down\": {\"uv\": [0, 12, 4, 13], \"texture\": \"#side\"}}}");
+        }
+        hollow("crucible", "crucible", bowl);
+        int[] tops = {6, 9, 11, 14}; // four heights of cobblestone, a quarter of sixteen each
+        for (int i = 0; i < tops.length; i++) {
+            List<String> filled = new ArrayList<>(bowl);
+            filled.add(flat(3, tops[i], 3, 13, tops[i], 13, "#cobble", "up"));
+            hollow("crucible_cobble_" + (i + 1), "crucible", filled);
+        }
+        List<String> lava = new ArrayList<>(bowl);
+        lava.add(flat(3, 14, 3, 13, 14, 13, "#top", "up"));
+        hollow("crucible_lava", "crucible", lava);
+
+        List<String> variants = new ArrayList<>();
+        for (int cobble = 0; cobble <= 16; cobble++) {
+            String model = cobble == 0 ? "crucible" : "crucible_cobble_" + (cobble + 3) / 4;
+            variants.add("\"cobble=" + cobble + ",lava=false\": {\"model\": \"starseed_skies:block/" + model + "\"}");
+            variants.add("\"cobble=" + cobble + ",lava=true\": {\"model\": \"starseed_skies:block/crucible_lava\"}");
+        }
+        state("crucible", "{\"variants\": {\n" + String.join(",\n", variants) + "}}");
+    }
+
+    /** Four walls three pixels thick, from {@code bottom} up. Their tops show the rim of the top texture. */
+    static List<String> walls(int bottom) {
+        List<String> walls = new ArrayList<>();
+        for (int[] wall : new int[][] {{0, 0, 16, 3}, {0, 13, 16, 16}, {0, 3, 3, 13}, {13, 3, 16, 13}}) {
+            walls.add(box(wall[0], bottom, wall[1], wall[2], 16, wall[3], "#side")
+                    .replace("\"up\": {\"texture\": \"#side\"", "\"up\": {\"texture\": \"#top\""));
+        }
+        return walls;
+    }
+
+    /** A box with only the named faces: a floor, or the surface of what a bowl holds. */
+    static String flat(int x1, int y1, int z1, int x2, int y2, int z2, String texture, String... shown) {
+        List<String> faces = new ArrayList<>();
+        for (String face : shown) faces.add("\"" + face + "\": {\"texture\": \"" + texture + "\"}");
+        return "{\"from\": [" + x1 + ", " + y1 + ", " + z1 + "], \"to\": [" + x2 + ", " + y2 + ", " + z2 + "], \"faces\": {"
+                + String.join(", ", faces) + "}}";
+    }
+
+    static void hollow(String name, String art, List<String> elements) throws IOException {
+        model("block/" + name, "{\"parent\": \"minecraft:block/block\", \"textures\": {"
+                + "\"particle\": \"starseed_skies:block/" + art + "_side\", "
+                + "\"top\": \"starseed_skies:block/" + art + "_top\", \"side\": \"starseed_skies:block/" + art + "_side\", "
+                + "\"cobble\": \"minecraft:block/cobblestone\"},\n"
+                + "\"elements\": [\n" + String.join(",\n", elements) + "]}");
     }
 
     static void sieveModel(String name, boolean mesh, String load) throws IOException {
@@ -106,6 +187,14 @@ public class GenData {
         flatItem("stone_crook", NS + ":item/stone_crook");
         flatItem("wooden_hammer", NS + ":item/wooden_hammer");
         flatItem("stone_hammer", NS + ":item/stone_hammer");
+        for (String metal : METALS) {
+            itemDefinition(metal + "_leaves", NS + ":block/" + metal + "_leaves");
+            flatItem(metal + "_sapling", NS + ":block/" + metal + "_sapling");
+        }
+        flatItem("ember_relic", NS + ":item/ember_relic");
+        // In the inventory both show what they are for
+        itemDefinition("dew_barrel", NS + ":block/dew_barrel_full");
+        itemDefinition("crucible", NS + ":block/crucible_lava");
     }
 
     static void flatItem(String name, String texture) throws IOException {
@@ -142,6 +231,26 @@ public class GenData {
                 pool(notCutAnd(not(CROOK)), item(NS + ":pebble", 0.30)),
                 pool(notCutAnd(CROOK), item(NS + ":stone_sapling", 0.15)),
                 pool(notCutAnd(not(CROOK)), item(NS + ":stone_sapling", 0.05)));
+
+        for (String metal : METALS) {
+            table(metal + "_sapling", pool("minecraft:survives_explosion", item(NS + ":" + metal + "_sapling")));
+            String nugget = "minecraft:" + metal + "_nugget", leaves = metal + "_leaves", sapling = NS + ":" + metal + "_sapling";
+            table(leaves,
+                    leafBlock(leaves),
+                    pool(notCutAnd(CROOK), item(nugget, 0.75)),
+                    pool(notCutAnd(not(CROOK)), item(nugget, 0.30)),
+                    pool(notCutAnd(CROOK), item(sapling, 0.15)),
+                    pool(notCutAnd(not(CROOK)), item(sapling, 0.05)));
+        }
+        table("dew_barrel", pool("minecraft:survives_explosion", item(NS + ":dew_barrel")));
+        List<String> crucible = new ArrayList<>();
+        crucible.add(pool("minecraft:survives_explosion", item(NS + ":crucible")));
+        for (int cobble = 1; cobble <= 16; cobble++) { // what it held comes back out
+            crucible.add(pool("{\"type\": \"minecraft:match_block\", \"blocks\": \"starseed_skies:crucible\", \"state\": {\"cobble\": \""
+                    + cobble + "\"}}", "{\"type\": \"minecraft:item\", \"name\": \"minecraft:cobblestone\", "
+                    + "\"modifier\": {\"type\": \"minecraft:set_count\", \"count\": " + cobble + "}}"));
+        }
+        table("crucible", crucible.toArray(String[]::new));
 
         String meshed = "{\"type\": \"minecraft:match_block\", \"blocks\": \"starseed_skies:sieve\", \"state\": {\"mesh\": \"true\"}}";
         table("sieve",
@@ -200,6 +309,14 @@ public class GenData {
                  "ingredients": ["starseed_skies:star_sapling", "starseed_skies:stardust", "starseed_skies:stardust",
                    "starseed_skies:stardust", "starseed_skies:stardust"],
                  "result": {"id": "starseed_skies:stone_sapling"}}""");
+        for (String metal : METALS) {
+            String nugget = "\"minecraft:" + metal + "_nugget\"";
+            write("data/" + NS + "/recipe/" + metal + "_sapling.json", "{\"type\": \"minecraft:crafting_shapeless\", \"category\": \"misc\",\n"
+                    + " \"ingredients\": [\"starseed_skies:stone_sapling\", " + String.join(", ", nugget, nugget, nugget, nugget) + "],\n"
+                    + " \"result\": {\"id\": \"starseed_skies:" + metal + "_sapling\"}}");
+        }
+        shaped("dew_barrel", NS + ":dew_barrel", Map.of("P", "#minecraft:planks", "C", "minecraft:copper_ingot"), "P P", "P P", "PCP");
+        shaped("crucible", NS + ":crucible", Map.of("C", "minecraft:cobblestone"), "C C", "C C", "CCC");
     }
 
     static void shaped(String name, String result, Map<String, String> key, String... pattern) throws IOException {
@@ -219,11 +336,18 @@ public class GenData {
         // Star logs are oak logs, so they make oak planks and everything that follows from them
         for (String kind : new String[] {"block", "item"}) {
             tag("minecraft/tags/" + kind + "/oak_logs", NS + ":star_log");
-            tag("minecraft/tags/" + kind + "/leaves", NS + ":star_leaves", NS + ":stone_leaves");
-            tag("minecraft/tags/" + kind + "/saplings", NS + ":star_sapling", NS + ":stone_sapling");
+            tag("minecraft/tags/" + kind + "/leaves", NS + ":star_leaves", NS + ":stone_leaves", NS + ":iron_leaves", NS + ":copper_leaves",
+                    NS + ":gold_leaves");
+            tag("minecraft/tags/" + kind + "/saplings", NS + ":star_sapling", NS + ":stone_sapling", NS + ":iron_sapling",
+                    NS + ":copper_sapling", NS + ":gold_sapling");
         }
-        tag("minecraft/tags/block/mineable/hoe", NS + ":star_leaves", NS + ":stone_leaves");
-        tag("minecraft/tags/block/mineable/axe", NS + ":sieve");
+        tag("minecraft/tags/block/mineable/hoe", NS + ":star_leaves", NS + ":stone_leaves", NS + ":iron_leaves", NS + ":copper_leaves",
+                NS + ":gold_leaves");
+        tag("minecraft/tags/block/mineable/axe", NS + ":sieve", NS + ":dew_barrel");
+        tag("minecraft/tags/block/mineable/pickaxe", NS + ":crucible");
+        tag(NS + "/tags/block/crucible_heat", "#minecraft:campfires", "#minecraft:fire", "minecraft:lava", "minecraft:torch",
+                "minecraft:wall_torch", "minecraft:soul_torch", "minecraft:soul_wall_torch", "minecraft:copper_torch",
+                "minecraft:copper_wall_torch");
         tag(NS + "/tags/item/crooks", NS + ":wooden_crook", NS + ":stone_crook");
         tag("minecraft/tags/worldgen/world_preset/normal", NS + ":starseed");
     }
@@ -239,6 +363,9 @@ public class GenData {
     static void world() throws IOException {
         tree("starwood", "star_leaves", 4);
         tree("stonebloom", "stone_leaves", 3);
+        tree("ironbloom", "iron_leaves", 3);
+        tree("copperbloom", "copper_leaves", 3);
+        tree("goldbloom", "gold_leaves", 3);
         write("data/" + NS + "/worldgen/biome/starsea.json", """
                 {"attributes": {"minecraft:visual/sky_color": "#7ba4ff"},
                  "carvers": [], "features": [], "has_precipitation": false, "temperature": 0.8, "downfall": 0.4,
@@ -285,6 +412,15 @@ public class GenData {
         words.put("item.starseed_skies.wooden_hammer", "Wooden Hammer");
         words.put("item.starseed_skies.stone_hammer", "Stone Hammer");
         words.put("item.starseed_skies.star_chart", "Star Chart");
+        words.put("block.starseed_skies.iron_leaves", "Ironbloom Leaves");
+        words.put("block.starseed_skies.iron_sapling", "Ironbloom Seed");
+        words.put("block.starseed_skies.copper_leaves", "Copperbloom Leaves");
+        words.put("block.starseed_skies.copper_sapling", "Copperbloom Seed");
+        words.put("block.starseed_skies.gold_leaves", "Goldbloom Leaves");
+        words.put("block.starseed_skies.gold_sapling", "Goldbloom Seed");
+        words.put("block.starseed_skies.dew_barrel", "Dew Barrel");
+        words.put("block.starseed_skies.crucible", "Crucible");
+        words.put("item.starseed_skies.ember_relic", "Ember Relic");
         chartWords(words);
         words.put("screen.starseed_skies.title.new_world", "New Starseed World");
         words.put("screen.starseed_skies.title.tagline", "everything grows from one seed");
@@ -311,6 +447,7 @@ public class GenData {
                 {"pin", "Right-click a star to pin it"}, {"locked", "Light the star before this one first"},
                 {"light", "Click the star to light it"}, {"hand_in", "Click the star to hand these in"}, {"short", "You have %s of %s"},
                 {"claim", "Click the star to claim your reward"}, {"claimed", "Claimed"}, {"no_room", "Make room in your inventory first"},
+                {"relic_again", "Click the star for another %s"},
                 {"other_world", "The star chart only works in Starseed Skies worlds"}}) {
             words.put(screen + "." + line[0], line[1]);
         }
@@ -341,7 +478,33 @@ public class GenData {
                 {"connector", "Wired Together", "Four copper nuggets, two redstone, two chests and a hopper make a storage connector. Bring one."},
                 {"bench", "Workbench", "Bring a crafting table."},
                 {"drawer", "Somewhere to Put It", "Planks and slabs make a Nexium drawer. Bring one."},
-                {"gate", "The Gate", "Thirty-two cobblestone close the first age. The Ember Age comes later."}}) {
+                {"gate", "The Gate", "Thirty-two cobblestone close the first age and earn the Ember Relic, the key to the next."},
+                // Chapter II. Keep descriptions short: the chart shows three lines, and fewer words fit in a small window
+                {"relic", "The Ember Relic", "The Gate gave you this, and it is still warm. It opens the Ember Age."},
+                {"bucket", "Carry It", "Three iron ingots make a bucket. Bring one."},
+                {"barrel", "Dew Barrel", "Six planks and a copper ingot. Bring one, and build another to keep."},
+                {"water", "First Water", "A Dew Barrel fills itself in about a minute. Bucket it out. You get the bucket back."},
+                {"crucible", "Crucible", "Seven cobblestone, set out like a cauldron. Bring one, and build another to keep."},
+                {"lava", "First Fire", "Set a crucible over a torch and click sixteen cobblestone in. A minute later, bucket out lava."},
+                {"quarry", "Endless Stone", "Water meeting lava makes cobblestone that never runs out. Bring sixty-four."},
+                {"stone", "Smelted", "Cobblestone smelts into stone. Bring sixteen."},
+                {"blast", "Hotter", "Five iron ingots, a furnace and three smooth stone make a blast furnace. Bring one."},
+                {"generator", "First Power", "A Combustion Generator burns coal into power: copper block, furnace, redstone, iron nuggets."},
+                {"nexus", "The Nexus Furnace", "Smoker, furnace, blast furnace, copper and redstone blocks, iron nuggets. It runs on power."},
+                {"embergate", "The Ember Gate", "Four gold ingots close the second age. The Current Age comes later."},
+                {"ironbloom", "A Metal Tree", "A Stonebloom Seed and four iron nuggets. Its leaves drop iron to your crook."},
+                {"ironharvest", "Iron Harvest", "Bring thirty-two iron nuggets."},
+                {"copperbloom", "A Red Tree", "A Stonebloom Seed and four copper nuggets. Bring one."},
+                {"copperblock", "Block by Block", "Nine copper ingots make a block. The generator and the Nexus Furnace each need one too."},
+                {"goldbloom", "A Bright Tree", "A Stonebloom Seed and four gold nuggets, sieved from gravel. Bring one."},
+                {"goldharvest", "Gold Harvest", "Bring sixteen gold nuggets."},
+                {"hopper", "Funnel", "Five iron ingots and a chest make a hopper. Bring one."},
+                {"aiot", "One Tool", "Craft the five iron tools, then combine them into Nexium's Iron AIOT. Bring it."},
+                {"compacting", "Packed Away", "A drawer, stone, pistons and a nugget. It holds nuggets, ingots and blocks as one."},
+                {"charcoal", "Fuel", "Smelt logs into charcoal. Bring eight."},
+                {"smoker", "Smoke", "Four logs round a furnace make a smoker. The Nexus Furnace needs one too."},
+                {"redstone", "Red Dust", "Gravel holds a little redstone. Bring four."},
+                {"pressed", "Pressed Stone", "Nine cobblestone press into one compressed cobblestone. Bring four."}}) {
             words.put("quest.starseed_skies." + star[0], star[1]);
             words.put("quest.starseed_skies." + star[0] + ".desc", star[2]);
         }

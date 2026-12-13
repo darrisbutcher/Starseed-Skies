@@ -58,6 +58,26 @@ public class IslandClientTest implements FabricClientGameTest {
             ctx.waitTicks(60);
             ctx.takeScreenshot("sieves");
 
+            // Chapter II's blocks: the metal trees, their seeds, a Dew Barrel empty and full, and a crucible at three stages
+            for (String command : new String[] {"fill 21 64 -6 41 64 5 grass_block",
+                    "place feature starseed_skies:ironbloom 24 65 -3", "place feature starseed_skies:copperbloom 31 65 -3",
+                    "place feature starseed_skies:goldbloom 38 65 -3", "setblock 24 65 2 starseed_skies:iron_sapling",
+                    "setblock 26 65 2 starseed_skies:copper_sapling", "setblock 28 65 2 starseed_skies:gold_sapling",
+                    "setblock 30 65 2 starseed_skies:dew_barrel", "setblock 32 65 2 starseed_skies:dew_barrel[full=true]",
+                    "setblock 34 65 2 starseed_skies:crucible", "setblock 36 65 2 starseed_skies:crucible[cobble=10]",
+                    "setblock 38 65 2 torch", "setblock 38 66 2 starseed_skies:crucible[lava=true]",
+                    "tp @a 31 70 13 facing 31 65.5 0"}) {
+                world.getServer().runCommand(command);
+            }
+            ctx.waitTicks(100);
+            ctx.takeScreenshot("ember_blocks");
+            world.getServer().runCommand("tp @a 34 66.6 7 facing 34 65.3 2");
+            ctx.waitTicks(40);
+            ctx.takeScreenshot("ember_blocks_close");
+            world.getServer().runCommand("tp @a 35 67.6 3.8 facing 35 66 2");
+            ctx.waitTicks(40);
+            ctx.takeScreenshot("ember_blocks_above");
+
             // The tools and mesh as they look held, in the hotbar and in the inventory, beside a meshed sieve
             world.getServer().runCommand("gamerule send_command_feedback false");
             world.getServer().runCommand("gamemode survival @a");
@@ -76,6 +96,20 @@ public class IslandClientTest implements FabricClientGameTest {
             ctx.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
             ctx.waitTicks(20);
             ctx.takeScreenshot("tools_inventory");
+            ctx.setScreen(() -> null);
+
+            world.getServer().runOnServer(server -> {
+                ServerPlayer player = server.getPlayerList().getPlayers().get(0);
+                player.getInventory().clearContent();
+                Item[] items = {ModContent.IRON_SAPLING.asItem(), ModContent.COPPER_SAPLING.asItem(), ModContent.GOLD_SAPLING.asItem(),
+                        ModContent.IRON_LEAVES.asItem(), ModContent.COPPER_LEAVES.asItem(), ModContent.GOLD_LEAVES.asItem(),
+                        ModContent.DEW_BARREL.asItem(), ModContent.CRUCIBLE.asItem(), ModContent.EMBER_RELIC};
+                for (int slot = 0; slot < items.length; slot++) player.getInventory().setItem(slot, new ItemStack(items[slot]));
+            });
+            ctx.waitTicks(20);
+            ctx.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
+            ctx.waitTicks(20);
+            ctx.takeScreenshot("ember_inventory");
             ctx.setScreen(() -> null);
         }
     }

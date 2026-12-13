@@ -20,11 +20,14 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SaplingBlock;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.TintedParticleLeavesBlock;
 import net.minecraft.world.level.block.grower.TreeGrower;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.starseed.quest.StarChartItem;
+import net.starseed.resource.CrucibleBlock;
+import net.starseed.resource.DewBarrelBlock;
 import net.starseed.resource.SieveBlock;
 
 /** Every block and item of the mod. */
@@ -43,6 +46,27 @@ public final class ModContent {
             BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_SAPLING));
     public static final Block SIEVE = block("sieve", SieveBlock::new,
             BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_PLANKS).noOcclusion());
+
+    // Chapter II: the metal trees, and the two blocks that make water and lava
+    public static final Block IRON_LEAVES = block("iron_leaves", p -> new TintedParticleLeavesBlock(0.01F, p),
+            BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LEAVES));
+    public static final Block IRON_SAPLING = block("iron_sapling", p -> new Sapling(grower("ironbloom"), p),
+            BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_SAPLING));
+    public static final Block COPPER_LEAVES = block("copper_leaves", p -> new TintedParticleLeavesBlock(0.01F, p),
+            BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LEAVES));
+    public static final Block COPPER_SAPLING = block("copper_sapling", p -> new Sapling(grower("copperbloom"), p),
+            BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_SAPLING));
+    public static final Block GOLD_LEAVES = block("gold_leaves", p -> new TintedParticleLeavesBlock(0.01F, p),
+            BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LEAVES));
+    public static final Block GOLD_SAPLING = block("gold_sapling", p -> new Sapling(grower("goldbloom"), p),
+            BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_SAPLING));
+    public static final Block DEW_BARREL = block("dew_barrel", DewBarrelBlock::new,
+            BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_PLANKS).noOcclusion());
+    public static final Block CRUCIBLE = block("crucible", CrucibleBlock::new, BlockBehaviour.Properties.of().strength(2.0F)
+            .sound(SoundType.STONE).noOcclusion().lightLevel(state -> state.getValue(CrucibleBlock.LAVA) ? 12 : 0));
+
+    /** Opens chapter II. The Gate hands it out, and hands out another if it is lost. */
+    public static final Item EMBER_RELIC = item("ember_relic", Item::new, new Item.Properties().stacksTo(1).fireResistant());
 
     public static final Item STARDUST = item("stardust", Item::new, new Item.Properties());
     public static final Item PEBBLE = item("pebble", Item::new, new Item.Properties());
