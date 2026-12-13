@@ -12,7 +12,8 @@ Click **New Starseed World** on the title screen, or pick the **Starseed Skies**
 3. A **crook** (sticks) gets more Starseeds, **stardust** and string from the leaves.
 4. A Starseed with four stardust makes a **Stonebloom Seed**. Its leaves drop pebbles; four make cobblestone.
 5. A **hammer** breaks stone to cobblestone, cobblestone to gravel, gravel to sand.
-6. A **sieve** with a string mesh: put gravel or dirt in and right-click eight times (fewer after a New Dawn).
+6. A **sieve** with a string mesh: put gravel or dirt in and right-click eight times (fewer after a New Dawn). Better meshes come
+   later: see [Sieving](#sieving).
 
 ## The second age
 
@@ -29,7 +30,7 @@ Lighting The Gate, at the end of the first chapter, earns the **Ember Relic**, w
 
 Lighting The Ember Gate, at the end of the second chapter, earns the **Current Relic**, which opens the third.
 
-- **Auto Sieve** (four iron ingots, two redstone, a hopper, a sieve and a copper ingot). With a string mesh and power it sifts a block
+- **Auto Sieve** (four iron ingots, two redstone, a hopper, a sieve and a copper ingot). With a mesh and power it sifts a block
   of gravel or dirt every two seconds. Hoppers and conduits feed it and take what it finds. It uses 40 NE/t, one Combustion
   Generator's worth, and like Nexium's machines follows its Machine energy multiplier setting.
 - **Sugar cane.** Sieved dirt now and then hides some. Nexium's filters and patterns need it.
@@ -88,6 +89,27 @@ Worlds made before this get all of it too.
 - A column opens with the chapter that brings in its tree: iron, copper and gold with chapter II, diamond and emerald with chapter IV,
   the last tree with chapter V.
 
+## Sieving
+
+**Sieving** in the chart's list is open from the start: a wheel for gravel and a wheel for dirt, and a row of tools along the foot.
+
+- Each wheel has a star for every find: show a gravel or a dirt, then hand in the finds. They pay 16 to 32 more gravel or dirt, more
+  for the rarer ones, and the rarest add 2 stardust.
+- Point at a find to see its chances.
+- The row of tools only asks to be shown: hammers, the sieve, the four meshes and the Auto Sieve.
+- **Meshes.** The sieve and the Auto Sieve take any of them. To change the mesh on a sieve, break the sieve and place it again.
+
+| Mesh | Made from | Chance of each find |
+| --- | --- | --- |
+| String | Three string, six sticks | As listed |
+| Flint | A string mesh and four flint | A quarter more |
+| Iron | A flint mesh and four iron ingots | Half as much again |
+| Diamond | An iron mesh and four diamonds | Twice |
+
+For the three better meshes, put the older one in the middle of a crafting table and the material above, below and to both sides.
+
+Dirt can be had again and again: two dirt and two gravel craft four coarse dirt, and a hoe turns each of those back into dirt.
+
 ## Trophies
 
 **Trophies** in the chart's list is a wall of fifteen slots that light by themselves. Nothing is handed in.
@@ -135,4 +157,4 @@ stars; click a chapter's name to see its map.
 
 The stars are listed in `src/main/java/net/starseed/quest/Chart.java`; their words are in `tools/GenData.java`.
 
-Not built yet: the Sieving and Nexium maps.
+Not built yet: the Nexium map.

@@ -521,6 +521,7 @@ public class ChartScreen extends Screen {
             }
         }
         if (chapter == Chart.TREES) treeWords(g);
+        if (chapter == Chart.SIEVING) sievingWords(g);
         if (pin != null) brackets(g, centre(pin), GOLD);
         if (hovered != null) brackets(g, centre(hovered), WHITE);
         g.disableScissor();
@@ -540,6 +541,20 @@ public class ChartScreen extends Screen {
                 g.text(font, count, at[0] + 13 - font.width(count), at[1] + 3, reached ? WHITE : GREY, true);
             }
         }
+    }
+
+    /** What only the Sieving map has: how many of each find it asks for, and the names of its two wheels. */
+    private void sievingWords(GuiGraphicsExtractor g) {
+        for (Chart.Quest quest : chapter.quests()) {
+            if (quest.keeps()) continue;
+            int[] at = centre(quest);
+            String count = String.valueOf(quest.count());
+            boolean reached = lit.contains(quest.id()) || Chart.open(quest, lit);
+            g.text(font, count, at[0] + 13 - font.width(count), at[1] + 3, reached ? WHITE : GREY, true);
+        }
+        int top = originY() - Chart.WHEEL - 12;
+        g.text(font, words("sieving.gravel"), originX() + Chart.GRAVEL_AT - 108, top, TEAL, true);
+        g.text(font, words("sieving.dirt"), originX() + Chart.DIRT_AT - 108, top, TEAL, true);
     }
 
     private static void brackets(GuiGraphicsExtractor g, int[] at, int colour) {
@@ -681,6 +696,11 @@ public class ChartScreen extends Screen {
             treeDetail(g, quest);
             return;
         }
+        if (chapter == Chart.SIEVING && !quest.keeps()) { // a find, which is handed in as a harvest is
+            about(g, "quest.", quest.id(), quest.icon());
+            handIn(g, quest);
+            return;
+        }
         int x = mapX0() + 4, y = h - detailHeight() - 4, width = detailWidth(), text = x + 48;
         about(g, "quest.", quest.id(), quest.icon());
         if (FortressWay.STARS.contains(quest.id())) fortress(g, x + width - 8, y);
@@ -713,15 +733,20 @@ public class ChartScreen extends Screen {
         foot(g, status(quest), words("pin"));
     }
 
-    /** A tree's own star shows how its seed is made; a harvest shows how far the inventory goes towards it, and what it pays. */
+    /** A tree's own star shows how its seed is made; its harvests are handed in. */
     private void treeDetail(GuiGraphicsExtractor g, Chart.Quest quest) {
-        int x = mapX0() + 4, y = h - detailHeight() - 4, text = x + 48, row = y + 53, bottom = y + detailHeight() - 13;
         about(g, "quest.", quest.id(), quest.icon());
         if (Chart.grows(quest)) {
-            recipe(g, quest.icon(), text, row);
+            recipe(g, quest.icon(), mapX0() + 52, h - detailHeight() - 4 + 53);
             foot(g, status(quest), words("pin"));
             return;
         }
+        handIn(g, quest);
+    }
+
+    /** For a star that takes a lot of one thing: how far the inventory goes towards it, and what it pays. */
+    private void handIn(GuiGraphicsExtractor g, Chart.Quest quest) {
+        int x = mapX0() + 4, y = h - detailHeight() - 4, text = x + 48, row = y + 53, bottom = y + detailHeight() - 13;
         boolean done = lit.contains(quest.id());
         int held = done ? quest.count() : Math.min(quest.count(), ChartItems.held(minecraft.player.getInventory(), quest.needs()));
         Component progress = done ? words("handed_in", quest.count()) : words("short", held, quest.count());
@@ -733,17 +758,24 @@ public class ChartScreen extends Screen {
         boolean gathering = Chart.open(quest, lit) && held < quest.count();
         ItemStack reward = new ItemStack(ChartItems.of(quest.reward()));
         if (compact()) { // too narrow for the reward and the status on one line
-            g.item(reward, left + bar + 8, row);
-            g.text(font, "x" + quest.rewardCount(), left + bar + 27, row + 4, WHITE, true);
+            pays(g, quest, reward, left + bar + 8, row);
             if (!gathering) g.text(font, status(quest), text, bottom, GREY, true);
             return;
         }
         g.text(font, words("reward"), text, bottom, GREY, true);
-        int at = text + font.width(words("reward")) + 6;
-        g.item(reward, at, bottom - 4);
-        g.text(font, "x" + quest.rewardCount(), at + 19, bottom, WHITE, true);
+        pays(g, quest, reward, text + font.width(words("reward")) + 6, bottom - 4);
         Component status = gathering ? words("pin") : status(quest);
         g.text(font, status, x + detailWidth() - 8 - font.width(status), bottom, GREY, true);
+    }
+
+    /** The reward as items with their counts, and the stardust that comes with it; {@code y} is the items' top. */
+    private void pays(GuiGraphicsExtractor g, Chart.Quest quest, ItemStack reward, int x, int y) {
+        g.item(reward, x, y);
+        g.text(font, "x" + quest.rewardCount(), x + 19, y + 4, WHITE, true);
+        if (quest.stardust() == 0) return;
+        int at = x + 24 + font.width("x" + quest.rewardCount());
+        g.item(new ItemStack(ChartItems.of("starseed_skies:stardust")), at, y);
+        g.text(font, "x" + quest.stardust(), at + 19, y + 4, WHITE, true);
     }
 
     /** The seed's recipe as a line of items, or where a Starseed comes from. */

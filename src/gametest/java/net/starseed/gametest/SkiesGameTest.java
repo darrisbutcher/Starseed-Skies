@@ -61,7 +61,9 @@ import net.minecraft.stats.Stats;
 import net.minecraft.world.entity.EntityTypes;
 import net.starseed.resource.CrucibleBlock;
 import net.starseed.resource.DewBarrelBlock;
+import net.starseed.resource.MeshTier;
 import net.starseed.resource.SieveBlock;
+import net.minecraft.world.entity.player.Inventory;
 import net.starseed.tree.SupernovaShape;
 import net.starseed.tree.TrophyBlock;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -94,7 +96,8 @@ public class SkiesGameTest {
         var recipes = h.getLevel().getServer().getRecipeManager();
         for (String name : List.of("wooden_crook", "stone_crook", "wooden_hammer", "stone_hammer", "sieve", "string_mesh",
                 "cobblestone_from_pebbles", "stone_sapling", "iron_sapling", "copper_sapling", "gold_sapling", "dew_barrel", "crucible", "auto_sieve",
-                "diamond_sapling", "emerald_sapling", "end_portal_frame", "supernova_sapling")) {
+                "diamond_sapling", "emerald_sapling", "end_portal_frame", "supernova_sapling", "flint_mesh", "iron_mesh",
+                "diamond_mesh")) {
             h.assertTrue(recipes.byKey(ResourceKey.create(Registries.RECIPE, StarseedSkies.id(name))).isPresent(), "recipe " + name);
         }
         h.succeed();
@@ -188,9 +191,81 @@ public class SkiesGameTest {
         h.succeed();
     }
 
+    /** A better mesh goes on as the string one does, comes back when the sieve is broken, and at twice the odds a pebble is certain. */
+    @GameTest
+    public void aSieveRemembersItsMeshAndSiftsByIt(GameTestHelper h) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        h.setBlock(pos, ModContent.SIEVE);
+        ServerPlayer player = survivalPlayer(h);
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(h.absolutePos(pos)), Direction.UP, h.absolutePos(pos), false);
+        ItemStack mesh = new ItemStack(ModContent.DIAMOND_MESH);
+        h.getBlockState(pos).useItemOn(mesh, h.getLevel(), player, InteractionHand.MAIN_HAND, hit);
+        h.assertTrue(mesh.isEmpty() && h.getBlockState(pos).getValue(SieveBlock.MESH), "mesh placed");
+        h.assertTrue(h.getBlockState(pos).getValue(SieveBlock.TIER) == MeshTier.DIAMOND, "as what it is");
+
+        ItemStack other = new ItemStack(ModContent.FLINT_MESH);
+        h.getBlockState(pos).useItemOn(other, h.getLevel(), player, InteractionHand.MAIN_HAND, hit);
+        h.assertTrue(other.getCount() == 1 && h.getBlockState(pos).getValue(SieveBlock.TIER) == MeshTier.DIAMOND, "one mesh is all");
+
+        AABB around = new AABB(h.absolutePos(pos)).inflate(2);
+        for (int block = 1; block <= 5; block++) {
+            h.getBlockState(pos).useItemOn(new ItemStack(Items.DIRT), h.getLevel(), player, InteractionHand.MAIN_HAND, hit);
+            for (int i = 0; i < SieveBlock.CLICKS; i++) h.getBlockState(pos).useWithoutItem(h.getLevel(), player, hit);
+        }
+        long pebbles = h.getLevel().getEntitiesOfClass(ItemEntity.class, around).stream()
+                .filter(e -> e.getItem().is(ModContent.PEBBLE)).mapToInt(e -> e.getItem().getCount()).sum();
+        h.assertTrue(pebbles == 5, "a pebble from each of five dirt: " + pebbles);
+
+        for (MeshTier tier : MeshTier.values()) {
+            BlockState state = ModContent.SIEVE.defaultBlockState().setValue(SieveBlock.MESH, true).setValue(SieveBlock.TIER, tier);
+            List<ItemStack> drops = Block.getDrops(state, h.getLevel(), h.absolutePos(pos), null);
+            h.assertTrue(drops.stream().filter(stack -> MeshTier.of(stack) != null).count() == 1
+                    && drops.stream().anyMatch(stack -> stack.is(tier.item())), tier + " breaks into " + drops);
+        }
+        h.getLevel().getEntitiesOfClass(ItemEntity.class, around).forEach(ItemEntity::discard);
+        player.discard();
+        h.succeed();
+    }
+
+    /** What the Sieving map shows of the meshes has to be how they are made. */
+    @GameTest
+    public void eachMeshIsMadeFromTheOneBefore(GameTestHelper h) {
+        ItemStack none = ItemStack.EMPTY;
+        Item[] studs = {Items.FLINT, Items.IRON_INGOT, Items.DIAMOND};
+        for (int i = 0; i < studs.length; i++) {
+            ItemStack stud = new ItemStack(studs[i]), before = new ItemStack(MeshTier.values()[i].item());
+            ItemStack made = crafted(h, 3, 3, List.of(none, stud, none, stud, before, stud, none, stud, none));
+            h.assertTrue(made.is(MeshTier.values()[i + 1].item()), "made " + made);
+        }
+        h.succeed();
+    }
+
+    /** A rare find is paid for in gravel and stardust, and neither is given until there is room for both. */
+    @GameTest
+    public void aRareFindPaysStardustOnTop(GameTestHelper h) {
+        ServerPlayer player = survivalPlayer(h);
+        Inventory inventory = player.getInventory();
+        h.assertTrue(QuestProgress.handIn(player, "sift_amethyst") == QuestProgress.Result.LOCKED, "before its wheel");
+        inventory.setItem(0, new ItemStack(Items.GRAVEL));
+        h.assertTrue(QuestProgress.handIn(player, "sift_gravel") == QuestProgress.Result.DONE, "shown");
+        h.assertTrue(inventory.getItem(0).is(Items.GRAVEL), "and kept");
+        inventory.setItem(0, new ItemStack(Items.AMETHYST_SHARD, 4));
+        h.assertTrue(QuestProgress.handIn(player, "sift_amethyst") == QuestProgress.Result.DONE, "handed in");
+
+        for (int slot = 0; slot < inventory.getNonEquipmentItems().size(); slot++) inventory.setItem(slot, new ItemStack(Items.STONE, 64));
+        inventory.setItem(0, ItemStack.EMPTY);
+        h.assertTrue(QuestProgress.claim(player, "sift_amethyst") == QuestProgress.Result.NO_ROOM, "one slot is not enough");
+        inventory.setItem(1, ItemStack.EMPTY);
+        h.assertTrue(QuestProgress.claim(player, "sift_amethyst") == QuestProgress.Result.DONE, "claimed");
+        h.assertTrue(inventory.countItem(Items.GRAVEL) == 32 && inventory.countItem(ModContent.STARDUST) == 2,
+                inventory.countItem(Items.GRAVEL) + " gravel, " + inventory.countItem(ModContent.STARDUST) + " stardust");
+        player.discard();
+        h.succeed();
+    }
+
     @GameTest
     public void everyStarNamesRealItems(GameTestHelper h) {
-        for (Chart.Chapter chapter : Chart.CHAPTERS) {
+        for (Chart.Chapter chapter : Chart.MAPS) {
             for (Chart.Quest quest : chapter.quests()) {
                 for (String id : new String[] {quest.icon(), quest.reward(), quest.relic()}) {
                     h.assertTrue(id == null || BuiltInRegistries.ITEM.containsKey(Identifier.parse(id)), quest.id() + ": no item " + id);

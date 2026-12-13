@@ -7,6 +7,6 @@
   "environment": "*",
   "entrypoints": {
     "fabric-gametest": ["net.starseed.gametest.SkiesGameTest", "net.starseed.gametest.AutoSieveGameTest"],
-    "fabric-client-gametest": ["net.starseed.gametest.client.TitleClientTest", "net.starseed.gametest.client.IslandClientTest", "net.starseed.gametest.client.ChartClientTest", "net.starseed.gametest.client.EmberClientTest", "net.starseed.gametest.client.CurrentClientTest", "net.starseed.gametest.client.VoidClientTest", "net.starseed.gametest.client.SupernovaClientTest", "net.starseed.gametest.client.TrophyClientTest", "net.starseed.gametest.client.TreeClientTest", "net.starseed.gametest.client.CreaturesClientTest"]
+    "fabric-client-gametest": ["net.starseed.gametest.client.TitleClientTest", "net.starseed.gametest.client.IslandClientTest", "net.starseed.gametest.client.ChartClientTest", "net.starseed.gametest.client.EmberClientTest", "net.starseed.gametest.client.CurrentClientTest", "net.starseed.gametest.client.VoidClientTest", "net.starseed.gametest.client.SupernovaClientTest", "net.starseed.gametest.client.TrophyClientTest", "net.starseed.gametest.client.TreeClientTest", "net.starseed.gametest.client.CreaturesClientTest", "net.starseed.gametest.client.SievingClientTest"]
   }
 }

@@ -12,6 +12,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+import net.starseed.ModContent;
 import net.starseed.StarseedSkies;
 import net.starseed.island.SkyStart;
 
@@ -110,25 +111,33 @@ public final class QuestProgress {
         if (!first && !(Chart.owesRelic(quest, lit, claimed) && ChartItems.held(inventory, quest.relic()) == 0)) return Result.ALREADY;
         ItemStack reward = new ItemStack(ChartItems.of(quest.reward()));
         int count = first ? quest.rewardCount() : 0;
-        if (!fits(inventory, reward, count, quest.relic() != null)) return Result.NO_ROOM;
+        ItemStack dust = first && quest.stardust() > 0 ? new ItemStack(ModContent.STARDUST, quest.stardust()) : ItemStack.EMPTY;
+        if (!fits(inventory, reward, count, dust, quest.relic() != null)) return Result.NO_ROOM;
         for (int left = count; left > 0; left -= reward.getMaxStackSize()) {
             inventory.add(reward.copyWithCount(Math.min(left, reward.getMaxStackSize())));
         }
+        if (!dust.isEmpty()) inventory.add(dust);
         if (quest.relic() != null) inventory.add(new ItemStack(ChartItems.of(quest.relic())));
         claimed.add(id);
         player.setAttached(CLAIMED, List.copyOf(claimed));
         return Result.DONE;
     }
 
-    /** Whether the main inventory can take {@code count} of {@code reward} and, with a relic, one more in a slot of its own. */
-    private static boolean fits(Inventory inventory, ItemStack reward, int count, boolean relic) {
-        int room = 0, empty = 0;
+    /**
+     * Whether the main inventory can take {@code count} of {@code reward}, the stardust that comes with it and, with a relic, one more in
+     * a slot of its own.
+     */
+    private static boolean fits(Inventory inventory, ItemStack reward, int count, ItemStack dust, boolean relic) {
+        int room = 0, dustRoom = 0, empty = 0;
         for (ItemStack stack : inventory.getNonEquipmentItems()) {
             if (stack.isEmpty()) empty++;
             else if (ItemStack.isSameItemSameComponents(stack, reward)) room += stack.getMaxStackSize() - stack.getCount();
+            else if (ItemStack.isSameItemSameComponents(stack, dust)) dustRoom += stack.getMaxStackSize() - stack.getCount();
         }
         if (relic && empty-- == 0) return false;
+        if (dustRoom < dust.getCount() && empty-- == 0) return false;
         return room + empty * reward.getMaxStackSize() >= count;
     }
+
     private QuestProgress() {}
 }

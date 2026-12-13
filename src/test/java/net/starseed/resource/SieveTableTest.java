@@ -35,6 +35,18 @@ class SieveTableTest {
     }
 
     @Test
+    void aBetterMeshFindsWhatAStringMeshMisses() {
+        // A roll of 0.039 is over amethyst's two in a hundred, and under twice that
+        assertTrue(!SieveTable.roll(SieveTable.GRAVEL, () -> 0.039).contains("minecraft:amethyst_shard"));
+        assertTrue(SieveTable.roll(SieveTable.GRAVEL, MeshTier.DIAMOND.strength, () -> 0.039).contains("minecraft:amethyst_shard"));
+        double before = 0;
+        for (MeshTier tier : MeshTier.values()) {
+            assertTrue(tier.strength > before, tier.getSerializedName());
+            before = tier.strength;
+        }
+    }
+
+    @Test
     void everyChanceIsARealChance() {
         for (List<SieveTable.Drop> table : List.of(SieveTable.GRAVEL, SieveTable.DIRT)) {
             for (SieveTable.Drop drop : table) assertTrue(drop.chance() > 0 && drop.chance() <= 1, drop.item());

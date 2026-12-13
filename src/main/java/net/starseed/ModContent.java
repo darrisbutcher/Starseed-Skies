@@ -133,6 +133,9 @@ public final class ModContent {
     public static final Item STARDUST = item("stardust", Item::new, new Item.Properties());
     public static final Item PEBBLE = item("pebble", Item::new, new Item.Properties());
     public static final Item STRING_MESH = item("string_mesh", Item::new, new Item.Properties());
+    public static final Item FLINT_MESH = item("flint_mesh", Item::new, new Item.Properties());
+    public static final Item IRON_MESH = item("iron_mesh", Item::new, new Item.Properties());
+    public static final Item DIAMOND_MESH = item("diamond_mesh", Item::new, new Item.Properties());
     public static final Item STAR_CHART = item("star_chart", StarChartItem::new, new Item.Properties().stacksTo(1));
 
     public static final Item WOODEN_CROOK = item("wooden_crook", Item::new, crook(ToolMaterial.WOOD));
