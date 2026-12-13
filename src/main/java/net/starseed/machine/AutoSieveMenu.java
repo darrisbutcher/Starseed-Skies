@@ -62,6 +62,11 @@ public class AutoSieveMenu extends AbstractContainerMenu {
         return data.get(0);
     }
 
+    /** The ticks a block takes. */
+    public int ticks() {
+        return data.get(6);
+    }
+
     public long stored() {
         return whole(1);
     }

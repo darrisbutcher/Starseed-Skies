@@ -12,7 +12,7 @@ Click **New Starseed World** on the title screen, or pick the **Starseed Skies**
 3. A **crook** (sticks) gets more Starseeds, **stardust** and string from the leaves.
 4. A Starseed with four stardust makes a **Stonebloom Seed**. Its leaves drop pebbles; four make cobblestone.
 5. A **hammer** breaks stone to cobblestone, cobblestone to gravel, gravel to sand.
-6. A **sieve** with a string mesh: put gravel or dirt in and right-click eight times.
+6. A **sieve** with a string mesh: put gravel or dirt in and right-click eight times (fewer after a New Dawn).
 
 ## The second age
 
@@ -50,6 +50,18 @@ Lighting The Current Gate, at the end of the third chapter, earns the **Void Rel
   they face each other. Sneak and use an empty hand on one with no eye to pick it up.
 - **Storage and gems.** The chapter leads through Nexium's storage network and dimensional blocks to Nexium ingots and a Temppad.
 
+## The last age
+
+Lighting The Void Gate, at the end of the fourth chapter, earns the **Nova Relic**, which opens the fifth.
+
+- **The Supernova Seed.** Iron, copper, gold, diamond and emerald blocks, compressed cobblestone, stardust, a Starseed and a Nether
+  Star. Plant it on dirt or grass. It grows slowly, waits while something is in the way, and opens into one great tree.
+- **The Supernova Heart** hangs under the crown. Breaking it puts it straight into your inventory.
+- **New Dawn.** Give the last star a heart for the **Supernova Trophy**. Every world you finish, up to five, helps the next new one:
+  each adds 2 Starseeds, 8 bone meal and 4 bread to the chest, makes the star trees and the Auto Sieve 15% faster, and takes one click
+  off the hand sieve. Worlds that already exist do not change. The count is kept in `config/starseed_skies_new_dawn.txt`, so it
+  belongs to that installation of the game.
+
 ## Download
 
 Take the jar from [Releases](https://github.com/darrisbutcher/Starseed-Skies/releases) and put it in your `mods` folder with Fabric API
@@ -71,10 +83,12 @@ Menu Background Blur does not touch it.
 
 ## The star chart
 
-Press **N** (rebind it under Controls) or right-click the Star Chart item you are given on joining. The first chapter has 27 stars, the second 25, the third 27 and the fourth 29; click a chapter's name to see its map.
+Press **N** (rebind it under Controls) or right-click the Star Chart item you are given on joining. The five chapters have 27, 25, 27, 29 and 25
+stars; click a chapter's name to see its map.
 
 - Click an open star to hand its items in. **They are used up**, tools included.
 - Click a lit star to claim its reward. It waits until you have room.
+- Some stars only ask to be shown a thing, such as a machine or a tool: nothing is taken, and there is no reward to claim.
 - If a relic is lost before you use it, click the gate that gave it for another.
 - Right-click a star to keep it shown along the bottom. Drag or scroll the map if it does not all fit. With Fortress Fire or Three
   Skulls pinned, the arrow to the nearest fortress also stays in the corner of the screen while you are in the Nether.
@@ -83,4 +97,4 @@ Press **N** (rebind it under Controls) or right-click the Star Chart item you ar
 
 The stars are listed in `src/main/java/net/starseed/quest/Chart.java`; their words are in `tools/GenData.java`.
 
-Not built yet: chapter V, and the other groups.
+Not built yet: the other groups.

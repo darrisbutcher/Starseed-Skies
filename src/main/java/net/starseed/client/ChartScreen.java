@@ -49,6 +49,7 @@ public class ChartScreen extends Screen {
 
     private final Set<String> lit = new HashSet<>(), claimed = new HashSet<>();
     private String note = "";
+    private int dawn;
     /** Screen pixels per unit, GUI units per unit, and the screen's size in units. */
     private int scale;
     private float factor;
@@ -84,6 +85,7 @@ public class ChartScreen extends Screen {
         claimed.clear();
         claimed.addAll(state.claimed());
         note = state.note();
+        dawn = state.dawn();
     }
 
     /** Whether the pinned star is one that shows the way to a fortress. */
@@ -107,6 +109,10 @@ public class ChartScreen extends Screen {
 
     public String chapter() {
         return chapter.id();
+    }
+
+    public int dawn() {
+        return dawn;
     }
 
     /** How many lines a star's description takes at this size. The panel along the bottom has room for three. */
@@ -461,9 +467,14 @@ public class ChartScreen extends Screen {
         g.text(font, words("chapter." + chapter.id()), x, 12, WHITE, true);
         g.text(font, words("lit", done, total), x, 24, GREY, true);
         int bar = compact() ? 90 : 156, left = w - 14 - bar;
+        if (dawn > 0) {
+            Component words = words("new_dawn", dawn);
+            g.text(font, words, left - 10 - font.width(words), 15, GOLD, true);
+        }
         g.fill(left, 16, left + bar, 22, 0xFF2A2350);
         g.fill(left, 16, left + bar * done / total, 22, TEAL);
     }
+
     private int detailWidth() {
         return w - mapX0() - 12;
     }
@@ -500,11 +511,18 @@ public class ChartScreen extends Screen {
             at += 19 + font.width("x" + quest.count());
         }
         at += 24;
-        g.text(font, words("reward"), at, row + 4, GREY, true);
-        at += font.width(words("reward")) + 6;
-        g.item(new ItemStack(ChartItems.of(quest.reward())), at, row);
-        g.text(font, "x" + quest.rewardCount(), at + 19, row + 4, WHITE, true);
-        if (quest.relic() != null) g.item(new ItemStack(ChartItems.of(quest.relic())), at + 24 + font.width("x" + quest.rewardCount()), row);
+        // A star that only looks gives nothing, unless it took the things back when it still did that and has not returned them
+        if (quest.keeps() && !waiting(quest)) {
+            g.text(font, words("kept"), at, row + 4, TEAL, true);
+        } else {
+            g.text(font, words("reward"), at, row + 4, GREY, true);
+            at += font.width(words("reward")) + 6;
+            g.item(new ItemStack(ChartItems.of(quest.reward())), at, row);
+            g.text(font, "x" + quest.rewardCount(), at + 19, row + 4, WHITE, true);
+            if (quest.relic() != null) {
+                g.item(new ItemStack(ChartItems.of(quest.relic())), at + 24 + font.width("x" + quest.rewardCount()), row);
+            }
+        }
 
         int bottom = y + height - 13;
         g.text(font, status(quest), text, bottom, GREY, true);
@@ -530,7 +548,7 @@ public class ChartScreen extends Screen {
     /** What the bottom line says about a star. */
     private Component status(Chart.Quest quest) {
         if (lit.contains(quest.id())) {
-            if (!waiting(quest)) return words("claimed");
+            if (!waiting(quest)) return words(quest.keeps() ? "shown" : "claimed");
             if (!note.isEmpty()) return Component.translatable(note);
             if (!claimed.contains(quest.id())) return words("claim");
             return words("relic_again", new ItemStack(ChartItems.of(quest.relic())).getHoverName());
@@ -538,6 +556,6 @@ public class ChartScreen extends Screen {
         if (!Chart.open(quest, lit)) return words("locked");
         if (quest.needs() == null) return words("light");
         int held = ChartItems.held(minecraft.player.getInventory(), quest.needs());
-        return held >= quest.count() ? words("hand_in") : words("short", held, quest.count());
+        return held >= quest.count() ? words(quest.keeps() ? "show" : "hand_in") : words("short", held, quest.count());
     }
 }

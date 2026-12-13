@@ -6,8 +6,8 @@ import java.util.Set;
 /**
  * The chapters of the star chart. Plain Java with ids as strings, so it is tested without the game.
  *
- * <p>A star takes its items for good, so none may ask for something a player can run out of: the bread and bone meal in the starting chest
- * cannot be made again early on, which is why no star asks for them.
+ * <p>Most stars take their items for good, so none of those may ask for something a player can run out of: the bread and bone meal in the
+ * starting chest cannot be made again early on, which is why no star asks for them. A star that {@code keeps} only looks.
  */
 public final class Chart {
     /**
@@ -15,9 +15,14 @@ public final class Chart {
      * the start; a star of the chapter before for the first star of a chapter). Lighting it takes {@code count} of {@code needs} (an item
      * id, or a tag with a leading #; null takes nothing), and then {@code rewardCount} of {@code reward} can be claimed, along with one
      * {@code relic} if it has one: the item the next chapter's first star takes. {@code icon} is the item drawn on the star.
+     *
+     * <p>A star that {@code keeps} takes nothing: the player only has to be holding what it asks for, and there is nothing to claim.
      */
     public record Quest(String id, double x, double y, boolean big, String parent, String icon, String needs, int count, String reward,
-            int rewardCount, String relic) {}
+            int rewardCount, String relic, boolean keeps) {}
+
+    /** The last star of the story. Lighting it finishes the world. */
+    public static final String LAST = "newdawn";
 
     /** One map of the chart. It opens once the star before its first star is lit. */
     public record Chapter(String id, List<Quest> quests) {}
@@ -86,7 +91,7 @@ public final class Chart {
             star("pressed", 10, 1.6, "redstone", "nexium:compressed_cobblestone", "nexium:compressed_cobblestone", 4,
                     "minecraft:redstone", 4));
 
-    /** The big machines are handed straight back as the reward: they cost hundreds of blocks to build. */
+    /** The big machines are only looked at: they cost hundreds of blocks to build. */
     public static final List<Quest> CURRENT = List.of(
             milestone("spark", 0, 0, "embergate", "starseed_skies:current_relic", "starseed_skies:current_relic", 1, "minecraft:hopper", 4),
             back(false, "assembler", 1, 0, "spark", "nexium:farm_assembler", 1),
@@ -155,28 +160,64 @@ public final class Chart {
             back(true, "nexium", 7, 3.2, "netherite", "nexium:nexium_ingot", 1),
             back(false, "temppad", 8, 3.2, "nexium", "nexium:temppad", 1));
 
+    /**
+     * The last age: something of every age, and the seed it all makes. The middle row is the way to New Dawn; the rows above and below
+     * show off what was built, and take nothing.
+     */
+    public static final List<Quest> SUPERNOVA = List.of(
+            milestone("novarelic", 0, 0, "voidgate", "starseed_skies:nova_relic", "starseed_skies:nova_relic", 1,
+                    "minecraft:bone_meal", 16),
+            star("light", 1, 0, "novarelic", "starseed_skies:stardust", "starseed_skies:stardust", 64, "minecraft:bone_meal", 16),
+            star("weight", 2, 0, "light", "nexium:compressed_cobblestone", "nexium:compressed_cobblestone", 32,
+                    "minecraft:iron_ingot", 16),
+            star("novairon", 3, 0, "weight", "minecraft:iron_block", "minecraft:iron_block", 8, "minecraft:gold_ingot", 8),
+            star("novacopper", 4, 0, "novairon", "minecraft:copper_block", "minecraft:copper_block", 8, "minecraft:redstone", 16),
+            star("novagold", 5, 0, "novacopper", "minecraft:gold_block", "minecraft:gold_block", 8, "minecraft:emerald", 4),
+            star("novadiamond", 6, 0, "novagold", "minecraft:diamond_block", "minecraft:diamond_block", 2, "minecraft:ender_pearl", 8),
+            star("novaemerald", 7, 0, "novadiamond", "minecraft:emerald_block", "minecraft:emerald_block", 2,
+                    "minecraft:gold_ingot", 8),
+            // The seed, or the heart for someone who has already planted it
+            new Quest("novaseed", 8.3, 0, true, "novaemerald", "starseed_skies:supernova_sapling", "#starseed_skies:supernova", 1,
+                    "starseed_skies:supernova_sapling", 1, null, true),
+            back(false, "novaheart", 9.4, 0, "novaseed", "starseed_skies:supernova_heart", 1),
+            gate(LAST, 10.5, 0, "novaheart", "starseed_skies:supernova_heart", 1, "starseed_skies:supernova_trophy", 1, null),
+            back(false, "oldtool", 1, -1.7, "novarelic", "nexium:netherite_aiot", 1),
+            back(false, "onetool", 2, -1.7, "oldtool", "nexium:nexium_aiot", 1),
+            back(false, "liftoff", 3, -1.7, "onetool", "nexium:jetpack", 1),
+            back(true, "flight", 4, -1.7, "liftoff", "nexium:nexium_jetpack", 1),
+            back(false, "reactor", 5, -1.7, "flight", "nexium:redstone_reactor", 1),
+            back(false, "sun", 6, -1.7, "reactor", "nexium:nexium_solar_panel", 1),
+            back(false, "charge", 7, -1.7, "sun", "nexium:nexium_battery", 1),
+            back(false, "vault", 8, -1.7, "charge", "nexium:nexium_storage_disk", 1),
+            back(false, "nexiumblock", 1, 1.7, "novarelic", "nexium:nexium_block", 1),
+            back(false, "bottomless", 2, 1.7, "nexiumblock", "nexium:nexium_barrel", 1),
+            back(false, "armor", 3, 1.7, "bottomless", "nexium:nexium_chestplate", 1),
+            back(false, "beacon", 4, 1.7, "armor", "minecraft:beacon", 1),
+            back(false, "egg", 5, 1.7, "beacon", "minecraft:dragon_egg", 1),
+            back(true, "wings", 6, 1.7, "egg", "minecraft:elytra", 1));
+
     public static final List<Chapter> CHAPTERS = List.of(new Chapter("driftwood", DRIFTWOOD), new Chapter("ember", EMBER),
-            new Chapter("current", CURRENT), new Chapter("void", VOID));
+            new Chapter("current", CURRENT), new Chapter("void", VOID), new Chapter("supernova", SUPERNOVA));
 
     private static Quest star(String id, double x, double y, String parent, String icon, String needs, int count, String reward,
             int rewardCount) {
-        return new Quest(id, x, y, false, parent, icon, needs, count, reward, rewardCount, null);
+        return new Quest(id, x, y, false, parent, icon, needs, count, reward, rewardCount, null, false);
     }
 
     private static Quest milestone(String id, double x, double y, String parent, String icon, String needs, int count, String reward,
             int rewardCount) {
-        return new Quest(id, x, y, true, parent, icon, needs, count, reward, rewardCount, null);
+        return new Quest(id, x, y, true, parent, icon, needs, count, reward, rewardCount, null, false);
     }
 
-    /** A star that shows you made something: it takes it and hands the same back. */
+    /** A star that shows you made something: it looks, and leaves it with you, with whatever it holds or is enchanted with. */
     private static Quest back(boolean big, String id, double x, double y, String parent, String item, int count) {
-        return new Quest(id, x, y, big, parent, item, item, count, item, count, null);
+        return new Quest(id, x, y, big, parent, item, item, count, item, count, null, true);
     }
 
-    /** A chapter's last big star, which also hands out the next chapter's relic. */
+    /** A chapter's last big star, which also hands out the next chapter's relic, if there is a next chapter. */
     private static Quest gate(String id, double x, double y, String parent, String needs, int count, String reward, int rewardCount,
             String relic) {
-        return new Quest(id, x, y, true, parent, "minecraft:nether_star", needs, count, reward, rewardCount, relic);
+        return new Quest(id, x, y, true, parent, "minecraft:nether_star", needs, count, reward, rewardCount, relic, false);
     }
 
     /** The star with this id, or null. */

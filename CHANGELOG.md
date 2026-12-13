@@ -5,7 +5,16 @@ Pull requests are squash merged, so each one is a single commit on `main`.
 
 ## Unreleased
 
-Chapters III and IV of the star chart, **Current** and **Void**.
+Chapters III, IV and V of the star chart, **Current**, **Void** and **Supernova**.
+
+### Chapter V, Supernova
+
+* **25 new stars**, opened by the Nova Relic.
+* **The Supernova Seed**, made from something of every age. It grows into one great tree with a glowing heart under its crown.
+* **New Dawn.** The last star takes the heart and gives the **Supernova Trophy**. Each finished world, up to five, gives the next new
+  one more in its chest, faster trees and Auto Sieve, and one click fewer on the hand sieve.
+* **Stars that only look.** A star that shows you made something, in this chapter and the two before, no longer takes it and hands
+  a new one back: it stays with you, with its enchantments, charge and contents.
 
 ### Chapter IV, Void
 

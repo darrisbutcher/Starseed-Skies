@@ -1,0 +1,4 @@
+{"variants": {
+  "axis=y": {"model": "starseed_skies:block/supernova_log"},
+  "axis=z": {"model": "starseed_skies:block/supernova_log", "x": 90},
+  "axis=x": {"model": "starseed_skies:block/supernova_log", "x": 90, "y": 90}}}

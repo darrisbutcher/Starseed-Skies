@@ -5,7 +5,6 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
-import net.starseed.machine.AutoSieveBlockEntity;
 import net.starseed.machine.AutoSieveMenu;
 
 /** The Auto Sieve's screen, in the dark style of Nexium's machines: power on the left, what goes in, and what it found. */
@@ -35,7 +34,7 @@ public class AutoSieveScreen extends AbstractContainerScreen<AutoSieveMenu> {
 
         g.fill(x + 58, y + 42, x + 80, y + 48, EDGE); // the arrow, filling as a block is sifted
         for (int i = 0; i < 7; i++) g.fill(x + 80 + i, y + 39 + i, x + 81 + i, y + 51 - i, EDGE);
-        g.fill(x + 58, y + 42, x + 58 + 22 * menu.progress() / AutoSieveBlockEntity.TICKS, y + 48, TEAL);
+        g.fill(x + 58, y + 42, x + 58 + 22 * menu.progress() / Math.max(1, menu.ticks()), y + 48, TEAL);
     }
 
     @Override

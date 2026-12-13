@@ -88,14 +88,24 @@ class ChartTest {
         return false;
     }
 
-    /** A farm or the Auto Sieve is hundreds of blocks of work, so the star that asks for one gives it back. */
+    /** A farm or the Auto Sieve is hundreds of blocks of work, so the star that asks for one only looks. */
     @Test
-    void theBigMachinesAreHandedBack() {
+    void theBigMachinesAreNeverTaken() {
         for (Chart.Quest quest : ALL) {
             if (quest.needs() == null || !(quest.needs().endsWith("_farm") || quest.needs().endsWith(":auto_sieve"))) continue;
-            assertEquals(quest.needs(), quest.reward(), quest.id());
-            assertEquals(quest.count(), quest.rewardCount(), quest.id());
+            assertTrue(quest.keeps(), quest.id());
         }
+    }
+
+    /** The rows above and below the last chapter's are gear worth far more than the star: none of it is taken. */
+    @Test
+    void theLastChapterTakesOnlyFromItsMiddleRow() {
+        for (Chart.Quest quest : Chart.SUPERNOVA) {
+            if (quest.y() != 0) assertTrue(quest.keeps(), quest.id());
+        }
+        assertFalse(Chart.find(Chart.LAST).keeps(), "the last star takes the heart");
+        assertEquals("starseed_skies:supernova_heart", Chart.find(Chart.LAST).needs());
+        assertTrue(behind(Chart.find(Chart.LAST), "novaseed"), "after the seed");
     }
 
     @Test

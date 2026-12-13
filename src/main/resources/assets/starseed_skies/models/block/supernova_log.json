@@ -1,0 +1,2 @@
+{"parent": "minecraft:block/cube_column",
+ "textures": {"end": "starseed_skies:block/supernova_log_top", "side": "starseed_skies:block/supernova_log"}}

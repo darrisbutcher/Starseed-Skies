@@ -27,7 +27,8 @@ Each quest you finish lights a star; finished chapters become constellations.
   World (world setup with the type already picked), Singleplayer, Multiplayer, Options, Quit. It always replaces Minecraft's main menu.
   No Realms. The same sky, sharp, stands behind every menu outside a world.
 - **Quest book:** a star chart. Chapter groups: Story, Growth, Production, Storage and Power, Challenges.
-  A star is lit by handing its items in (they are used up) and its reward is claimed with a second click. It opens with N or the
+  A star is lit by handing its items in (they are used up) and its reward is claimed with a second click. A star that asks to see
+  a tool or a machine takes nothing. It opens with N or the
   Star Chart item. The chart only works in
   Starseed Skies worlds. Nexium's quest book is switched off in those. No early star asks for something that cannot be made again.
 - **Trophy wall:** a grid, one slot per gate and challenge.
@@ -64,3 +65,5 @@ crook-to-sieve loop, installable as a CurseForge profile.
   trees; the Nether of a new world is a void one; the Wither and the Ender Dragon stand before the Nova Relic.
 - The way to a fortress: an arrow and the distance on the Fortress Fire and Three Skulls stars, and in the corner of the screen while
   one of them is pinned.
+- Chapter V: the final Starseed is planted and grown, into a supernova tree; finishing is remembered on the computer and gives the
+  next new world a fuller chest and faster growth; the trophy is one block.

@@ -24,11 +24,14 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.nexium.energy.EnergyBuffer;
 import net.nexium.energy.MachineEnergy;
+import net.minecraft.server.level.ServerLevel;
 import net.starseed.ModContent;
+import net.starseed.dawn.NewDawn;
+import net.starseed.island.SkyStart;
 import net.starseed.resource.SieveTable;
 
 /**
- * Sifts a block of gravel or dirt every {@link #TICKS} ticks while it has a mesh and power. Hoppers and conduits put blocks and the
+ * Sifts a block of gravel or dirt every {@link #TICKS} ticks (fewer after a New Dawn) while it has a mesh and power. Hoppers and conduits put blocks and the
  * mesh in from any side, and can only take finds out. What does not fit in the output waits, and nothing more is sifted until it does.
  */
 public class AutoSieveBlockEntity extends BaseContainerBlockEntity implements WorldlyContainer {
@@ -41,7 +44,7 @@ public class AutoSieveBlockEntity extends BaseContainerBlockEntity implements Wo
     public static final long CAPACITY = 4_000;
     /** How long it can go without working before the block stops looking busy, so a weak supply doesn't make it flicker. */
     private static final int IDLE_AFTER = 10;
-    static final int DATA = 6;
+    static final int DATA = 7;
     private static final int[] SLOTS = IntStream.range(0, SIZE).toArray();
 
     private NonNullList<ItemStack> items = NonNullList.withSize(SIZE, ItemStack.EMPTY);
@@ -50,6 +53,8 @@ public class AutoSieveBlockEntity extends BaseContainerBlockEntity implements Wo
             NonNullList.withSize(Math.max(SieveTable.GRAVEL.size(), SieveTable.DIRT.size()), ItemStack.EMPTY);
     private final EnergyBuffer energy = EnergyBuffer.machine(MachineEnergy.scale(CAPACITY), this::setChanged);
     private int progress, idle = IDLE_AFTER;
+    /** The ticks a block takes in this world: fewer than {@link #TICKS} after a New Dawn. */
+    private int ticks = TICKS;
     private Item sifting;
 
     /** What the screen needs, in halves where a number is too big for the 16 bits that are sent. */
@@ -62,7 +67,8 @@ public class AutoSieveBlockEntity extends BaseContainerBlockEntity implements Wo
                 case 2 -> (int) (energy.stored() >>> 16 & 0xFFFF);
                 case 3 -> (int) (energy.capacity() & 0xFFFF);
                 case 4 -> (int) (energy.capacity() >>> 16 & 0xFFFF);
-                default -> MachineEnergy.scale(COST);
+                case 5 -> MachineEnergy.scale(COST);
+                default -> ticks;
             };
         }
 
@@ -93,6 +99,7 @@ public class AutoSieveBlockEntity extends BaseContainerBlockEntity implements Wo
     static void tick(Level level, BlockPos pos, BlockState state, AutoSieveBlockEntity sieve) {
         sieve.energy.setCapacity(MachineEnergy.scale(CAPACITY)); // Nexium's multiplier can change while the world runs
         sieve.store();
+        sieve.ticks = NewDawn.ticks(TICKS, SkyStart.dawn((ServerLevel) level));
         ItemStack input = sieve.items.get(INPUT);
         AutoSieveBlock.Work kind = work(input);
         if (sieve.sifting != input.getItem()) { // another block starts from the beginning
@@ -103,7 +110,7 @@ public class AutoSieveBlockEntity extends BaseContainerBlockEntity implements Wo
                 && sieve.found.stream().allMatch(ItemStack::isEmpty);
         if (ready && sieve.energy.use(MachineEnergy.scale(COST))) {
             sieve.idle = 0;
-            if (++sieve.progress >= TICKS) {
+            if (++sieve.progress >= sieve.ticks) {
                 sieve.progress = 0;
                 input.shrink(1);
                 sieve.sift(level, kind);

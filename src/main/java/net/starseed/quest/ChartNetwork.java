@@ -27,14 +27,18 @@ public final class ChartNetwork {
         }
     }
 
-    /** {@code open} makes the client show the chart. {@code note} is a translation key to show on it, or empty. */
-    public record State(boolean open, List<String> lit, List<String> claimed, String note) implements CustomPacketPayload {
+    /**
+     * {@code open} makes the client show the chart. {@code note} is a translation key to show on it, or empty. {@code dawn} is the New Dawn
+     * of the world.
+     */
+    public record State(boolean open, List<String> lit, List<String> claimed, String note, int dawn) implements CustomPacketPayload {
         public static final Type<State> TYPE = new Type<>(StarseedSkies.id("chart_state"));
         static final StreamCodec<RegistryFriendlyByteBuf, State> CODEC = StreamCodec.composite(
                 ByteBufCodecs.BOOL, State::open,
                 ByteBufCodecs.stringUtf8(64).apply(ByteBufCodecs.list(512)), State::lit,
                 ByteBufCodecs.stringUtf8(64).apply(ByteBufCodecs.list(512)), State::claimed,
                 ByteBufCodecs.stringUtf8(128), State::note,
+                ByteBufCodecs.VAR_INT, State::dawn,
                 State::new);
 
         @Override
@@ -68,7 +72,7 @@ public final class ChartNetwork {
 
     public static void send(ServerPlayer player, boolean open, String note) {
         ServerPlayNetworking.send(player, new State(open, List.copyOf(QuestProgress.lit(player)),
-                List.copyOf(QuestProgress.claimed(player)), note));
+                List.copyOf(QuestProgress.claimed(player)), note, SkyStart.dawn(player.level())));
     }
 
     private ChartNetwork() {}
