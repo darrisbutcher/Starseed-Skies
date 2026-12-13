@@ -27,8 +27,8 @@ import net.starseed.quest.Trophies;
 
 /**
  * The star chart: chapters down the left, the chapter's stars on a map, and the star under the mouse (or the pinned one) along the bottom.
- * Click a chapter to see its map, an open star to hand its items in, a lit one to claim its reward, and right-click to pin. The Trophies map
- * is a wall of slots in the same frame.
+ * Click a chapter to see its map, an open star to hand its items in, a lit one to claim its reward, and right-click to pin. The Star Trees
+ * are a map of stars too, a column for each tree, and the Trophies map is a wall of slots in the same frame.
  *
  * <p>It is laid out in its own units, each a whole number of screen pixels, so that it fits as drawn (640 by 360 units) even when the game's
  * GUI scale is large. A map that still does not fit is moved by dragging or the wheel.
@@ -46,7 +46,7 @@ public class ChartScreen extends Screen {
      * the next open star.
      */
     private static Chart.Chapter chapter;
-    /** Whether the Trophies map is shown instead of the chapter's. */
+    /** Whether the Trophies map is shown instead of the stars'. */
     private static boolean wall;
     private static double panX, panY;
     private static boolean moved;
@@ -214,9 +214,9 @@ public class ChartScreen extends Screen {
         return entries;
     }
 
-    /** The written chapter behind a line of the list, or null for the ones still to come. */
+    /** The written map of stars behind a line of the list, or null for the ones still to come. */
     private static Chart.Chapter written(String key) {
-        for (Chart.Chapter each : Chart.CHAPTERS) {
+        for (Chart.Chapter each : Chart.MAPS) {
             if (key.equals("chapter." + each.id())) return each;
         }
         return null;
@@ -231,18 +231,28 @@ public class ChartScreen extends Screen {
         return compact() ? 60 : 68;
     }
 
+    /** How far apart the shown map's columns of stars are: the Star Trees need more room than a chapter. */
+    private int column() {
+        return chapter != Chart.TREES ? COLUMN : compact() ? 56 : 60;
+    }
+
+    private int rise() {
+        return chapter != Chart.TREES ? ROW : compact() ? 42 : 44;
+    }
+
     /** The box round every star of the chapter, measured from the first one: left, top, right, bottom. */
     private int[] bounds() {
         // The wall has the rows' names to the left of it and the slots' names under them
         if (wall) return new int[] {-across() / 2 - 47, -NODE / 2 - 3, across() * 4 + across() / 2, down() * 2 + 30};
         int[] box = {0, 0, 0, 0};
         for (Chart.Quest quest : chapter.quests()) {
-            int x = (int) Math.round(quest.x() * COLUMN), y = (int) Math.round(quest.y() * ROW);
+            int x = (int) Math.round(quest.x() * column()), y = (int) Math.round(quest.y() * rise());
             box[0] = Math.min(box[0], x - NODE / 2 - 3);
             box[1] = Math.min(box[1], y - NODE / 2 - 3);
             box[2] = Math.max(box[2], x + NODE / 2 + 3);
             box[3] = Math.max(box[3], y + NODE / 2 + 3);
         }
+        if (chapter == Chart.TREES) box[3] += 12; // the trees' names under them
         return box;
     }
 
@@ -259,7 +269,7 @@ public class ChartScreen extends Screen {
     }
 
     private int[] centre(Chart.Quest quest) {
-        return new int[] {originX() + (int) Math.round(quest.x() * COLUMN), originY() + (int) Math.round(quest.y() * ROW)};
+        return new int[] {originX() + (int) Math.round(quest.x() * column()), originY() + (int) Math.round(quest.y() * rise())};
     }
 
     private int[] centre(Trophies.Slot slot) {
@@ -280,8 +290,8 @@ public class ChartScreen extends Screen {
         }
         Chart.Quest quest = next();
         int[] box = bounds();
-        panX = quest.x() * COLUMN - box[0] - (mapX1() - mapX0()) / 2.0;
-        panY = quest.y() * ROW - box[1] - (mapY1() - mapY0()) / 2.0;
+        panX = quest.x() * column() - box[0] - (mapX1() - mapX0()) / 2.0;
+        panY = quest.y() * rise() - box[1] - (mapY1() - mapY0()) / 2.0;
     }
 
     private Chart.Quest next() {
@@ -510,9 +520,26 @@ public class ChartScreen extends Screen {
                 g.blit(RenderPipelines.GUI_TEXTURED, REWARD, at[0] + 3, at[1] - 19, 0, 0, 16, 16, 32, 32, 32, 32);
             }
         }
+        if (chapter == Chart.TREES) treeWords(g);
         if (pin != null) brackets(g, centre(pin), GOLD);
         if (hovered != null) brackets(g, centre(hovered), WHITE);
         g.disableScissor();
+    }
+
+    /** What only the Star Trees have: how many each harvest asks for, as a stack shows its count, and each tree's name. */
+    private void treeWords(GuiGraphicsExtractor g) {
+        for (Chart.Quest quest : chapter.quests()) {
+            int[] at = centre(quest);
+            if (Chart.grows(quest)) {
+                Component name = words("tree." + quest.id().substring("grow_".length()));
+                boolean reached = quest.parent() == null || lit.contains(quest.parent());
+                g.text(font, name, at[0] - font.width(name) / 2, at[1] + 20, reached ? WHITE : GREY, true);
+            } else {
+                String count = String.valueOf(quest.count());
+                boolean reached = lit.contains(quest.id()) || Chart.open(quest, lit);
+                g.text(font, count, at[0] + 13 - font.width(count), at[1] + 3, reached ? WHITE : GREY, true);
+            }
+        }
     }
 
     private static void brackets(GuiGraphicsExtractor g, int[] at, int colour) {
@@ -650,6 +677,10 @@ public class ChartScreen extends Screen {
     }
 
     private void detail(GuiGraphicsExtractor g, Chart.Quest quest) {
+        if (chapter == Chart.TREES) {
+            treeDetail(g, quest);
+            return;
+        }
         int x = mapX0() + 4, y = h - detailHeight() - 4, width = detailWidth(), text = x + 48;
         about(g, "quest.", quest.id(), quest.icon());
         if (FortressWay.STARS.contains(quest.id())) fortress(g, x + width - 8, y);
@@ -682,6 +713,67 @@ public class ChartScreen extends Screen {
         foot(g, status(quest), words("pin"));
     }
 
+    /** A tree's own star shows how its seed is made; a harvest shows how far the inventory goes towards it, and what it pays. */
+    private void treeDetail(GuiGraphicsExtractor g, Chart.Quest quest) {
+        int x = mapX0() + 4, y = h - detailHeight() - 4, text = x + 48, row = y + 53, bottom = y + detailHeight() - 13;
+        about(g, "quest.", quest.id(), quest.icon());
+        if (Chart.grows(quest)) {
+            recipe(g, quest.icon(), text, row);
+            foot(g, status(quest), words("pin"));
+            return;
+        }
+        boolean done = lit.contains(quest.id());
+        int held = done ? quest.count() : Math.min(quest.count(), ChartItems.held(minecraft.player.getInventory(), quest.needs()));
+        Component progress = done ? words("handed_in", quest.count()) : words("short", held, quest.count());
+        g.text(font, progress, text, row + 4, WHITE, true);
+        int left = text + Math.max(font.width(progress) + 12, 100), bar = compact() ? 60 : 156;
+        g.fill(left, row + 5, left + bar, row + 11, 0xFF2A2350);
+        g.fill(left, row + 5, left + (int) ((long) bar * held / quest.count()), row + 11, TEAL);
+
+        boolean gathering = Chart.open(quest, lit) && held < quest.count();
+        ItemStack reward = new ItemStack(ChartItems.of(quest.reward()));
+        if (compact()) { // too narrow for the reward and the status on one line
+            g.item(reward, left + bar + 8, row);
+            g.text(font, "x" + quest.rewardCount(), left + bar + 27, row + 4, WHITE, true);
+            if (!gathering) g.text(font, status(quest), text, bottom, GREY, true);
+            return;
+        }
+        g.text(font, words("reward"), text, bottom, GREY, true);
+        int at = text + font.width(words("reward")) + 6;
+        g.item(reward, at, bottom - 4);
+        g.text(font, "x" + quest.rewardCount(), at + 19, bottom, WHITE, true);
+        Component status = gathering ? words("pin") : status(quest);
+        g.text(font, status, x + detailWidth() - 8 - font.width(status), bottom, GREY, true);
+    }
+
+    /** The seed's recipe as a line of items, or where a Starseed comes from. */
+    private void recipe(GuiGraphicsExtractor g, String seed, int x, int row) {
+        List<String> parts = Chart.SEEDS.get(seed);
+        if (parts == null) {
+            g.text(font, words("starseed_from"), x, row + 4, GREY, true);
+            return;
+        }
+        g.text(font, words("seed"), x, row + 4, GREY, true);
+        int at = x + font.width(words("seed")) + 6;
+        for (int i = 0; i < parts.size();) {
+            int count = 1;
+            while (i + count < parts.size() && parts.get(i + count).equals(parts.get(i))) count++;
+            g.item(new ItemStack(ChartItems.of(parts.get(i))), at, row);
+            at += 17;
+            if (count > 1) {
+                g.text(font, "x" + count, at + 1, row + 4, WHITE, true);
+                at += font.width("x" + count) + 3;
+            }
+            i += count;
+            if (i < parts.size() && parts.size() <= 5) { // the last tree has too many for plus signs
+                g.text(font, "+", at + 2, row + 4, WHITE, true);
+                at += 12;
+            }
+        }
+        g.text(font, "=", at + 2, row + 4, WHITE, true);
+        g.item(new ItemStack(ChartItems.of(seed)), at + 12, row);
+    }
+
     /** The way to a fortress, at the right of the title's line, on the stars that need one. */
     private void fortress(GuiGraphicsExtractor g, int right, int y) {
         if (minecraft.level.dimension() != Level.NETHER) {
@@ -699,6 +791,11 @@ public class ChartScreen extends Screen {
 
     /** What the bottom line says about a star. */
     private Component status(Chart.Quest quest) {
+        if (Chart.grows(quest)) {
+            if (lit.contains(quest.id())) return words("grown");
+            if (Chart.open(quest, lit)) return words("grows");
+            return words("opens_with", words("chapter." + Chart.openedBy(quest.parent()).id()));
+        }
         if (lit.contains(quest.id())) {
             if (!waiting(quest)) return words(quest.keeps() ? "shown" : "claimed");
             if (!note.isEmpty()) return Component.translatable(note);

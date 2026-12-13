@@ -41,6 +41,7 @@ Run Gradle one command at a time.
   the mod.
 - `java tools\GenCurrentPreviews.java <minecraft-client.jar> <nexium.jar>` does the same for chapter III, and `GenVoidPreviews.java`
   for chapter IV, `GenNovaPreviews.java` for chapter V, and `GenTrophyPreviews.java` for the trophies.
+- `java tools\GenTreePreviews.java <minecraft-client.jar> <nexium.jar>` redraws the Star Trees sketches (no art of its own).
 - `java tools\GenHintPreviews.java <minecraft-client.jar> [nether screenshot]` redraws the fortress arrow's sketches and writes the
   16x16 arrow into the mod.
 - Mob types are on `EntityTypes`, not `EntityType`.

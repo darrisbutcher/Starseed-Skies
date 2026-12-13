@@ -33,7 +33,7 @@ import net.starseed.StarseedSkies;
 import net.starseed.island.SkyStart;
 
 /**
- * What lights the Trophies map. Trees and sifting are counted for the whole world; everything else is each player's own. A slot that has
+ * What lights the Trophies map, and what the world has grown for the Star Trees. Trees and sifting are counted for the whole world; everything else is each player's own. A slot that has
  * lit stays lit.
  */
 public final class TrophyProgress {
@@ -222,11 +222,14 @@ public final class TrophyProgress {
         return sum;
     }
 
-    /** Looks once a second, in Starseed Skies worlds. */
+    /** Looks once a second, in Starseed Skies worlds, for trees grown and slots reached. */
     public static void register() {
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             if (server.getTickCount() % 20 != 0 || server.getPlayerList().getPlayers().isEmpty() || !SkyStart.isSkies(server)) return;
-            server.getPlayerList().getPlayers().forEach(TrophyProgress::update);
+            server.getPlayerList().getPlayers().forEach(player -> {
+                QuestProgress.noticeTrees(player);
+                update(player);
+            });
         });
     }
 

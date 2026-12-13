@@ -1,6 +1,8 @@
 package net.starseed.quest;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -199,6 +201,78 @@ public final class Chart {
     public static final List<Chapter> CHAPTERS = List.of(new Chapter("driftwood", DRIFTWOOD), new Chapter("ember", EMBER),
             new Chapter("current", CURRENT), new Chapter("void", VOID), new Chapter("supernova", SUPERNOVA));
 
+    /**
+     * The Star Trees map: a column for each tree, its own star at the foot and above it what its harvest is handed in for. A column opens
+     * with the chapter that brings in its tree.
+     */
+    public static final Chapter TREES = new Chapter("trees", trees());
+
+    /** Every map of stars: the story's chapters and the Star Trees. */
+    public static final List<Chapter> MAPS = maps();
+
+    /** What each of the mod's seeds is made from, in the order it goes into a crafting grid. A Starseed has no recipe. */
+    public static final Map<String, List<String>> SEEDS = Map.of(
+            "starseed_skies:stone_sapling", seed("starseed_skies:star_sapling", "starseed_skies:stardust"),
+            "starseed_skies:iron_sapling", seed("starseed_skies:stone_sapling", "minecraft:iron_nugget"),
+            "starseed_skies:copper_sapling", seed("starseed_skies:stone_sapling", "minecraft:copper_nugget"),
+            "starseed_skies:gold_sapling", seed("starseed_skies:stone_sapling", "minecraft:gold_nugget"),
+            "starseed_skies:diamond_sapling", seed("starseed_skies:stone_sapling", "nexium:diamond_nugget"),
+            "starseed_skies:emerald_sapling", List.of("starseed_skies:stone_sapling", "minecraft:emerald"),
+            "starseed_skies:supernova_sapling", List.of("minecraft:iron_block", "minecraft:nether_star", "minecraft:copper_block",
+                    "nexium:compressed_cobblestone", "starseed_skies:star_sapling", "minecraft:gold_block", "minecraft:diamond_block",
+                    "starseed_skies:stardust", "minecraft:emerald_block"));
+
+    /** A seed and four of something. */
+    private static List<String> seed(String from, String four) {
+        return List.of(from, four, four, four, four);
+    }
+
+    private static List<Quest> trees() {
+        List<Quest> stars = new ArrayList<>();
+        tree(stars, 0, "starwood", "star_sapling", null, "starseed_skies:star_log", 16, 64, 256);
+        tree(stars, 1, "stonebloom", "stone_sapling", null, "starseed_skies:pebble", 32, 128, 512);
+        tree(stars, 2, "ironbloom", "iron_sapling", "gate", "minecraft:iron_nugget", 32, 128, 512);
+        tree(stars, 3, "copperbloom", "copper_sapling", "gate", "minecraft:copper_nugget", 32, 128, 512);
+        tree(stars, 4, "goldbloom", "gold_sapling", "gate", "minecraft:gold_nugget", 32, 128, 512);
+        tree(stars, 5, "diamondbloom", "diamond_sapling", "currentgate", "nexium:diamond_nugget", 16, 64, 256);
+        tree(stars, 6, "emeraldbloom", "emerald_sapling", "currentgate", "minecraft:emerald", 4, 16, 64);
+        tree(stars, 7, "supernova", "supernova_sapling", "voidgate", null);
+        return List.copyOf(stars);
+    }
+
+    private static void tree(List<Quest> stars, int column, String id, String sapling, String opens, String harvest, int... counts) {
+        String seed = "starseed_skies:" + sapling, before = "grow_" + id;
+        stars.add(new Quest(before, column, 0, true, opens, seed, null, 0, null, 0, null, false));
+        String[] rewards = {"minecraft:bone_meal", seed, "starseed_skies:stardust"};
+        int[] amounts = {8, 4, 16};
+        for (int step = 0; step < counts.length; step++) {
+            String star = id + "_" + (step + 1);
+            stars.add(star(star, column, -(step + 1), before, harvest, harvest, counts[step], rewards[step], amounts[step]));
+            before = star;
+        }
+    }
+
+    private static List<Chapter> maps() {
+        List<Chapter> maps = new ArrayList<>(CHAPTERS);
+        maps.add(TREES);
+        return List.copyOf(maps);
+    }
+
+    /**
+     * A tree's own star: it takes and gives nothing, and lights by itself once the tree its icon names has grown in the world.
+     */
+    public static boolean grows(Quest quest) {
+        return quest.reward() == null;
+    }
+
+    /** The chapter that lighting this star opens, or null. */
+    public static Chapter openedBy(String star) {
+        for (Chapter chapter : CHAPTERS) {
+            if (star.equals(chapter.quests().getFirst().parent())) return chapter;
+        }
+        return null;
+    }
+
     private static Quest star(String id, double x, double y, String parent, String icon, String needs, int count, String reward,
             int rewardCount) {
         return new Quest(id, x, y, false, parent, icon, needs, count, reward, rewardCount, null, false);
@@ -222,7 +296,7 @@ public final class Chart {
 
     /** The star with this id, or null. */
     public static Quest find(String id) {
-        for (Chapter chapter : CHAPTERS) {
+        for (Chapter chapter : MAPS) {
             for (Quest quest : chapter.quests()) {
                 if (quest.id().equals(id)) return quest;
             }

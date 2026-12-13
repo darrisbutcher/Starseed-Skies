@@ -62,6 +62,16 @@ Lighting The Void Gate, at the end of the fourth chapter, earns the **Nova Relic
   off the hand sieve. Worlds that already exist do not change. The count is kept in `config/starseed_skies_new_dawn.txt`, so it
   belongs to that installation of the game.
 
+## Star Trees
+
+**Star Trees** in the chart's list shows each tree as a column that grows upward.
+
+- A tree's own star lights by itself once that tree has grown in your world. Point at it for the seed's recipe.
+- Above it are three harvests to hand in: Starwood logs, pebbles, or what that tree's leaves hold. They pay bone meal, then four seeds,
+  then stardust. The last tree has only its own star.
+- A column opens with the chapter that brings in its tree: iron, copper and gold with chapter II, diamond and emerald with chapter IV,
+  the last tree with chapter V.
+
 ## Trophies
 
 **Trophies** in the chart's list is a wall of fifteen slots that light by themselves. Nothing is handed in.
@@ -109,4 +119,4 @@ stars; click a chapter's name to see its map.
 
 The stars are listed in `src/main/java/net/starseed/quest/Chart.java`; their words are in `tools/GenData.java`.
 
-Not built yet: the Star Trees, Sieving and Nexium maps.
+Not built yet: the Sieving and Nexium maps.

@@ -5,7 +5,13 @@ Pull requests are squash merged, so each one is a single commit on `main`.
 
 ## Unreleased
 
-Chapters III, IV and V of the star chart, **Current**, **Void** and **Supernova**, and the **Trophies** map.
+Chapters III, IV and V of the star chart, **Current**, **Void** and **Supernova**, and the **Star Trees** and **Trophies** maps.
+
+### Star Trees
+
+* **A column for each tree.** Its own star lights when the tree grows, and shows how the seed is made.
+* **Three harvests above each** of the seven trees that have them, handed in for bone meal, seeds and stardust.
+* Columns open with the chapter that brings in their tree.
 
 ### Trophies
 

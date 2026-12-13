@@ -69,3 +69,5 @@ crook-to-sieve loop, installable as a CurseForge profile.
   next new world a fuller chest and faster growth; the trophy is one block.
 - Trophies: feats and long hauls that light by themselves beside the five gates; a placeable trophy for each chapter's gate; every
   world starts dark. Farmhand asks for eight kinds of farm, since a Starseed world never has guardians or frogs.
+- Star Trees: harvest ladders growing upward, one column a tree; harvests are handed in and pay a little growing help; a column opens
+  with the chapter that brings in its tree; a tree's own star lights when it grows in the world.

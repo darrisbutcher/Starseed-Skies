@@ -631,6 +631,34 @@ public class GenData {
         write("assets/" + NS + "/lang/en_us.json", out.append("\n}").toString());
     }
 
+    /** The Star Trees: each tree's own star, and the three harvests above it. The counts are in Chart.java. */
+    static void treeWords(Map<String, String> words) {
+        String[][] trees = {
+                {"starwood", "Starwood", "The first tree. Its logs are oak for every recipe, and a crook finds seeds and stardust in its leaves.",
+                        "Starwood logs", "16", "64", "256"},
+                {"stonebloom", "Stonebloom", "Its leaves give pebbles, most of all to a crook. Four pebbles make cobblestone.",
+                        "pebbles", "32", "128", "512"},
+                {"ironbloom", "Ironbloom", "Its leaves give iron nuggets, most of all to a crook.", "iron nuggets", "32", "128", "512"},
+                {"copperbloom", "Copperbloom", "Its leaves give copper nuggets, most of all to a crook.", "copper nuggets",
+                        "32", "128", "512"},
+                {"goldbloom", "Goldbloom", "Its leaves give gold nuggets, most of all to a crook.", "gold nuggets", "32", "128", "512"},
+                {"diamondbloom", "Diamondbloom", "A crook finds a diamond nugget in one leaf in four. Nine make a diamond.",
+                        "diamond nuggets", "16", "64", "256"},
+                {"emeraldbloom", "Emeraldbloom", "Its leaves rarely hold an emerald: three in a hundred to a crook.", "emeralds",
+                        "4", "16", "64"},
+                {"supernova", "Supernova", "The last tree. It grows slowly, waits while something is in the way, and opens into one great crown."}};
+        String[] steps = {"first", "second", "third"};
+        for (String[] tree : trees) {
+            words.put("quest.starseed_skies.grow_" + tree[0], tree[1]);
+            words.put("quest.starseed_skies.grow_" + tree[0] + ".desc", tree[2]);
+            for (int step = 0; step + 4 < tree.length; step++) {
+                String star = "quest.starseed_skies." + tree[0] + "_" + (step + 1);
+                words.put(star, tree[1] + ": " + steps[step] + " harvest");
+                words.put(star + ".desc", "Hand in " + tree[step + 4] + " " + tree[3] + ".");
+            }
+        }
+    }
+
     /** The star chart's words. The stars themselves are in src/main/java/net/starseed/quest/Chart.java. */
     static void chartWords(Map<String, String> words) {
         words.put("key.category.starseed_skies.main", "Starseed Skies");
@@ -653,7 +681,11 @@ public class GenData {
                 {"wall_lit", "%s of %s lit"}, {"row.gates", "Gates"}, {"row.feats", "Feats"}, {"row.totals", "Totals"},
                 {"of", "%s of %s"}, {"kilometres", "%s of %s km"}, {"from_new_dawn", "Its trophy comes from New Dawn"},
                 {"by_itself", "It lights by itself"}, {"claim_trophy", "Click the slot to claim your trophy"},
-                {"pin_slot", "Right-click a slot to pin it"}}) {
+                {"pin_slot", "Right-click a slot to pin it"}, {"tree.starwood", "Starwood"}, {"tree.stonebloom", "Stone"},
+                {"tree.ironbloom", "Iron"}, {"tree.copperbloom", "Copper"}, {"tree.goldbloom", "Gold"}, {"tree.diamondbloom", "Diamond"},
+                {"tree.emeraldbloom", "Emerald"}, {"tree.supernova", "Supernova"}, {"handed_in", "Handed in %s"}, {"seed", "Seed"},
+                {"starseed_from", "From the chest on your rock, and Starwood leaves"}, {"grown", "Grown in this world"},
+                {"grows", "It lights when the tree grows in this world"}, {"opens_with", "Opens with %s"}}) {
             words.put(screen + "." + line[0], line[1]);
         }
         for (String[] slot : new String[][] {
@@ -675,6 +707,8 @@ public class GenData {
             words.put("trophy.starseed_skies." + slot[0], slot[1]);
             words.put("trophy.starseed_skies." + slot[0] + ".desc", slot[2]);
         }
+        treeWords(words);
+        words.put("message.starseed_skies.tree", "Star lit: %s has grown");
         words.put("hud.starseed_skies.fortress", "Fortress");
         words.put("hud.starseed_skies.fortress_blocks", "%s blocks");
         for (String[] star : new String[][] {
