@@ -36,6 +36,19 @@ Lighting The Ember Gate, at the end of the second chapter, earns the **Current R
 - **Farms and conduits.** The chapter leads through Nexium's Generator, Tree and Sugar Cane farms, conduits, the Autocrafter and
   batteries.
 
+## The fourth age
+
+Lighting The Current Gate, at the end of the third chapter, earns the **Void Relic**, which opens the fourth.
+
+- **Gem trees.** A Stonebloom Seed with four diamond nuggets (a diamond makes nine) makes a Diamondbloom Seed, and with an emerald an
+  Emeraldbloom Seed. To a crook their leaves give a diamond nugget one time in four, or an emerald three times in a hundred.
+- **The void Nether.** New worlds have an empty Nether: an arrival island where your portal comes out, drifting rocks of quartz, gold,
+  soul sand, glowstone and, rarely, ancient debris, and floating fortresses and bastions. A fortress can be several hundred blocks off.
+  Build with Generate Structures on, or there are none.
+- **The End.** Craft twelve End Portal Frames (six obsidian, two blaze rods and a diamond each) and set them from inside the ring, so
+  they face each other. Sneak and use an empty hand on one with no eye to pick it up.
+- **Storage and gems.** The chapter leads through Nexium's storage network and dimensional blocks to Nexium ingots and a Temppad.
+
 ## Download
 
 Take the jar from [Releases](https://github.com/darrisbutcher/Starseed-Skies/releases) and put it in your `mods` folder with Fabric API
@@ -57,7 +70,7 @@ Menu Background Blur does not touch it.
 
 ## The star chart
 
-Press **N** (rebind it under Controls) or right-click the Star Chart item you are given on joining. The first chapter has 27 stars, the second 25 and the third 27; click a chapter's name to see its map.
+Press **N** (rebind it under Controls) or right-click the Star Chart item you are given on joining. The first chapter has 27 stars, the second 25, the third 27 and the fourth 29; click a chapter's name to see its map.
 
 - Click an open star to hand its items in. **They are used up**, tools included.
 - Click a lit star to claim its reward. It waits until you have room.
@@ -68,4 +81,4 @@ Press **N** (rebind it under Controls) or right-click the Star Chart item you ar
 
 The stars are listed in `src/main/java/net/starseed/quest/Chart.java`; their words are in `tools/GenData.java`.
 
-Not built yet: chapters IV and V, and the other groups.
+Not built yet: chapter V, and the other groups.

@@ -57,9 +57,9 @@ public class GenData {
         state("sieve", "{\"variants\": {\n" + variants + "}}");
         autoSieve();
 
-        for (String metal : METALS) {
-            simple(metal + "_leaves", "minecraft:block/leaves", "all", "starseed_skies:block/" + metal + "_leaves");
-            simple(metal + "_sapling", "minecraft:block/cross", "cross", "starseed_skies:block/" + metal + "_sapling");
+        for (String grown : BLOOMS) {
+            simple(grown + "_leaves", "minecraft:block/leaves", "all", "starseed_skies:block/" + grown + "_leaves");
+            simple(grown + "_sapling", "minecraft:block/cross", "cross", "starseed_skies:block/" + grown + "_sapling");
         }
         dewBarrel();
         crucible();
@@ -104,8 +104,9 @@ public class GenData {
                 + "\"elements\": [\n" + String.join(",\n", elements) + "]}");
     }
 
-    /** The metal trees of chapter II. */
+    /** The metal trees of chapter II, and with the gem trees of chapter IV every tree that is made from a Stonebloom Seed. */
     static final String[] METALS = {"iron", "copper", "gold"};
+    static final String[] BLOOMS = {"iron", "copper", "gold", "diamond", "emerald"};
 
     static void dewBarrel() throws IOException {
         state("dew_barrel", """
@@ -227,12 +228,14 @@ public class GenData {
         flatItem("stone_crook", NS + ":item/stone_crook");
         flatItem("wooden_hammer", NS + ":item/wooden_hammer");
         flatItem("stone_hammer", NS + ":item/stone_hammer");
-        for (String metal : METALS) {
-            itemDefinition(metal + "_leaves", NS + ":block/" + metal + "_leaves");
-            flatItem(metal + "_sapling", NS + ":block/" + metal + "_sapling");
+        for (String grown : BLOOMS) {
+            itemDefinition(grown + "_leaves", NS + ":block/" + grown + "_leaves");
+            flatItem(grown + "_sapling", NS + ":block/" + grown + "_sapling");
         }
         flatItem("ember_relic", NS + ":item/ember_relic");
         flatItem("current_relic", NS + ":item/current_relic");
+        flatItem("void_relic", NS + ":item/void_relic");
+        flatItem("nova_relic", NS + ":item/nova_relic");
         itemDefinition("auto_sieve", NS + ":block/auto_sieve_gravel");
         // In the inventory both show what they are for
         itemDefinition("dew_barrel", NS + ":block/dew_barrel_full");
@@ -274,16 +277,9 @@ public class GenData {
                 pool(notCutAnd(CROOK), item(NS + ":stone_sapling", 0.15)),
                 pool(notCutAnd(not(CROOK)), item(NS + ":stone_sapling", 0.05)));
 
-        for (String metal : METALS) {
-            table(metal + "_sapling", pool("minecraft:survives_explosion", item(NS + ":" + metal + "_sapling")));
-            String nugget = "minecraft:" + metal + "_nugget", leaves = metal + "_leaves", sapling = NS + ":" + metal + "_sapling";
-            table(leaves,
-                    leafBlock(leaves),
-                    pool(notCutAnd(CROOK), item(nugget, 0.75)),
-                    pool(notCutAnd(not(CROOK)), item(nugget, 0.30)),
-                    pool(notCutAnd(CROOK), item(sapling, 0.15)),
-                    pool(notCutAnd(not(CROOK)), item(sapling, 0.05)));
-        }
+        for (String metal : METALS) bloom(metal, "minecraft:" + metal + "_nugget", 0.75, 0.30);
+        bloom("diamond", "nexium:diamond_nugget", 0.25, 0.10); // nine make a diamond
+        bloom("emerald", "minecraft:emerald", 0.03, 0.01);
         table("dew_barrel", pool("minecraft:survives_explosion", item(NS + ":dew_barrel")));
         table("auto_sieve", pool("minecraft:survives_explosion", item(NS + ":auto_sieve"))); // its block entity spills the rest
         List<String> crucible = new ArrayList<>();
@@ -301,6 +297,18 @@ public class GenData {
                 pool(meshed, item(NS + ":string_mesh")),
                 pool(loaded("gravel"), item("minecraft:gravel")),
                 pool(loaded("dirt"), item("minecraft:dirt")));
+    }
+
+    /** A tree from a Stonebloom Seed: what its leaves drop to a crook and to anything else, and its own seed. */
+    static void bloom(String name, String drop, double crook, double hand) throws IOException {
+        String leaves = name + "_leaves", sapling = NS + ":" + name + "_sapling";
+        table(name + "_sapling", pool("minecraft:survives_explosion", item(sapling)));
+        table(leaves,
+                leafBlock(leaves),
+                pool(notCutAnd(CROOK), item(drop, crook)),
+                pool(notCutAnd(not(CROOK)), item(drop, hand)),
+                pool(notCutAnd(CROOK), item(sapling, 0.15)),
+                pool(notCutAnd(not(CROOK)), item(sapling, 0.05)));
     }
 
     static String loaded(String load) {
@@ -362,6 +370,18 @@ public class GenData {
         shaped("crucible", NS + ":crucible", Map.of("C", "minecraft:cobblestone"), "C C", "C C", "CCC");
         shaped("auto_sieve", NS + ":auto_sieve", Map.of("I", "minecraft:iron_ingot", "H", "minecraft:hopper", "R", "minecraft:redstone",
                 "S", NS + ":sieve", "C", "minecraft:copper_ingot"), "IHI", "RSR", "ICI");
+
+        String nugget = "\"nexium:diamond_nugget\"";
+        write("data/" + NS + "/recipe/diamond_sapling.json", "{\"type\": \"minecraft:crafting_shapeless\", \"category\": \"misc\",\n"
+                + " \"ingredients\": [\"starseed_skies:stone_sapling\", " + String.join(", ", nugget, nugget, nugget, nugget) + "],\n"
+                + " \"result\": {\"id\": \"starseed_skies:diamond_sapling\"}}");
+        write("data/" + NS + "/recipe/emerald_sapling.json", """
+                {"type": "minecraft:crafting_shapeless", "category": "misc",
+                 "ingredients": ["starseed_skies:stone_sapling", "minecraft:emerald"],
+                 "result": {"id": "starseed_skies:emerald_sapling"}}""");
+        // No stronghold can generate in a Starseed world, so the End's door is built
+        shaped("end_portal_frame", "minecraft:end_portal_frame", Map.of("B", "minecraft:blaze_rod", "D", "minecraft:diamond",
+                "O", "minecraft:obsidian"), "BDB", "OOO", "OOO");
     }
 
     static void shaped(String name, String result, Map<String, String> key, String... pattern) throws IOException {
@@ -382,12 +402,12 @@ public class GenData {
         for (String kind : new String[] {"block", "item"}) {
             tag("minecraft/tags/" + kind + "/oak_logs", NS + ":star_log");
             tag("minecraft/tags/" + kind + "/leaves", NS + ":star_leaves", NS + ":stone_leaves", NS + ":iron_leaves", NS + ":copper_leaves",
-                    NS + ":gold_leaves");
+                    NS + ":gold_leaves", NS + ":diamond_leaves", NS + ":emerald_leaves");
             tag("minecraft/tags/" + kind + "/saplings", NS + ":star_sapling", NS + ":stone_sapling", NS + ":iron_sapling",
-                    NS + ":copper_sapling", NS + ":gold_sapling");
+                    NS + ":copper_sapling", NS + ":gold_sapling", NS + ":diamond_sapling", NS + ":emerald_sapling");
         }
         tag("minecraft/tags/block/mineable/hoe", NS + ":star_leaves", NS + ":stone_leaves", NS + ":iron_leaves", NS + ":copper_leaves",
-                NS + ":gold_leaves");
+                NS + ":gold_leaves", NS + ":diamond_leaves", NS + ":emerald_leaves");
         tag("minecraft/tags/block/mineable/axe", NS + ":sieve", NS + ":dew_barrel");
         tag("minecraft/tags/block/mineable/pickaxe", NS + ":crucible", NS + ":auto_sieve");
         tag(NS + "/tags/block/crucible_heat", "#minecraft:campfires", "#minecraft:fire", "minecraft:lava", "minecraft:torch",
@@ -411,6 +431,8 @@ public class GenData {
         tree("ironbloom", "iron_leaves", 3);
         tree("copperbloom", "copper_leaves", 3);
         tree("goldbloom", "gold_leaves", 3);
+        tree("diamondbloom", "diamond_leaves", 3);
+        tree("emeraldbloom", "emerald_leaves", 3);
         write("data/" + NS + "/worldgen/biome/starsea.json", """
                 {"attributes": {"minecraft:visual/sky_color": "#7ba4ff"},
                  "carvers": [], "features": [], "has_precipitation": false, "temperature": 0.8, "downfall": 0.4,
@@ -420,8 +442,8 @@ public class GenData {
                   "minecraft:overworld": {"type": "minecraft:overworld", "generator": {"type": "minecraft:flat", "settings": {
                     "biome": "starseed_skies:starsea", "features": false, "lakes": false, "layers": [],
                     "structure_overrides": ["minecraft:strongholds"]}}},
-                  "minecraft:the_nether": {"type": "minecraft:the_nether", "generator": {"type": "minecraft:noise",
-                    "biome_source": {"type": "minecraft:multi_noise", "preset": "minecraft:nether"}, "settings": "minecraft:nether"}},
+                  "minecraft:the_nether": {"type": "minecraft:the_nether", "generator": {"type": "starseed_skies:void_nether",
+                    "biome_source": {"type": "minecraft:multi_noise", "preset": "minecraft:nether"}}},
                   "minecraft:the_end": {"type": "minecraft:the_end", "generator": {"type": "minecraft:noise",
                     "biome_source": {"type": "minecraft:the_end"}, "settings": "minecraft:end"}}}}""");
     }
@@ -468,6 +490,12 @@ public class GenData {
         words.put("item.starseed_skies.ember_relic", "Ember Relic");
         words.put("block.starseed_skies.auto_sieve", "Auto Sieve");
         words.put("item.starseed_skies.current_relic", "Current Relic");
+        words.put("item.starseed_skies.void_relic", "Void Relic");
+        words.put("item.starseed_skies.nova_relic", "Nova Relic");
+        words.put("block.starseed_skies.diamond_leaves", "Diamondbloom Leaves");
+        words.put("block.starseed_skies.diamond_sapling", "Diamondbloom Seed");
+        words.put("block.starseed_skies.emerald_leaves", "Emeraldbloom Leaves");
+        words.put("block.starseed_skies.emerald_sapling", "Emeraldbloom Seed");
         words.put("screen.starseed_skies.auto_sieve.energy", "%s / %s NE");
         words.put("screen.starseed_skies.auto_sieve.rate", "%s NE/t");
         chartWords(words);
@@ -564,7 +592,7 @@ public class GenData {
                 {"red", "Red Flood", "Bring sixty-four redstone."},
                 {"blue", "Blue Stones", "Gravel hides lapis lazuli. Bring sixteen."},
                 {"blocks", "Iron by the Block", "Bring four iron blocks."},
-                {"currentgate", "The Current Gate", "Eight redstone blocks close the third age. The Void Age comes later."},
+                {"currentgate", "The Current Gate", "Eight redstone blocks close the third age and earn the Void Relic."},
                 {"conduit", "Move It", "Conduits carry items, water, lava and power. Bring eight; you get them back."},
                 {"wrench", "The Wrench", "A Conduit Wrench changes what each side of a conduit does. Bring one."},
                 {"cane", "Sweet Cane", "Sieved dirt now and then hides sugar cane. Plant it by water and bring eight."},
@@ -581,7 +609,37 @@ public class GenData {
                 {"battery", "Stored Power", "An Iron Battery keeps spare power for later. Bring one."},
                 {"cell", "Pocket Power", "Bring an Iron Cell."},
                 {"charger", "Charge Up", "A Charging Station fills your cells. Bring one."},
-                {"pull", "Come Here", "A Magnet draws dropped items to you. Bring one; you get it back."}}) {
+                {"pull", "Come Here", "A Magnet draws dropped items to you. Bring one; you get it back."},
+                // Chapter IV
+                {"voidrelic", "The Void Relic", "It weighs nothing. It opens the age of other places, and hands you your first emerald."},
+                {"portal", "Into the Red", "Your Generator makes obsidian. Ten for this star, and ten more for the door you walk through."},
+                {"rocks", "Drifting Rocks", "The Nether here is empty but for rocks. Watch your step, and bring sixty-four netherrack."},
+                {"quartz", "White Veins", "Some rocks are streaked with quartz. Bring thirty-two."},
+                {"blaze", "Fortress Fire", "Fortresses still float out there. Bridge to one and bring eight blaze rods."},
+                {"soulsand", "Grasping Sand", "Soul sand drifts on rocks of its own. Bring four."},
+                {"skulls", "Three Skulls", "Wither skeletons guard the fortresses. Bring three of their skulls; you get them back."},
+                {"wither", "The Wither", "Four soul sand and three skulls, far from home. Bring its star; you keep it."},
+                {"eyes", "Watching Eyes", "Blaze powder and ender pearls. Endermen crowd where blue specks drift. Bring twelve; keep them."},
+                {"frames", "Build a Door", "Craft twelve portal frames. Set them from inside the ring; sneak with an empty hand to lift one."},
+                {"endstone", "The Other Side", "Set your eyes in the frames and step through. Bring sixty-four end stone."},
+                {"dragon", "Dragon's Breath", "Face the dragon. Catch its breath in glass bottles and bring four."},
+                {"voidgate", "The Void Gate", "Four Nexium ingots close the fourth age and earn the Nova Relic. The last age comes later."},
+                {"terminal", "One Big Chest", "A Crafting Terminal shows all your storage network holds. Bring one; you get it back."},
+                {"diskdrive", "Disk Drive", "A Disk Drive holds the disks of a storage network. Bring one; you get it back."},
+                {"disk", "First Disk", "Bring a 16k Storage Disk. You get it back."},
+                {"controller", "All the Drawers", "A Drawer Controller puts a wall of drawers on the network. Bring one; you get it back."},
+                {"bigdisk", "A Bigger Disk", "Bring a 64k Storage Disk. You get it back."},
+                {"input", "Send It Home", "A Dimensional Input sends items home from the Nether or the End. Bring one; you get it back."},
+                {"output", "Received", "A Dimensional Output takes what the Input sends. Bring one; you get it back."},
+                {"anchor", "Stay Awake", "A Dimensional Anchor keeps farms running. Piglins trade its crying obsidian. You get it back."},
+                {"diamondbloom", "A Hard Tree", "A Stonebloom Seed and four diamond nuggets. Its leaves drop diamond nuggets to your crook."},
+                {"diamonds", "Diamond Harvest", "Bring thirty-six diamond nuggets."},
+                {"emeraldbloom", "A Green Tree", "A Stonebloom Seed and an emerald. Its leaves hide emeralds, though not often."},
+                {"emeralds", "Emerald Harvest", "Bring eight emeralds."},
+                {"barter", "Fair Trade", "Make a Piglin Barter Farm at the Assembler. Bring it; you get it back."},
+                {"netherite", "Old Debris", "Ancient debris hides in dark rocks and bastions. Bring a netherite ingot."},
+                {"nexium", "Nexium", "A diamond, an emerald and a netherite ingot make Nexium. Bring one; you get it back."},
+                {"temppad", "Doorways", "A Temppad opens a door to any place you saved. Bring one; you get it back."}}) {
             words.put("quest.starseed_skies." + star[0], star[1]);
             words.put("quest.starseed_skies." + star[0] + ".desc", star[2]);
         }

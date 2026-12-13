@@ -1,6 +1,7 @@
 package net.starseed.gametest;
 
 import com.mojang.authlib.GameProfile;
+import com.mojang.serialization.Lifecycle;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.HashSet;
 import java.util.List;
@@ -9,6 +10,7 @@ import java.util.UUID;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -32,6 +34,8 @@ import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.SaplingBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.dimension.LevelStem;
+import net.minecraft.world.level.levelgen.WorldDimensions;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -48,6 +52,7 @@ import net.starseed.quest.QuestProgress;
 import net.starseed.resource.CrucibleBlock;
 import net.starseed.resource.DewBarrelBlock;
 import net.starseed.resource.SieveBlock;
+import net.starseed.world.VoidNetherGenerator;
 
 public class SkiesGameTest {
     private static ServerPlayer survivalPlayer(GameTestHelper h) {
@@ -75,7 +80,8 @@ public class SkiesGameTest {
     public void everyRecipeLoads(GameTestHelper h) {
         var recipes = h.getLevel().getServer().getRecipeManager();
         for (String name : List.of("wooden_crook", "stone_crook", "wooden_hammer", "stone_hammer", "sieve", "string_mesh",
-                "cobblestone_from_pebbles", "stone_sapling", "iron_sapling", "copper_sapling", "gold_sapling", "dew_barrel", "crucible", "auto_sieve")) {
+                "cobblestone_from_pebbles", "stone_sapling", "iron_sapling", "copper_sapling", "gold_sapling", "dew_barrel", "crucible", "auto_sieve",
+                "diamond_sapling", "emerald_sapling", "end_portal_frame")) {
             h.assertTrue(recipes.byKey(ResourceKey.create(Registries.RECIPE, StarseedSkies.id(name))).isPresent(), "recipe " + name);
         }
         h.succeed();
@@ -213,7 +219,8 @@ public class SkiesGameTest {
     private static void clearButRelics(ServerPlayer player) {
         for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
             ItemStack stack = player.getInventory().getItem(slot);
-            if (!stack.is(ModContent.EMBER_RELIC) && !stack.is(ModContent.CURRENT_RELIC)) {
+            if (!stack.is(ModContent.EMBER_RELIC) && !stack.is(ModContent.CURRENT_RELIC) && !stack.is(ModContent.VOID_RELIC)
+                    && !stack.is(ModContent.NOVA_RELIC)) {
                 player.getInventory().setItem(slot, ItemStack.EMPTY);
             }
         }
@@ -247,6 +254,8 @@ public class SkiesGameTest {
         h.assertTrue(QuestProgress.lit(player).size() == stars, "lit " + QuestProgress.lit(player).size() + " of " + stars);
         h.assertTrue(player.getInventory().countItem(ModContent.EMBER_RELIC) == 0, "the ember relic was used up");
         h.assertTrue(player.getInventory().countItem(ModContent.CURRENT_RELIC) == 0, "and the current relic");
+        h.assertTrue(player.getInventory().countItem(ModContent.VOID_RELIC) == 0, "and the void relic");
+        h.assertTrue(player.getInventory().countItem(ModContent.NOVA_RELIC) == 1, "the nova relic waits for chapter V");
         player.discard();
         h.succeed();
     }
@@ -303,6 +312,82 @@ public class SkiesGameTest {
             ItemStack out = crafted(h, 3, 2, List.of(new ItemStack(ModContent.STONE_SAPLING), nugget, nugget, nugget, nugget, none));
             h.assertTrue(out.is(((Block) seed[1]).asItem()), "seed from " + seed[0] + " is " + out);
         }
+
+        ItemStack stone = new ItemStack(ModContent.STONE_SAPLING), emerald = new ItemStack(Items.EMERALD),
+                chip = new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse("nexium:diamond_nugget")));
+        h.assertTrue(crafted(h, 3, 2, List.of(stone, chip, chip, chip, chip, none)).is(ModContent.DIAMOND_SAPLING.asItem()), "diamond seed");
+        h.assertTrue(crafted(h, 2, 1, List.of(stone, emerald)).is(ModContent.EMERALD_SAPLING.asItem()), "emerald seed");
+        ItemStack rod = new ItemStack(Items.BLAZE_ROD), gem = new ItemStack(Items.DIAMOND), dark = new ItemStack(Items.OBSIDIAN);
+        h.assertTrue(crafted(h, 3, 3, List.of(rod, gem, rod, dark, dark, dark, dark, dark, dark)).is(Items.END_PORTAL_FRAME), "portal frame");
+        h.succeed();
+    }
+
+    @GameTest
+    public void gemLeavesGiveTheirGemsAndSeeds(GameTestHelper h) {
+        Object[][] trees = {{ModContent.DIAMOND_LEAVES, "diamond_nugget", "diamond"}, {ModContent.EMERALD_LEAVES, "emerald", "emerald"}};
+        for (Object[] tree : trees) {
+            String seed = tree[2] + "_sapling";
+            // The emerald is rare: 300 breaks miss a 3 in 100 chance about once in ten thousand runs, so break three times as many
+            Set<String> crook = new HashSet<>();
+            for (int i = 0; i < 3; i++) crook.addAll(leafDrops(h, (Block) tree[0], new ItemStack(ModContent.WOODEN_CROOK)));
+            h.assertTrue(crook.equals(Set.of((String) tree[1], seed)), "crook drops: " + crook);
+            Set<String> shears = leafDrops(h, (Block) tree[0], new ItemStack(Items.SHEARS));
+            h.assertTrue(shears.equals(Set.of(tree[2] + "_leaves")), "shears: " + shears);
+        }
+        h.succeed();
+    }
+
+    @GameTest(padding = 8, skyAccess = true)
+    public void diamondbloomGrows(GameTestHelper h) {
+        grows(h, ModContent.DIAMOND_SAPLING, ModContent.DIAMOND_LEAVES);
+    }
+
+    @GameTest(padding = 8, skyAccess = true)
+    public void emeraldbloomGrows(GameTestHelper h) {
+        grows(h, ModContent.EMERALD_SAPLING, ModContent.EMERALD_LEAVES);
+    }
+
+    /** A player who has already claimed the Current Gate, back when it gave no relic, is owed one. */
+    @GameTest
+    public void theCurrentGateGivesTheVoidRelic(GameTestHelper h) {
+        ServerPlayer player = survivalPlayer(h);
+        for (int i = 0; i < 2; i++) walk(h, player, Chart.CHAPTERS.get(i), null);
+        walk(h, player, Chart.CHAPTERS.get(2), "currentgate");
+        player.getInventory().clearContent();
+        h.assertTrue(QuestProgress.claim(player, "currentgate") == QuestProgress.Result.DONE, "claimed");
+        h.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 1, "a diamond");
+        h.assertTrue(player.getInventory().countItem(ModContent.VOID_RELIC) == 1, "and the relic");
+        player.getInventory().clearContent();
+        h.assertTrue(QuestProgress.claim(player, "currentgate") == QuestProgress.Result.DONE, "another relic");
+        h.assertTrue(player.getInventory().countItem(ModContent.VOID_RELIC) == 1, "the relic is back");
+        h.assertTrue(QuestProgress.handIn(player, "voidrelic") == QuestProgress.Result.DONE, "chapter IV opens");
+        player.discard();
+        h.succeed();
+    }
+
+    @GameTest
+    public void aNewStarseedWorldHasAVoidNetherThatIsNotExperimental(GameTestHelper h) {
+        var preset = h.getLevel().registryAccess().lookupOrThrow(Registries.WORLD_PRESET)
+                .getValueOrThrow(ResourceKey.create(Registries.WORLD_PRESET, StarseedSkies.id("starseed")));
+        WorldDimensions dimensions = preset.createWorldDimensions();
+        var nether = dimensions.get(LevelStem.NETHER).orElseThrow().generator();
+        h.assertTrue(nether instanceof VoidNetherGenerator, "the Nether is made by " + nether);
+        Lifecycle lifecycle = dimensions.bake(new MappedRegistry<>(Registries.LEVEL_STEM, Lifecycle.stable())).lifecycle();
+        h.assertTrue(lifecycle == Lifecycle.stable(), "the game would call this world " + lifecycle);
+        h.succeed();
+    }
+
+    /** Frames can only be lifted in a Starseed world, which this test world is not: the client test does the lifting. */
+    @GameTest
+    public void portalFramesElsewhereAreLeftAlone(GameTestHelper h) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        h.setBlock(pos, Blocks.END_PORTAL_FRAME);
+        ServerPlayer player = survivalPlayer(h);
+        player.setShiftKeyDown(true);
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(h.absolutePos(pos)), Direction.UP, h.absolutePos(pos), false);
+        player.gameMode.useItemOn(player, h.getLevel(), ItemStack.EMPTY, InteractionHand.MAIN_HAND, hit);
+        h.assertTrue(h.getBlockState(pos).is(Blocks.END_PORTAL_FRAME), "still there");
+        player.discard();
         h.succeed();
     }
 

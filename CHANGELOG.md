@@ -5,7 +5,21 @@ Pull requests are squash merged, so each one is a single commit on `main`.
 
 ## Unreleased
 
-Chapter III of the star chart, **Current**.
+Chapters III and IV of the star chart, **Current** and **Void**.
+
+### Chapter IV, Void
+
+* **The Void Relic.** The Current Gate, at the end of the third chapter, hands it out, and it opens the fourth.
+* **29 new stars**: the Nether and the Wither, the End and the dragon, Nexium's storage network, and gems up to Nexium ingots. The
+  last one earns the Nova Relic, for the fifth chapter.
+* **Gem trees.** A Stonebloom Seed with four diamond nuggets makes a Diamondbloom Seed, and with an emerald an Emeraldbloom Seed. Their
+  leaves give diamond nuggets or, rarely, emeralds to a crook.
+* **A void Nether**, in new worlds: an arrival island, drifting rocks, and fortresses and bastions floating in the dark. A world made
+  before this keeps its Nether.
+* **End Portal Frames** can be crafted: six obsidian, two blaze rods and a diamond. No stronghold can generate in a Starseed world, so
+  the End could not be reached before. Sneak and use an empty hand on a frame with no eye in it to pick it up again.
+
+### Chapter III, Current
 
 * **The Current Relic.** The Ember Gate, at the end of the second chapter, now hands it out, and it opens the third. If you claimed
   the Ember Gate in 0.1.1, click it again to get yours.

@@ -97,7 +97,7 @@ public final class Chart {
             star("red", 6, 0, "haul", "minecraft:redstone", "minecraft:redstone", 64, "minecraft:gold_ingot", 4),
             star("blue", 7, 0, "red", "minecraft:lapis_lazuli", "minecraft:lapis_lazuli", 16, "minecraft:iron_ingot", 8),
             star("blocks", 8, 0, "blue", "minecraft:iron_block", "minecraft:iron_block", 4, "minecraft:redstone", 16),
-            milestone("currentgate", 10, 0, "blocks", "minecraft:redstone_block", "minecraft:redstone_block", 8, "minecraft:diamond", 1),
+            gate("currentgate", 10, 0, "blocks", "minecraft:redstone_block", 8, "minecraft:diamond", 1, "starseed_skies:void_relic"),
             back(false, "conduit", 1, -1.6, "spark", "nexium:conduit", 8),
             back(false, "wrench", 2, -1.6, "conduit", "nexium:conduit_wrench", 1),
             star("cane", 3, -1.6, "wrench", "minecraft:sugar_cane", "minecraft:sugar_cane", 8, "minecraft:bone_meal", 16),
@@ -116,8 +116,47 @@ public final class Chart {
             back(false, "charger", 7, 1.6, "cell", "nexium:charging_station", 1),
             back(false, "pull", 8, 1.6, "charger", "nexium:magnet", 1));
 
-    public static final List<Chapter> CHAPTERS =
-            List.of(new Chapter("driftwood", DRIFTWOOD), new Chapter("ember", EMBER), new Chapter("current", CURRENT));
+    /**
+     * The void Nether, the Wither, the End, gems and Nexium's storage network. A star here may take diamonds, since the chapter's own
+     * gem trees make them without end.
+     */
+    public static final List<Quest> VOID = List.of(
+            milestone("voidrelic", 0, 0, "currentgate", "starseed_skies:void_relic", "starseed_skies:void_relic", 1,
+                    "minecraft:emerald", 1),
+            star("portal", 1, 0, "voidrelic", "minecraft:obsidian", "minecraft:obsidian", 10, "minecraft:flint_and_steel", 1),
+            star("rocks", 2, 0, "portal", "minecraft:netherrack", "minecraft:netherrack", 64, "minecraft:bread", 8),
+            star("quartz", 3, 0, "rocks", "minecraft:quartz", "minecraft:quartz", 32, "minecraft:iron_ingot", 8),
+            star("blaze", 4, 0, "quartz", "minecraft:blaze_rod", "minecraft:blaze_rod", 8, "minecraft:gold_ingot", 8),
+            star("soulsand", 5, 0, "blaze", "minecraft:soul_sand", "minecraft:soul_sand", 4, "minecraft:coal", 16),
+            back(false, "skulls", 6, 0, "soulsand", "minecraft:wither_skeleton_skull", 3),
+            back(true, "wither", 7.5, 0, "skulls", "minecraft:nether_star", 1),
+            back(false, "eyes", 5, 1.6, "blaze", "minecraft:ender_eye", 12),
+            back(false, "frames", 6, 1.6, "eyes", "minecraft:end_portal_frame", 12),
+            star("endstone", 7, 1.6, "frames", "minecraft:end_stone", "minecraft:end_stone", 64, "minecraft:ender_pearl", 16),
+            milestone("dragon", 8, 1.6, "endstone", "minecraft:dragon_breath", "minecraft:dragon_breath", 4,
+                    "minecraft:ender_pearl", 16),
+            gate("voidgate", 10, 1.6, "dragon", "nexium:nexium_ingot", 4, "minecraft:diamond", 1, "starseed_skies:nova_relic"),
+            back(false, "terminal", 1, -1.6, "voidrelic", "nexium:crafting_terminal", 1),
+            back(false, "diskdrive", 2, -1.6, "terminal", "nexium:disk_drive", 1),
+            back(false, "disk", 3, -1.6, "diskdrive", "nexium:16k_storage_disk", 1),
+            back(false, "controller", 4, -1.6, "disk", "nexium:drawer_controller", 1),
+            back(false, "bigdisk", 5, -1.6, "controller", "nexium:64k_storage_disk", 1),
+            back(false, "input", 6, -1.6, "bigdisk", "nexium:dimensional_input", 1),
+            back(false, "output", 7, -1.6, "input", "nexium:dimensional_output", 1),
+            back(false, "anchor", 8, -1.6, "output", "nexium:dimensional_anchor", 1),
+            star("diamondbloom", 1, 3.2, "voidrelic", "starseed_skies:diamond_sapling", "starseed_skies:diamond_sapling", 1,
+                    "minecraft:bone_meal", 8),
+            star("diamonds", 2, 3.2, "diamondbloom", "nexium:diamond_nugget", "nexium:diamond_nugget", 36, "minecraft:lapis_lazuli", 8),
+            star("emeraldbloom", 3, 3.2, "diamonds", "starseed_skies:emerald_sapling", "starseed_skies:emerald_sapling", 1,
+                    "minecraft:bone_meal", 8),
+            star("emeralds", 4, 3.2, "emeraldbloom", "minecraft:emerald", "minecraft:emerald", 8, "minecraft:redstone", 16),
+            back(false, "barter", 5, 3.2, "emeralds", "nexium:piglin_barter", 1),
+            star("netherite", 6, 3.2, "barter", "minecraft:netherite_ingot", "minecraft:netherite_ingot", 1, "minecraft:gold_ingot", 8),
+            back(true, "nexium", 7, 3.2, "netherite", "nexium:nexium_ingot", 1),
+            back(false, "temppad", 8, 3.2, "nexium", "nexium:temppad", 1));
+
+    public static final List<Chapter> CHAPTERS = List.of(new Chapter("driftwood", DRIFTWOOD), new Chapter("ember", EMBER),
+            new Chapter("current", CURRENT), new Chapter("void", VOID));
 
     private static Quest star(String id, double x, double y, String parent, String icon, String needs, int count, String reward,
             int rewardCount) {

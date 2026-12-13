@@ -69,12 +69,23 @@ class ChartTest {
         }
     }
 
-    /** Only the gates give diamonds, so a star that took one could leave a player stuck. */
+    /** Until the diamond tree grows only the gates give diamonds, so a star before it that took one could leave a player stuck. */
     @Test
-    void noStarAsksForDiamonds() {
-        for (Chart.Quest quest : ALL) {
-            assertTrue(quest.needs() == null || !(quest.needs().contains("diamond") || quest.needs().contains("netherite")), quest.id());
+    void noStarAsksForDiamondsBeforeTheirTreeCanGrow() {
+        for (Chart.Chapter chapter : Chart.CHAPTERS.subList(0, 3)) {
+            for (Chart.Quest quest : chapter.quests()) {
+                assertTrue(quest.needs() == null || !(quest.needs().contains("diamond") || quest.needs().contains("netherite")), quest.id());
+            }
         }
+        // In chapter IV the tree comes first: the stars that take its nuggets, or netherite, are all behind it
+        for (String id : new String[] {"diamonds", "netherite"}) assertTrue(behind(Chart.find(id), "diamondbloom"), id);
+    }
+
+    private static boolean behind(Chart.Quest quest, String earlier) {
+        for (Chart.Quest at = quest; at.parent() != null; at = Chart.find(at.parent())) {
+            if (at.parent().equals(earlier)) return true;
+        }
+        return false;
     }
 
     /** A farm or the Auto Sieve is hundreds of blocks of work, so the star that asks for one gives it back. */
