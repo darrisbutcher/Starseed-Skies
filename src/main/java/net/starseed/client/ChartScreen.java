@@ -16,10 +16,12 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.starseed.StarseedSkies;
 import net.starseed.quest.Chart;
 import net.starseed.quest.ChartItems;
 import net.starseed.quest.ChartNetwork;
+import net.starseed.quest.FortressWay;
 
 /**
  * The star chart: chapters down the left, the chapter's stars on a map, and the star under the mouse (or the pinned one) along the bottom.
@@ -82,6 +84,15 @@ public class ChartScreen extends Screen {
         claimed.clear();
         claimed.addAll(state.claimed());
         note = state.note();
+    }
+
+    /** Whether the pinned star is one that shows the way to a fortress. */
+    public static boolean fortressPinned() {
+        return pinned != null && FortressWay.STARS.contains(pinned);
+    }
+
+    static void unpin() {
+        pinned = null;
     }
 
     // ---- state for tests
@@ -473,6 +484,7 @@ public class ChartScreen extends Screen {
         int text = x + 48;
         String key = "quest.starseed_skies." + quest.id();
         g.text(font, Component.translatable(key), text, y + 7, PEACH, true);
+        if (FortressWay.STARS.contains(quest.id())) fortress(g, x + width - 8, y);
         List<FormattedCharSequence> lines = description(quest, width);
         for (int i = 0; i < Math.min(3, lines.size()); i++) g.text(font, lines.get(i), text, y + 19 + i * 11, WHITE, true);
 
@@ -498,6 +510,21 @@ public class ChartScreen extends Screen {
         g.text(font, status(quest), text, bottom, GREY, true);
         Component hint = words("pin");
         if (!compact()) g.text(font, hint, x + width - 8 - font.width(hint), bottom, GREY, true);
+    }
+
+    /** The way to a fortress, at the right of the title's line, on the stars that need one. */
+    private void fortress(GuiGraphicsExtractor g, int right, int y) {
+        if (minecraft.level.dimension() != Level.NETHER) {
+            Component elsewhere = words("fortress_elsewhere");
+            g.text(font, elsewhere, right - font.width(elsewhere), y + 7, GREY, true);
+            return;
+        }
+        FortressHint.Way way = FortressHint.way(1);
+        if (way == null) return;
+        Component words = way.found() ? words("fortress", way.blocks()) : words("fortress_none");
+        int at = right - font.width(words);
+        g.text(font, words, at, y + 7, way.found() ? TEAL : GREY, true);
+        if (way.found()) FortressHint.arrow(g, at - 15, y + 5, 12, way.turn());
     }
 
     /** What the bottom line says about a star. */

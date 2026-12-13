@@ -20,6 +20,7 @@ public class StarseedSkiesClient implements ClientModInitializer {
     public void onInitializeClient() {
         KeyMappingHelper.registerKeyMapping(STAR_CHART);
         MenuScreens.register(ModContent.AUTO_SIEVE_MENU, AutoSieveScreen::new);
+        FortressHint.register();
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (STAR_CHART.consumeClick()) {
                 if (client.player != null) ClientPlayNetworking.send(new ChartNetwork.Request(ChartNetwork.OPEN, ""));

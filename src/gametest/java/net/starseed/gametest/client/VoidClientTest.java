@@ -23,11 +23,14 @@ import net.minecraft.world.level.block.Blocks;
 import net.starseed.ModContent;
 import net.starseed.StarseedSkies;
 import net.starseed.client.ChartScreen;
+import net.starseed.client.FortressHint;
 import net.starseed.client.StarseedSkiesClient;
 import net.starseed.island.SkyStart;
 import net.starseed.quest.Chart;
 import net.starseed.quest.ChartItems;
 import net.starseed.quest.ChartNetwork;
+import net.starseed.quest.FortressFinder;
+import net.starseed.quest.FortressWay;
 import net.starseed.quest.QuestProgress;
 import net.starseed.world.NetherRocks;
 import net.starseed.world.VoidNetherGenerator;
@@ -115,6 +118,14 @@ public class VoidClientTest implements FabricClientGameTest {
         ctx.waitTicks(5);
         ctx.takeScreenshot("void_small_window");
         ctx.getInput().resizeWindow(1280, 720);
+        ctx.waitTicks(20);
+        // Out of the Nether the star only says where to look. Pinned here, for the arrow once through the portal
+        hover(ctx, "blaze");
+        ctx.waitTicks(5);
+        ctx.takeScreenshot("fortress_overworld");
+        ctx.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+        ctx.waitTicks(5);
+        if (!ctx.computeOnClient(client -> ChartScreen.fortressPinned())) throw new AssertionError("Fortress Fire did not pin");
         ctx.setScreen(() -> null);
     }
 
@@ -187,6 +198,7 @@ public class VoidClientTest implements FabricClientGameTest {
             }
             if (player.getHealth() < player.getMaxHealth()) throw new AssertionError("hurt on arriving: " + player.getHealth());
         });
+        fortressWay(ctx, world);
         world.getServer().runCommand("gamemode spectator @a");
         world.getServer().runCommand("execute in minecraft:the_nether run tp @a 16 76 18 facing -2 63 -2");
         ctx.waitTicks(100);
@@ -194,6 +206,61 @@ public class VoidClientTest implements FabricClientGameTest {
         rocks(ctx, world);
         find(ctx, world, "fortress", 96);
         find(ctx, world, "bastion_remnant", 72);
+    }
+
+    /** The pinned star's arrow: it points at the fortress the server finds, in the corner of the screen and in the chart. */
+    private static void fortressWay(ClientGameTestContext ctx, TestSingleplayerContext world) {
+        ctx.waitFor(client -> FortressHint.way(1) != null, 200);
+        // The distance, and the yaw that faces the fortress, worked out from where the server has the player
+        double[] truth = world.getServer().computeOnServer(server -> {
+            ServerPlayer player = server.getPlayerList().getPlayers().get(0);
+            BlockPos found = FortressFinder.nearest(server.getLevel(Level.NETHER), player.blockPosition());
+            double dx = found.getX() + 0.5 - player.getX(), dz = found.getZ() + 0.5 - player.getZ();
+            return new double[] {FortressWay.blocks(dx, dz), Math.toDegrees(Math.atan2(-dx, dz))};
+        });
+        FortressHint.Way way = ctx.computeOnClient(client -> FortressHint.way(1));
+        if (!way.found() || Math.abs(way.blocks() - truth[0]) > 1) {
+            throw new AssertionError("the arrow says " + way + " but the fortress is " + truth[0] + " blocks off");
+        }
+        face(ctx, world, truth[1], 0);
+        ctx.takeScreenshot("fortress_ahead");
+        face(ctx, world, truth[1] - 90, 90); // turned a quarter left, the fortress is on the right
+        ctx.takeScreenshot("fortress_right");
+
+        ctx.getInput().pressKey(InputConstants.KEY_F1);
+        ctx.waitTicks(5);
+        ctx.takeScreenshot("fortress_interface_hidden");
+        ctx.getInput().pressKey(InputConstants.KEY_F1);
+        ctx.waitTicks(5);
+
+        ctx.getInput().pressKey(StarseedSkiesClient.STAR_CHART);
+        ctx.waitForScreen(ChartScreen.class);
+        ctx.waitTicks(10);
+        hover(ctx, "blaze");
+        ctx.waitTicks(5);
+        ctx.takeScreenshot("fortress_chart");
+        hover(ctx, "skulls");
+        ctx.waitTicks(5);
+        ctx.takeScreenshot("fortress_skulls");
+        ctx.getInput().resizeWindow(854, 480);
+        ctx.waitTicks(20);
+        ctx.getInput().setCursorPos(1, 1); // nothing under the mouse, so the pinned star is shown
+        ctx.waitTicks(5);
+        ctx.takeScreenshot("fortress_small_window");
+        ctx.getInput().resizeWindow(1280, 720);
+        ctx.waitTicks(20);
+        hover(ctx, "blaze");
+        ctx.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+        ctx.waitTicks(5);
+        if (ctx.computeOnClient(client -> ChartScreen.fortressPinned())) throw new AssertionError("Fortress Fire stayed pinned");
+        ctx.setScreen(() -> null);
+    }
+
+    /** Turns the player to a yaw and waits for the arrow to read as it should from there. */
+    private static void face(ClientGameTestContext ctx, TestSingleplayerContext world, double yaw, float turn) {
+        world.getServer().runCommand("execute as @a at @s run tp @s ~ ~ ~ " + (float) yaw + " 0");
+        ctx.waitFor(client -> Math.abs(FortressHint.way(1).turn() - turn) < 3, 100);
+        ctx.waitTicks(20);
     }
 
     /** The nearest rock is where the seed puts it, and is in the picture. */
