@@ -28,7 +28,8 @@ import net.starseed.quest.Trophies;
 /**
  * The star chart: chapters down the left, the chapter's stars on a map, and the star under the mouse (or the pinned one) along the bottom.
  * Click a chapter to see its map, an open star to hand its items in, a lit one to claim its reward, and right-click to pin. The Star Trees
- * are a map of stars too, a column for each tree, and the Trophies map is a wall of slots in the same frame.
+ * are a map of stars too, a column for each tree, and the Trophies map is a wall of slots in the same frame. Nexium's one entry has four
+ * maps behind it, changed by the tabs along the top.
  *
  * <p>It is laid out in its own units, each a whole number of screen pixels, so that it fits as drawn (640 by 360 units) even when the game's
  * GUI scale is large. A map that still does not fit is moved by dragging or the wheel.
@@ -38,6 +39,8 @@ public class ChartScreen extends Screen {
             FAINT = 0x788A84A8, PANEL = 0xE1100A26, EDGE = 0xFF6B5AA8, DIM = 0xA8140E2C;
     private static final int COLUMN = 44, ROW = 36, NODE = 32, SKY_WIDTH = 640, SKY_HEIGHT = 360;
     private static final Identifier SKY = texture("sky"), REWARD = texture("reward_marker");
+    /** How far left of a Nexium map's first star the names of its rows stand. */
+    private static final int ROW_NAMES = -102;
     private static final String[][] GROUPS = {{"story", "driftwood", "ember", "current", "void", "supernova"}, {"growth", "trees"},
             {"production", "sieving", "deepsieving"}, {"storage", "nexium"}, {"challenges", "trophies"}};
 
@@ -48,6 +51,8 @@ public class ChartScreen extends Screen {
     private static Chart.Chapter chapter;
     /** Whether the Trophies map is shown instead of the stars'. */
     private static boolean wall;
+    /** The Nexium map that was looked at last. */
+    private static Chart.Chapter tab = Chart.TABS.getFirst().chapter();
     private static double panX, panY;
     private static boolean moved;
     private static String pinned;
@@ -82,9 +87,49 @@ public class ChartScreen extends Screen {
 
     private static void show(Chart.Chapter next) {
         chapter = next;
+        if (tabOf(next) != null) tab = next;
         wall = false;
         moved = false;
         panX = panY = 0;
+    }
+
+    /** The Nexium map this is, or null if it is another kind. */
+    private static Chart.Tab tabOf(Chart.Chapter map) {
+        for (Chart.Tab each : Chart.TABS) {
+            if (each.chapter() == map) return each;
+        }
+        return null;
+    }
+
+    private boolean tabs() {
+        return !wall && tabOf(chapter) != null;
+    }
+
+    /** The left edge of a tab's name along the top, and after the last one the right edge of them all. */
+    private int[] tabEdges() {
+        int gap = compact() ? 12 : 20;
+        int[] edges = new int[Chart.TABS.size() + 1];
+        // Clear of the count under the title at its widest, so that the tabs stay put from map to map
+        int most = Chart.TABS.stream().mapToInt(shown -> shown.chapter().quests().size()).max().orElseThrow();
+        edges[0] = mapX0() + 12 + font.width(words("lit", most, most)) + (compact() ? 10 : 18);
+        for (int i = 0; i < Chart.TABS.size(); i++) edges[i + 1] = edges[i] + font.width(tabName(i)) + gap;
+        edges[Chart.TABS.size()] -= gap;
+        return edges;
+    }
+
+    private static Component tabName(int place) {
+        return words("chapter." + Chart.TABS.get(place).chapter().id());
+    }
+
+    /** The open tab under this point, or null. */
+    private Chart.Chapter tabAt(double x, double y) {
+        if (!tabs() || y < 13 || y >= 29) return null;
+        int[] edges = tabEdges();
+        for (int i = 0; i < Chart.TABS.size(); i++) {
+            Chart.Chapter each = Chart.TABS.get(i).chapter();
+            if (x >= edges[i] - 6 && x < edges[i] + font.width(tabName(i)) + 6 && Chart.unlocked(each, lit)) return each;
+        }
+        return null;
     }
 
     public void update(ChartNetwork.State state) {
@@ -143,6 +188,16 @@ public class ChartScreen extends Screen {
     public int[] starInWindow(String id) {
         int[] at = wall ? centre(Trophies.find(id)) : centre(Chart.find(id));
         return new int[] {at[0] * scale, at[1] * scale};
+    }
+
+    /** The middle of a Nexium tab's name along the top, in window pixels. */
+    public int[] tabInWindow(String id) {
+        for (int i = 0; i < Chart.TABS.size(); i++) {
+            if (Chart.TABS.get(i).chapter().id().equals(id)) {
+                return new int[] {(tabEdges()[i] + font.width(tabName(i)) / 2) * scale, 20 * scale};
+            }
+        }
+        throw new IllegalArgumentException(id);
     }
 
     /** The middle of a chapter's name in the list, in window pixels. */
@@ -215,7 +270,8 @@ public class ChartScreen extends Screen {
     }
 
     /** The written map of stars behind a line of the list, or null for the ones still to come. */
-    private static Chart.Chapter written(String key) {
+    private Chart.Chapter written(String key) {
+        if (key.equals("chapter.nexium")) return Chart.unlocked(tab, lit) ? tab : Chart.TABS.getFirst().chapter();
         for (Chart.Chapter each : Chart.MAPS) {
             if (key.equals("chapter." + each.id())) return each;
         }
@@ -253,6 +309,7 @@ public class ChartScreen extends Screen {
             box[3] = Math.max(box[3], y + NODE / 2 + 3);
         }
         if (chapter == Chart.TREES) box[3] += 12; // the trees' names under them
+        if (tabOf(chapter) != null) box[0] = Math.min(box[0], ROW_NAMES); // the rows' names to the left of them
         if (sievingMap()) box[1] = Math.min(box[1], -Chart.WHEEL - 22); // the wheels' names over them
         return box;
     }
@@ -344,6 +401,11 @@ public class ChartScreen extends Screen {
         Chart.Quest quest = starAt(x, y);
         Trophies.Slot slot = slotAt(x, y);
         if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
+            Chart.Chapter turned = tabAt(x, y);
+            if (turned != null) {
+                if (turned != chapter) open(turned);
+                return true;
+            }
             if (slot != null) {
                 if (waiting(slot)) ClientPlayNetworking.send(new ChartNetwork.Request(ChartNetwork.TROPHY, slot.id()));
                 return true;
@@ -358,10 +420,7 @@ public class ChartScreen extends Screen {
                     if (y < entry.y() - 3 || y >= entry.y() + 11) continue;
                     Chart.Chapter picked = written(entry.key());
                     if (picked != null && (wall || picked != chapter) && Chart.unlocked(picked, lit)) {
-                        show(picked);
-                        focus();
-                        clampPan();
-                        note = "";
+                        open(picked);
                     } else if (!wall && entry.key().equals("chapter.trophies")) {
                         wall = true;
                         moved = false;
@@ -381,6 +440,14 @@ public class ChartScreen extends Screen {
             return true;
         }
         return super.mouseClicked(event, doubleClick);
+    }
+
+    /** Turns to another map of stars. */
+    private void open(Chart.Chapter next) {
+        show(next);
+        focus();
+        clampPan();
+        note = "";
     }
 
     @Override
@@ -500,7 +567,7 @@ public class ChartScreen extends Screen {
         g.enableScissor(mapX0(), mapY0(), mapX1(), mapY1());
         for (Chart.Quest quest : chapter.quests()) {
             Chart.Quest parent = quest.parent() == null ? null : here(quest.parent()); // none for a parent in the chapter before
-            if (parent == null) continue;
+            if (parent == null || Chart.HUBS.contains(parent.id())) continue;
             int[] from = centre(parent), to = centre(quest);
             boolean done = lit.contains(quest.id()), next = Chart.open(quest, lit);
             line(g, from, to, done ? TEAL : next ? PEACH : FAINT, done ? 2 : 1, next);
@@ -523,6 +590,7 @@ public class ChartScreen extends Screen {
         }
         if (chapter == Chart.TREES) treeWords(g);
         if (sievingMap()) sievingWords(g);
+        if (tabOf(chapter) != null) rowNames(g, tabOf(chapter));
         if (pin != null) brackets(g, centre(pin), GOLD);
         if (hovered != null) brackets(g, centre(hovered), WHITE);
         g.disableScissor();
@@ -541,6 +609,13 @@ public class ChartScreen extends Screen {
                 boolean reached = lit.contains(quest.id()) || Chart.open(quest, lit);
                 g.text(font, count, at[0] + 13 - font.width(count), at[1] + 3, reached ? WHITE : GREY, true);
             }
+        }
+    }
+
+    /** What only the Nexium maps have: the names of their rows. */
+    private void rowNames(GuiGraphicsExtractor g, Chart.Tab shown) {
+        for (int row = 0; row < shown.rows().size(); row++) {
+            g.text(font, words("row." + shown.rows().get(row)), originX() + ROW_NAMES, originY() + row * ROW - 4, TEAL, true);
         }
     }
 
@@ -607,7 +682,15 @@ public class ChartScreen extends Screen {
             if (wall ? isWall : each == chapter) g.fill(9, entry.y() - 3, sideWidth() - 2, entry.y() + 11, 0x3C2FD6CF);
             g.text(font, words(entry.key()), compact() ? 14 : 18, entry.y(), open ? WHITE : GREY, true);
             if (open) {
-                String count = isWall ? trophies.size() + "/" + Trophies.SLOTS.size() : litIn(each) + "/" + each.quests().size();
+                String count;
+                if (isWall) {
+                    count = trophies.size() + "/" + Trophies.SLOTS.size();
+                } else if (tabOf(each) != null) { // the one entry counts all four maps
+                    count = Chart.TABS.stream().mapToInt(shown -> litIn(shown.chapter())).sum() + "/"
+                            + Chart.TABS.stream().mapToInt(shown -> shown.chapter().quests().size()).sum();
+                } else {
+                    count = litIn(each) + "/" + each.quests().size();
+                }
                 g.text(font, count, sideWidth() - 4 - font.width(count), entry.y(), GREY, true);
             }
         }
@@ -620,15 +703,36 @@ public class ChartScreen extends Screen {
     private void header(GuiGraphicsExtractor g) {
         int x = mapX0() + 12, total = wall ? Trophies.SLOTS.size() : chapter.quests().size();
         int done = wall ? trophies.size() : litIn(chapter);
-        g.text(font, words("chapter." + chapter()), x, 12, WHITE, true);
+        g.text(font, words(tabs() ? "chapter.nexium" : "chapter." + chapter()), x, 12, WHITE, true);
         g.text(font, words(wall ? "wall_lit" : "lit", done, total), x, 24, GREY, true);
         int bar = compact() ? 90 : 156, left = w - 14 - bar;
+        boolean room = true;
+        if (tabs()) {
+            tabNames(g);
+            room = left >= tabEdges()[Chart.TABS.size()] + 10; // a small window has no room for the bar beside the tabs
+        }
         if (dawn > 0) {
             Component words = words("new_dawn", dawn);
-            g.text(font, words, left - 10 - font.width(words), 15, GOLD, true);
+            if (tabs()) g.text(font, words, w - 14 - font.width(words), 27, GOLD, true); // the tabs are where it usually stands
+            else g.text(font, words, left - 10 - font.width(words), 15, GOLD, true);
         }
+        if (!room) return;
         g.fill(left, 16, left + bar, 22, 0xFF2A2350);
         g.fill(left, 16, left + bar * done / total, 22, TEAL);
+    }
+
+    /** The four maps behind the list's one Nexium entry. */
+    private void tabNames(GuiGraphicsExtractor g) {
+        int[] edges = tabEdges();
+        for (int i = 0; i < Chart.TABS.size(); i++) {
+            Chart.Chapter each = Chart.TABS.get(i).chapter();
+            int wide = font.width(tabName(i));
+            if (each == chapter) {
+                g.fill(edges[i] - 6, 13, edges[i] + wide + 6, 28, 0x3C2FD6CF);
+                g.fill(edges[i] - 6, 28, edges[i] + wide + 6, 29, TEAL);
+            }
+            g.text(font, tabName(i), edges[i], 17, each == chapter ? WHITE : Chart.unlocked(each, lit) ? GREY : FAINT, true);
+        }
     }
 
     private int detailWidth() {
@@ -703,6 +807,10 @@ public class ChartScreen extends Screen {
             treeDetail(g, quest);
             return;
         }
+        if (Chart.paysForShowing(quest)) {
+            showDetail(g, quest);
+            return;
+        }
         if (sievingMap() && !quest.keeps()) { // a find, which is handed in as a harvest is
             about(g, "quest.", quest.id(), quest.icon());
             handIn(g, quest);
@@ -738,6 +846,27 @@ public class ChartScreen extends Screen {
         }
 
         foot(g, status(quest), words("pin"));
+    }
+
+    /** A Nexium star: what it looks for, which stays the player's, and the stardust it pays for that. */
+    private void showDetail(GuiGraphicsExtractor g, Chart.Quest quest) {
+        int x = mapX0() + 4, y = h - detailHeight() - 4, text = x + 48, row = y + 53, bottom = y + detailHeight() - 13;
+        about(g, "quest.", quest.id(), quest.icon());
+        g.text(font, words("needs"), text, row + 4, GREY, true);
+        int at = text + font.width(words("needs")) + 6;
+        // A tag is shown as the star's own item, which is one of its members
+        g.item(new ItemStack(ChartItems.of(quest.needs().startsWith("#") ? quest.icon() : quest.needs())), at, row);
+        g.text(font, "x" + quest.count(), at + 19, row + 4, WHITE, true);
+        g.text(font, words("kept"), at + 19 + font.width("x" + quest.count()) + 24, row + 4, TEAL, true);
+
+        Component status = status(quest);
+        int right = x + detailWidth() - 8 - font.width(status);
+        ItemStack reward = new ItemStack(ChartItems.of(quest.reward()));
+        int wide = font.width(words("reward")) + 6, paid = 19 + font.width("x" + quest.rewardCount());
+        boolean labelled = text + wide + paid + 8 <= right; // a small window drops the word when the line is full
+        if (labelled) g.text(font, words("reward"), text, bottom, GREY, true);
+        pays(g, quest, reward, labelled ? text + wide : text, bottom - 4);
+        g.text(font, status, right, bottom, GREY, true);
     }
 
     /** A tree's own star shows how its seed is made; its harvests are handed in. */
@@ -836,14 +965,19 @@ public class ChartScreen extends Screen {
             return words("opens_with", words("chapter." + Chart.openedBy(quest.parent()).id()));
         }
         if (lit.contains(quest.id())) {
-            if (!waiting(quest)) return words(quest.keeps() ? "shown" : "claimed");
+            if (!waiting(quest)) return words(quest.keeps() && !Chart.paysForShowing(quest) ? "shown" : "claimed");
             if (!note.isEmpty()) return Component.translatable(note);
             if (!claimed.contains(quest.id())) return words("claim");
             return words("relic_again", new ItemStack(ChartItems.of(quest.relic())).getHoverName());
         }
-        if (!Chart.open(quest, lit)) return words("locked");
+        if (!Chart.open(quest, lit)) {
+            // A Nexium star that waits for a chapter rather than for a star of its own map says which
+            Chart.Chapter opens = Chart.paysForShowing(quest) && here(quest.parent()) == null ? Chart.openedBy(quest.parent()) : null;
+            return opens == null ? words("locked") : words("opens_with", words("chapter." + opens.id()));
+        }
         if (quest.needs() == null) return words("light");
         int held = ChartItems.held(minecraft.player.getInventory(), quest.needs());
-        return held >= quest.count() ? words(quest.keeps() ? "show" : "hand_in") : words("short", held, quest.count());
+        if (held < quest.count()) return words("short", held, quest.count());
+        return words(Chart.paysForShowing(quest) ? "show_one" : quest.keeps() ? "show" : "hand_in");
     }
 }

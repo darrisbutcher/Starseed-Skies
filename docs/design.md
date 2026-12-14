@@ -77,3 +77,8 @@ crook-to-sieve loop, installable as a CurseForge profile.
   chance.
 - Six things to sieve, each with finds of its own: gravel, sand, dirt, clay, soul sand and soul soil, on two maps. A hammer turns
   sand into clay and soul sand into soul soil.
+- Nexium: four maps behind the list's one entry, Storage, Power, Farms and Gear. A star shows a thing, leaves it with the player
+  and pays stardust; each group of stars opens with a chapter. Nothing a sky world can never give gets a star: the Custom Farm,
+  which only a data pack adds, has none.
+- What needs a structure a sky world does not have is sieved: deepslate, heavy cores, sponges, diamond nautilus armor, breeze
+  rods and echo shards.

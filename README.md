@@ -95,12 +95,15 @@ The sieve takes six things, and each holds finds of its own:
 
 | Sieve this | Got by | It holds |
 | --- | --- | --- |
-| Gravel | Hammering cobblestone | Flint, coal, iron, copper and gold nuggets, redstone, lapis lazuli, amethyst shards |
-| Sand | Hammering gravel | Sugar cane, cactus, kelp, bamboo, sea pickles, cocoa beans |
+| Gravel | Hammering cobblestone | Flint, coal, iron, copper and gold nuggets, redstone, lapis lazuli, amethyst shards, deepslate, heavy cores |
+| Sand | Hammering gravel | Sugar cane, cactus, kelp, bamboo, sea pickles, cocoa beans, sponges, diamond nautilus armor |
 | Dirt | Hoeing coarse dirt | Pebbles, wheat, beetroot, pumpkin and melon seeds, stardust, sweet berries, moss |
 | Clay | Hammering sand | Oak, spruce, birch, jungle, acacia, dark oak and cherry saplings, mangrove propagules |
-| Soul sand | Rocks in the Nether | Nether quartz, glowstone dust, bone, nether wart, crimson and warped fungus |
-| Soul soil | Hammering soul sand | Gunpowder, blaze powder, weeping and twisting vines, ghast tears, crimson and warped nylium |
+| Soul sand | Rocks in the Nether | Nether quartz, glowstone dust, bone, nether wart, crimson and warped fungus, breeze rods |
+| Soul soil | Hammering soul sand | Gunpowder, blaze powder, weeping and twisting vines, ghast tears, crimson and warped nylium, echo shards |
+
+Deepslate, heavy cores, sponges, nautilus armor, breeze rods and echo shards come from places a sky world does not have, so the
+sieve is where they are found. All but deepslate are rare.
 
 **Sieving** and **Deep Sieving** in the chart's list are open from the start: a wheel for each of the six, and on the first a row of
 tools along the foot.
@@ -160,7 +163,8 @@ stars; click a chapter's name to see its map.
 
 - Click an open star to hand its items in. **They are used up**, tools included.
 - Click a lit star to claim its reward. It waits until you have room.
-- Some stars only ask to be shown a thing, such as a machine or a tool: nothing is taken, and there is no reward to claim.
+- Some stars only ask to be shown a thing, such as a machine or a tool: nothing is taken, and there is no reward to claim. The stars
+  of the [Nexium maps](#the-nexium-maps) are shown too, and do pay.
 - If a relic is lost before you use it, click the gate that gave it for another.
 - Right-click a star to keep it shown along the bottom. Drag or scroll the map if it does not all fit. With Fortress Fire or Three
   Skulls pinned, the arrow to the nearest fortress also stays in the corner of the screen while you are in the Nether.
@@ -169,4 +173,14 @@ stars; click a chapter's name to see its map.
 
 The stars are listed in `src/main/java/net/starseed/quest/Chart.java`; their words are in `tools/GenData.java`.
 
-Not built yet: the Nexium map.
+## The Nexium maps
+
+**Nexium** in the chart's list is four maps, changed by the tabs along the top: **Storage**, **Power**, **Farms** and **Gear**, 152
+stars in all. Each row is one kind of thing.
+
+- Hold the thing and click its star. It stays yours, with whatever it holds or is enchanted with.
+- Click the lit star to claim 2, 4, 8 or 16 stardust.
+- Each group of stars opens with a chapter; in a ladder, such as the drawer upgrades, each star then waits for the one before it.
+  The Backpack's modules wait for the Backpack, and what is made of Nexium for the first ingot.
+- Storage and Gear are open from the start, Power from chapter II and Farms from chapter III.
+

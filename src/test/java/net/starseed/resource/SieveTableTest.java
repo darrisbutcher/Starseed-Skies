@@ -29,7 +29,11 @@ class SieveTableTest {
     /** Nothing else gives these, and Nexium's gourd, bamboo and moss farms are built from them. */
     @Test
     void sievingSometimesTurnsUpWhatTheSkyHasNone() {
-        assertHolds(SieveTable.GRAVEL, "minecraft:amethyst_shard");
+        assertHolds(SieveTable.GRAVEL, "minecraft:amethyst_shard", "minecraft:deepslate", "minecraft:heavy_core");
+        // What no structure of a sky world can give
+        assertHolds(SieveTable.SAND, "minecraft:sponge", "minecraft:diamond_nautilus_armor");
+        assertHolds(SieveTable.SOUL_SAND, "minecraft:breeze_rod");
+        assertHolds(SieveTable.SOUL_SOIL, "minecraft:echo_shard");
         assertHolds(SieveTable.SAND, "minecraft:cactus", "minecraft:bamboo", "minecraft:kelp", "minecraft:cocoa_beans");
         assertHolds(SieveTable.DIRT, "minecraft:moss_block", "minecraft:pumpkin_seeds", "minecraft:melon_seeds");
         assertHolds(SieveTable.CLAY, "minecraft:oak_sapling", "minecraft:mangrove_propagule");

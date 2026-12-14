@@ -6,7 +6,8 @@ import java.util.function.DoubleSupplier;
 
 /**
  * What a mesh finds in each thing a sieve takes: the chances are a string mesh's. Plain Java with ids as strings, so it is tested
- * without the game.
+ * without the game. The last finds of gravel, sand, soul sand and soul soil are what no structure of a sky world can give, and what
+ * some of Nexium's things are made of.
  */
 public final class SieveTable {
     public record Drop(String item, double chance) {}
@@ -20,7 +21,10 @@ public final class SieveTable {
             new Drop("minecraft:gold_nugget", 0.05),
             new Drop("minecraft:redstone", 0.08),
             new Drop("minecraft:lapis_lazuli", 0.05),
-            new Drop("minecraft:amethyst_shard", 0.02));
+            new Drop("minecraft:amethyst_shard", 0.02),
+            // Deepslate is not rare, for the Gem Farm takes 576
+            new Drop("minecraft:deepslate", 0.10),
+            new Drop("minecraft:heavy_core", 0.01));
 
     /** Warm shores. */
     public static final List<Drop> SAND = List.of(
@@ -29,7 +33,9 @@ public final class SieveTable {
             new Drop("minecraft:kelp", 0.05),
             new Drop("minecraft:bamboo", 0.03),
             new Drop("minecraft:sea_pickle", 0.03),
-            new Drop("minecraft:cocoa_beans", 0.03));
+            new Drop("minecraft:cocoa_beans", 0.03),
+            new Drop("minecraft:sponge", 0.03),
+            new Drop("minecraft:diamond_nautilus_armor", 0.01));
 
     /** Crops. */
     public static final List<Drop> DIRT = List.of(
@@ -60,7 +66,8 @@ public final class SieveTable {
             new Drop("minecraft:bone", 0.12),
             new Drop("minecraft:nether_wart", 0.08),
             new Drop("minecraft:crimson_fungus", 0.03),
-            new Drop("minecraft:warped_fungus", 0.03));
+            new Drop("minecraft:warped_fungus", 0.03),
+            new Drop("minecraft:breeze_rod", 0.01));
 
     /** The Nether's rarer things. A fungus only grows into a tree on its own nylium. */
     public static final List<Drop> SOUL_SOIL = List.of(
@@ -70,7 +77,8 @@ public final class SieveTable {
             new Drop("minecraft:twisting_vines", 0.03),
             new Drop("minecraft:ghast_tear", 0.02),
             new Drop("minecraft:crimson_nylium", 0.02),
-            new Drop("minecraft:warped_nylium", 0.02));
+            new Drop("minecraft:warped_nylium", 0.02),
+            new Drop("minecraft:echo_shard", 0.01));
 
     /** Every table, in the order the sieve's materials come. */
     public static final List<List<Drop>> ALL = List.of(GRAVEL, SAND, DIRT, CLAY, SOUL_SAND, SOUL_SOIL);
