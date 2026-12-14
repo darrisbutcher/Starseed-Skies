@@ -23,13 +23,14 @@ import net.starseed.quest.Chart;
 import net.starseed.quest.ChartItems;
 import net.starseed.quest.ChartNetwork;
 import net.starseed.quest.FortressWay;
+import net.starseed.quest.Shop;
 import net.starseed.quest.Trophies;
 
 /**
  * The star chart: chapters down the left, the chapter's stars on a map, and the star under the mouse (or the pinned one) along the bottom.
  * Click a chapter to see its map, an open star to hand its items in, a lit one to claim its reward, and right-click to pin. The Star Trees
  * are a map of stars too, a column for each tree, and the Trophies map is a wall of slots in the same frame. Nexium's one entry has four
- * maps behind it, changed by the tabs along the top.
+ * maps behind it, changed by the tabs along the top, and the Shop sells things for stardust on two tabs of its own.
  *
  * <p>It is laid out in its own units, each a whole number of screen pixels, so that it fits as drawn (640 by 360 units) even when the game's
  * GUI scale is large. A map that still does not fit is moved by dragging or the wheel.
@@ -42,7 +43,7 @@ public class ChartScreen extends Screen {
     /** How far left of a Nexium map's first star the names of its rows stand. */
     private static final int ROW_NAMES = -102;
     private static final String[][] GROUPS = {{"story", "driftwood", "ember", "current", "void", "supernova"}, {"growth", "trees"},
-            {"production", "sieving", "deepsieving"}, {"storage", "nexium"}, {"challenges", "trophies"}};
+            {"production", "sieving", "deepsieving"}, {"storage", "nexium"}, {"challenges", "trophies"}, {"trade", "shop"}};
 
     /**
      * The chapter shown, where its map was left and what was pinned, kept while the game runs. Until the map is moved by hand it follows
@@ -51,6 +52,9 @@ public class ChartScreen extends Screen {
     private static Chart.Chapter chapter;
     /** Whether the Trophies map is shown instead of the stars'. */
     private static boolean wall;
+    /** Whether the shop is shown instead, and which of its tabs was open last. */
+    private static boolean shop;
+    private static Shop.Stall stall = Shop.STALLS.getFirst();
     /** The Nexium map that was looked at last. */
     private static Chart.Chapter tab = Chart.TABS.getFirst().chapter();
     private static double panX, panY;
@@ -61,6 +65,8 @@ public class ChartScreen extends Screen {
     private final Set<String> trophies = new HashSet<>(), trophiesClaimed = new HashSet<>();
     private List<Integer> values = List.of();
     private String note = "";
+    /** The thing last asked for in the shop, which is what a note about no room is about. */
+    private String bought = "";
     private int dawn;
     /** Screen pixels per unit, GUI units per unit, and the screen's size in units. */
     private int scale;
@@ -89,6 +95,7 @@ public class ChartScreen extends Screen {
         chapter = next;
         if (tabOf(next) != null) tab = next;
         wall = false;
+        shop = false;
         moved = false;
         panX = panY = 0;
     }
@@ -102,34 +109,75 @@ public class ChartScreen extends Screen {
     }
 
     private boolean tabs() {
-        return !wall && tabOf(chapter) != null;
+        return shop || !wall && tabOf(chapter) != null;
+    }
+
+    /** The tabs along the top: the shop's, or the four Nexium maps. */
+    private static List<String> tabIds() {
+        return shop ? Shop.STALLS.stream().map(Shop.Stall::id).toList() : Chart.TABS.stream().map(each -> each.chapter().id()).toList();
+    }
+
+    private static Component tabName(String id) {
+        return words((shop ? "stall." : "chapter.") + id);
+    }
+
+    private static String shownTab() {
+        return shop ? stall.id() : chapter.id();
+    }
+
+    private static Chart.Chapter tabChapter(String id) {
+        return Chart.TABS.stream().map(Chart.Tab::chapter).filter(each -> each.id().equals(id)).findFirst().orElseThrow();
+    }
+
+    private boolean tabOpen(String id) {
+        return shop || Chart.unlocked(tabChapter(id), lit);
     }
 
     /** The left edge of a tab's name along the top, and after the last one the right edge of them all. */
     private int[] tabEdges() {
         int gap = compact() ? 12 : 20;
-        int[] edges = new int[Chart.TABS.size() + 1];
-        // Clear of the count under the title at its widest, so that the tabs stay put from map to map
+        List<String> ids = tabIds();
+        int[] edges = new int[ids.size() + 1];
+        // Clear of the line under the title at its widest, so that the tabs stay put
         int most = Chart.TABS.stream().mapToInt(shown -> shown.chapter().quests().size()).max().orElseThrow();
-        edges[0] = mapX0() + 12 + font.width(words("lit", most, most)) + (compact() ? 10 : 18);
-        for (int i = 0; i < Chart.TABS.size(); i++) edges[i + 1] = edges[i] + font.width(tabName(i)) + gap;
-        edges[Chart.TABS.size()] -= gap;
+        Component widest = shop ? words("purse", 9999) : words("lit", most, most);
+        edges[0] = mapX0() + 12 + font.width(widest) + (compact() ? 10 : 18);
+        for (int i = 0; i < ids.size(); i++) edges[i + 1] = edges[i] + font.width(tabName(ids.get(i))) + gap;
+        edges[ids.size()] -= gap;
         return edges;
     }
 
-    private static Component tabName(int place) {
-        return words("chapter." + Chart.TABS.get(place).chapter().id());
-    }
-
     /** The open tab under this point, or null. */
-    private Chart.Chapter tabAt(double x, double y) {
+    private String tabAt(double x, double y) {
         if (!tabs() || y < 13 || y >= 29) return null;
         int[] edges = tabEdges();
-        for (int i = 0; i < Chart.TABS.size(); i++) {
-            Chart.Chapter each = Chart.TABS.get(i).chapter();
-            if (x >= edges[i] - 6 && x < edges[i] + font.width(tabName(i)) + 6 && Chart.unlocked(each, lit)) return each;
+        List<String> ids = tabIds();
+        for (int i = 0; i < ids.size(); i++) {
+            String id = ids.get(i);
+            if (x >= edges[i] - 6 && x < edges[i] + font.width(tabName(id)) + 6 && tabOpen(id)) return id;
         }
         return null;
+    }
+
+    private void turnTo(String id) {
+        if (id.equals(shownTab())) return;
+        if (shop) openStall(Shop.STALLS.stream().filter(each -> each.id().equals(id)).findFirst().orElseThrow());
+        else open(tabChapter(id));
+    }
+
+    /** Turns to the shop, at one of its tabs. */
+    private void openStall(Shop.Stall next) {
+        shop = true;
+        stall = next;
+        wall = false;
+        moved = false;
+        panX = panY = 0;
+        note = "";
+        clampPan();
+    }
+
+    private int dust() {
+        return ChartItems.held(minecraft.player.getInventory(), Shop.STARDUST);
     }
 
     public void update(ChartNetwork.State state) {
@@ -166,7 +214,7 @@ public class ChartScreen extends Screen {
     }
 
     public String chapter() {
-        return wall ? "trophies" : chapter.id();
+        return shop ? stall.id() : wall ? "trophies" : chapter.id();
     }
 
     /** How far a trophy slot has come. */
@@ -181,7 +229,20 @@ public class ChartScreen extends Screen {
 
     /** How many lines a star's or a slot's description takes at this size. The panel along the bottom has room for three. */
     public int descriptionLines(String id) {
+        Shop.Ware ware = Shop.find(id);
+        if (ware != null) return description(ShopPage.about(ware), detailWidth()).size();
         return description(Chart.find(id) == null ? "trophy." : "quest.", id, detailWidth()).size();
+    }
+
+    /** What the shop calls a thing it sells. */
+    public String wareName(String item) {
+        return ShopPage.title(Shop.find(item)).getString();
+    }
+
+    /** The middle of a ware's slot on the shop's shown tab, in window pixels. */
+    public int[] wareInWindow(String item) {
+        int[] at = ShopPage.centre(stall, Shop.find(item));
+        return new int[] {(originX() + at[0]) * scale, (originY() + at[1]) * scale};
     }
 
     /** The middle of a star of the shown chapter, or of a slot on the wall, in window pixels. */
@@ -190,14 +251,11 @@ public class ChartScreen extends Screen {
         return new int[] {at[0] * scale, at[1] * scale};
     }
 
-    /** The middle of a Nexium tab's name along the top, in window pixels. */
+    /** The middle of a tab's name along the top, in window pixels. */
     public int[] tabInWindow(String id) {
-        for (int i = 0; i < Chart.TABS.size(); i++) {
-            if (Chart.TABS.get(i).chapter().id().equals(id)) {
-                return new int[] {(tabEdges()[i] + font.width(tabName(i)) / 2) * scale, 20 * scale};
-            }
-        }
-        throw new IllegalArgumentException(id);
+        int i = tabIds().indexOf(id);
+        if (i < 0) throw new IllegalArgumentException(id);
+        return new int[] {(tabEdges()[i] + font.width(tabName(id)) / 2) * scale, 20 * scale};
     }
 
     /** The middle of a chapter's name in the list, in window pixels. */
@@ -225,6 +283,11 @@ public class ChartScreen extends Screen {
 
     private boolean compact() {
         return h < 320;
+    }
+
+    /** Whether the list on the left has to draw its lines close together to fit the window. */
+    private boolean tight() {
+        return h < 330;
     }
 
     private int sideWidth() {
@@ -256,9 +319,9 @@ public class ChartScreen extends Screen {
 
     private List<Entry> entries() {
         List<Entry> entries = new ArrayList<>();
-        int y = compact() ? 26 : 30, step = compact() ? 13 : 16;
+        int y = tight() ? 25 : 30, step = tight() ? 12 : 16;
         for (String[] group : GROUPS) {
-            y += compact() ? 2 : 4;
+            y += tight() ? 0 : 4; // a small window has no height to spare between the groups
             entries.add(new Entry("group." + group[0], true, y));
             y += step;
             for (int i = 1; i < group.length; i++) {
@@ -298,6 +361,7 @@ public class ChartScreen extends Screen {
 
     /** The box round every star of the chapter, measured from the first one: left, top, right, bottom. */
     private int[] bounds() {
+        if (shop) return ShopPage.bounds(font, stall);
         // The wall has the rows' names to the left of it and the slots' names under them
         if (wall) return new int[] {-across() / 2 - 47, -NODE / 2 - 3, across() * 4 + across() / 2, down() * 2 + 30};
         int[] box = {0, 0, 0, 0};
@@ -342,7 +406,7 @@ public class ChartScreen extends Screen {
 
     /** Puts the first open star in the middle of a map that does not fit. */
     private void focus() {
-        if (wall) {
+        if (wall || shop) {
             panX = panY = 0;
             return;
         }
@@ -384,8 +448,13 @@ public class ChartScreen extends Screen {
         return null;
     }
 
+    private Shop.Ware wareAt(double x, double y) {
+        if (!shop || x < mapX0() || x >= mapX1() || y < mapY0() || y >= mapY1()) return null;
+        return ShopPage.wareAt(stall, x - originX(), y - originY());
+    }
+
     private Chart.Quest starAt(double x, double y) {
-        if (wall || x < mapX0() || x >= mapX1() || y < mapY0() || y >= mapY1()) return null;
+        if (wall || shop || x < mapX0() || x >= mapX1() || y < mapY0() || y >= mapY1()) return null;
         for (Chart.Quest quest : chapter.quests()) {
             int[] at = centre(quest);
             if (Math.abs(x - at[0]) <= 13 && Math.abs(y - at[1]) <= 13) return quest;
@@ -401,9 +470,18 @@ public class ChartScreen extends Screen {
         Chart.Quest quest = starAt(x, y);
         Trophies.Slot slot = slotAt(x, y);
         if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
-            Chart.Chapter turned = tabAt(x, y);
+            String turned = tabAt(x, y);
             if (turned != null) {
-                if (turned != chapter) open(turned);
+                turnTo(turned);
+                return true;
+            }
+            Shop.Ware ware = wareAt(x, y);
+            if (ware != null) {
+                if (dust() >= ware.price()) {
+                    bought = ware.item();
+                    note = "";
+                    ClientPlayNetworking.send(new ChartNetwork.Request(ChartNetwork.BUY, ware.item()));
+                }
                 return true;
             }
             if (slot != null) {
@@ -417,16 +495,19 @@ public class ChartScreen extends Screen {
             }
             if (x >= 4 && x < 4 + sideWidth()) {
                 for (Entry entry : entries()) {
-                    if (y < entry.y() - 3 || y >= entry.y() + 11) continue;
+                    if (y < entry.y() - (tight() ? 2 : 3) || y >= entry.y() + (tight() ? 10 : 11)) continue;
                     Chart.Chapter picked = written(entry.key());
-                    if (picked != null && (wall || picked != chapter) && Chart.unlocked(picked, lit)) {
+                    if (picked != null && (shop || wall || picked != chapter) && Chart.unlocked(picked, lit)) {
                         open(picked);
                     } else if (!wall && entry.key().equals("chapter.trophies")) {
                         wall = true;
+                        shop = false;
                         moved = false;
                         focus();
                         clampPan();
                         note = "";
+                    } else if (!shop && entry.key().equals("chapter.shop")) {
+                        openStall(stall);
                     }
                 }
                 return true;
@@ -514,7 +595,13 @@ public class ChartScreen extends Screen {
         super.extractRenderState(g, mouseX, mouseY, partialTick);
         g.pose().pushMatrix();
         g.pose().scale(factor, factor);
-        if (wall) {
+        if (shop) {
+            Shop.Ware hovered = wareAt(mouseX / factor, mouseY / factor);
+            shopMap(g, hovered);
+            chapters(g);
+            header(g);
+            detail(g, hovered != null ? hovered : stall.wares().getFirst());
+        } else if (wall) {
             Trophies.Slot hovered = slotAt(mouseX / factor, mouseY / factor);
             Trophies.Slot pin = pinned == null ? null : Trophies.find(pinned);
             wallMap(g, hovered, pin);
@@ -530,6 +617,16 @@ public class ChartScreen extends Screen {
             detail(g, hovered != null ? hovered : pin != null ? pin : next());
         }
         g.pose().popMatrix();
+    }
+
+    private void shopMap(GuiGraphicsExtractor g, Shop.Ware hovered) {
+        g.enableScissor(mapX0(), mapY0(), mapX1(), mapY1());
+        ShopPage.draw(g, font, stall, originX(), originY(), dust());
+        if (hovered != null) {
+            int[] at = ShopPage.centre(stall, hovered);
+            brackets(g, new int[] {originX() + at[0], originY() + at[1]}, WHITE);
+        }
+        g.disableScissor();
     }
 
     /** The first slot still dark, which the panel describes when nothing is pointed at. */
@@ -677,11 +774,13 @@ public class ChartScreen extends Screen {
                 continue;
             }
             Chart.Chapter each = written(entry.key());
-            boolean isWall = entry.key().equals("chapter.trophies");
-            boolean open = isWall || each != null && Chart.unlocked(each, lit);
-            if (wall ? isWall : each == chapter) g.fill(9, entry.y() - 3, sideWidth() - 2, entry.y() + 11, 0x3C2FD6CF);
+            boolean isWall = entry.key().equals("chapter.trophies"), isShop = entry.key().equals("chapter.shop");
+            boolean open = isWall || isShop || each != null && Chart.unlocked(each, lit);
+            if (shop ? isShop : wall ? isWall : each == chapter) {
+                g.fill(9, entry.y() - (tight() ? 2 : 3), sideWidth() - 2, entry.y() + (tight() ? 10 : 11), 0x3C2FD6CF);
+            }
             g.text(font, words(entry.key()), compact() ? 14 : 18, entry.y(), open ? WHITE : GREY, true);
-            if (open) {
+            if (open && !isShop) { // the shop has nothing to count
                 String count;
                 if (isWall) {
                     count = trophies.size() + "/" + Trophies.SLOTS.size();
@@ -703,13 +802,19 @@ public class ChartScreen extends Screen {
     private void header(GuiGraphicsExtractor g) {
         int x = mapX0() + 12, total = wall ? Trophies.SLOTS.size() : chapter.quests().size();
         int done = wall ? trophies.size() : litIn(chapter);
-        g.text(font, words(tabs() ? "chapter.nexium" : "chapter." + chapter()), x, 12, WHITE, true);
-        g.text(font, words(wall ? "wall_lit" : "lit", done, total), x, 24, GREY, true);
+        if (shop) {
+            g.text(font, words("shop_title"), x, 12, WHITE, true);
+            g.text(font, words("purse", dust()), x, 24, GREY, true);
+        } else {
+            g.text(font, words(tabs() ? "chapter.nexium" : "chapter." + chapter()), x, 12, WHITE, true);
+            g.text(font, words(wall ? "wall_lit" : "lit", done, total), x, 24, GREY, true);
+        }
         int bar = compact() ? 90 : 156, left = w - 14 - bar;
         boolean room = true;
         if (tabs()) {
             tabNames(g);
-            room = left >= tabEdges()[Chart.TABS.size()] + 10; // a small window has no room for the bar beside the tabs
+            // The shop has no progress to show, and a small window has no room for the bar beside the tabs
+            room = !shop && left >= tabEdges()[tabIds().size()] + 10;
         }
         if (dawn > 0) {
             Component words = words("new_dawn", dawn);
@@ -721,17 +826,19 @@ public class ChartScreen extends Screen {
         g.fill(left, 16, left + bar * done / total, 22, TEAL);
     }
 
-    /** The four maps behind the list's one Nexium entry. */
+    /** The maps behind the list's one Nexium entry, or the shop's. */
     private void tabNames(GuiGraphicsExtractor g) {
         int[] edges = tabEdges();
-        for (int i = 0; i < Chart.TABS.size(); i++) {
-            Chart.Chapter each = Chart.TABS.get(i).chapter();
-            int wide = font.width(tabName(i));
-            if (each == chapter) {
+        List<String> ids = tabIds();
+        for (int i = 0; i < ids.size(); i++) {
+            String id = ids.get(i);
+            boolean here = id.equals(shownTab());
+            int wide = font.width(tabName(id));
+            if (here) {
                 g.fill(edges[i] - 6, 13, edges[i] + wide + 6, 28, 0x3C2FD6CF);
                 g.fill(edges[i] - 6, 28, edges[i] + wide + 6, 29, TEAL);
             }
-            g.text(font, tabName(i), edges[i], 17, each == chapter ? WHITE : Chart.unlocked(each, lit) ? GREY : FAINT, true);
+            g.text(font, tabName(id), edges[i], 17, here ? WHITE : tabOpen(id) ? GREY : FAINT, true);
         }
     }
 
@@ -740,22 +847,50 @@ public class ChartScreen extends Screen {
     }
 
     private List<FormattedCharSequence> description(String kind, String id, int width) {
-        return font.split(Component.translatable(kind + "starseed_skies." + id + ".desc"), width - 56);
+        return description(Component.translatable(kind + "starseed_skies." + id + ".desc"), width);
+    }
+
+    private List<FormattedCharSequence> description(Component words, int width) {
+        return font.split(words, width - 56);
     }
 
     /** The panel along the bottom, with the icon, name and description that a star and a slot both have. */
     private void about(GuiGraphicsExtractor g, String kind, String id, String icon) {
+        about(g, Component.translatable(kind + "starseed_skies." + id), description(kind, id, detailWidth()),
+                new ItemStack(ChartItems.of(icon)));
+    }
+
+    private void about(GuiGraphicsExtractor g, Component name, List<FormattedCharSequence> lines, ItemStack icon) {
         int x = mapX0() + 4, height = detailHeight(), y = h - height - 4, width = detailWidth();
         panel(g, x, y, width, height);
         g.pose().pushMatrix();
         g.pose().translate(x + 8, y + 10);
         g.pose().scale(2, 2);
-        g.item(new ItemStack(ChartItems.of(icon)), 0, 0);
+        g.item(icon, 0, 0);
         g.pose().popMatrix();
 
-        g.text(font, Component.translatable(kind + "starseed_skies." + id), x + 48, y + 7, PEACH, true);
-        List<FormattedCharSequence> lines = description(kind, id, width);
+        g.text(font, name, x + 48, y + 7, PEACH, true);
         for (int i = 0; i < Math.min(3, lines.size()); i++) g.text(font, lines.get(i), x + 48, y + 19 + i * 11, WHITE, true);
+    }
+
+    /** A thing in the shop: its price, what the player holds and whether a click would buy it. */
+    private void detail(GuiGraphicsExtractor g, Shop.Ware ware) {
+        int x = mapX0() + 4, y = h - detailHeight() - 4, text = x + 48, row = y + 53, bottom = y + detailHeight() - 13;
+        Component name = ShopPage.title(ware);
+        if (ware.count() > 1) name = words("many", name, ware.count());
+        about(g, name, description(ShopPage.about(ware), detailWidth()), ShopPage.stack(ware));
+
+        g.text(font, words("price"), text, row + 4, GREY, true);
+        int at = text + font.width(words("price")) + 6;
+        g.item(new ItemStack(ChartItems.of(Shop.STARDUST)), at, row);
+        g.text(font, "x" + ware.price(), at + 19, row + 4, WHITE, true);
+
+        int dust = dust();
+        boolean can = dust >= ware.price();
+        Component status = !note.isEmpty() && ware.item().equals(bought) ? Component.translatable(note)
+                : can ? words("buy") : words("short_dust", ware.price() - dust);
+        g.text(font, words("you_have", dust), text, bottom, GREY, true);
+        g.text(font, status, x + detailWidth() - 8 - font.width(status), bottom, can ? GREY : ShopPage.SHORT, true);
     }
 
     /** The bottom line of the panel: what there is to do, and how to pin. */

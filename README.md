@@ -184,3 +184,20 @@ stars in all. Each row is one kind of thing.
   The Backpack's modules wait for the Backpack, and what is made of Nexium for the first ingot.
 - Storage and Gear are open from the start, Power from chapter II and Farms from chapter III.
 
+## The Stardust Shop
+
+**Shop**, under Trade in the chart's list, sells things for stardust. Click one and the stardust is taken from your inventory. Prices
+are fixed, everything is on sale from the start, and a price in red is more than you have.
+
+| Tab | On sale | Stardust |
+|---|---|---|
+| Keepsakes | The 15 armor trims a sky world cannot give | 64 each |
+| Keepsakes | All 23 pottery sherds | 16 each |
+| Keepsakes | The 7 music discs a sky world cannot give | 48 each |
+| Keepsakes | Heart of the Sea | 64 |
+| Supplies | Rare sieve finds: deepslate, heavy core, sponge, breeze rod, echo shard and more | 16 to 64 |
+| Supplies | The saplings of eight woods | 8 each |
+| Supplies | Dirt, gravel, sand, clay, soul sand and soul soil, 64 at a time | 16 to 48 |
+
+Stardust comes from the chart's stars, from sifting dirt and from star leaves broken with a crook.
+

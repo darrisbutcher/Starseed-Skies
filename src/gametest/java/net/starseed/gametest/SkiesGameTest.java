@@ -55,6 +55,8 @@ import net.starseed.quest.Chart;
 import net.starseed.quest.ChartItems;
 import net.starseed.quest.FortressFinder;
 import net.starseed.quest.QuestProgress;
+import net.starseed.quest.Shop;
+import net.starseed.quest.ShopSales;
 import net.starseed.quest.TrophyProgress;
 import net.starseed.quest.Trophies;
 import net.starseed.tree.StarSapling;
@@ -958,6 +960,50 @@ public class SkiesGameTest {
         h.assertTrue(QuestProgress.claim(player, "start") == QuestProgress.Result.ALREADY, "only once");
         h.assertTrue(player.getInventory().countItem(Items.BONE_MEAL) == 4, "no more");
         player.discard();
+        h.succeed();
+    }
+
+    @GameTest
+    public void theShopTakesStardustAndGivesTheThing(GameTestHelper h) {
+        ServerPlayer player = survivalPlayer(h);
+        Inventory inventory = player.getInventory();
+        inventory.clearContent();
+        inventory.add(new ItemStack(ModContent.STARDUST, 40));
+        h.assertTrue(ShopSales.buy(player, "minecraft:angler_pottery_sherd") == QuestProgress.Result.DONE, "a sherd for 16");
+        h.assertTrue(inventory.countItem(Items.ANGLER_POTTERY_SHERD) == 1 && inventory.countItem(ModContent.STARDUST) == 24, "paid");
+        h.assertTrue(ShopSales.buy(player, "minecraft:sentry_armor_trim_smithing_template") == QuestProgress.Result.NOT_ENOUGH,
+                "a trim is 64");
+        h.assertTrue(ShopSales.buy(player, "minecraft:nether_star") == QuestProgress.Result.UNKNOWN, "not sold");
+        h.assertTrue(inventory.countItem(ModContent.STARDUST) == 24, "nothing taken");
+        h.assertTrue(ShopSales.buy(player, "minecraft:dirt") == QuestProgress.Result.DONE, "dirt by the stack");
+        h.assertTrue(inventory.countItem(Items.DIRT) == 64 && inventory.countItem(ModContent.STARDUST) == 8, "64 dirt for 16");
+        player.discard();
+        h.succeed();
+    }
+
+    /** Paying can empty the very slot the thing goes into; with no slot for it, the stardust stays. */
+    @GameTest
+    public void theShopSellsOnlyWhereThereIsRoom(GameTestHelper h) {
+        ServerPlayer player = survivalPlayer(h);
+        Inventory inventory = player.getInventory();
+        for (int slot = 0; slot < 36; slot++) inventory.setItem(slot, new ItemStack(Items.STONE, 64));
+        inventory.setItem(0, new ItemStack(ModContent.STARDUST, 32));
+        h.assertTrue(ShopSales.buy(player, "minecraft:angler_pottery_sherd") == QuestProgress.Result.NO_ROOM, "16 stay in the slot");
+        h.assertTrue(inventory.getItem(0).getCount() == 32, "nothing taken");
+        inventory.setItem(0, new ItemStack(ModContent.STARDUST, 16));
+        h.assertTrue(ShopSales.buy(player, "minecraft:angler_pottery_sherd") == QuestProgress.Result.DONE, "the slot is freed");
+        h.assertTrue(inventory.getItem(0).is(Items.ANGLER_POTTERY_SHERD), "into the freed slot: " + inventory.getItem(0));
+        player.discard();
+        h.succeed();
+    }
+
+    @GameTest
+    public void everythingInTheShopIsARealThing(GameTestHelper h) {
+        for (Shop.Stall stall : Shop.STALLS) {
+            for (Shop.Ware ware : stall.wares()) {
+                h.assertTrue(BuiltInRegistries.ITEM.containsKey(Identifier.parse(ware.item())), ware.item());
+            }
+        }
         h.succeed();
     }
 
