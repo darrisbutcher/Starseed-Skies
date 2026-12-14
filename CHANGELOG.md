@@ -5,8 +5,14 @@ Pull requests are squash merged, so each one is a single commit on `main`.
 
 ## Unreleased
 
-Chapters III, IV and V of the star chart, **Current**, **Void** and **Supernova**, and the **Star Trees**, **Trophies** and **Sieving**
-maps.
+Chapters III, IV and V of the star chart, **Current**, **Void** and **Supernova**, and the **Star Trees**, **Trophies**, **Sieving**
+and **Nexium** maps.
+
+### Nexium
+
+* **Four maps behind one entry:** Storage, Power, Farms and Gear, turned by the tabs along the top, with 152 stars.
+* **Show it, keep it.** Hold the thing and click its star; it stays yours. The lit star then pays 2 to 16 stardust.
+* Each group of stars opens with a chapter, and ladders such as the drawer upgrades light one after another.
 
 ### Sieving
 
@@ -16,6 +22,9 @@ maps.
   saplings of the game's woods in clay; sea pickles, cocoa beans and sweet berries; nether quartz, glowstone dust, bone, nether
   wart, gunpowder, blaze powder, ghast tears and the Nether's fungi, vines and nylium. Clay balls are no longer a find: break a
   block of hammered clay.
+* **What the sky could not give:** deepslate and heavy cores from gravel, sponges and diamond nautilus armor from sand, breeze
+  rods from soul sand and echo shards from soul soil. With them the Gem Farm, the sponges, the Crafting Storage Tablet and the
+  Nexium Mace and Nautilus Armor can be made.
 * **Three better meshes:** flint, iron and diamond, each made from the one before. They make every find a quarter likelier, half
   again as likely, and twice as likely as a string mesh does, in the sieve and in the Auto Sieve.
 * **Two maps, Sieving and Deep Sieving.** A star for each thing each of the six can hold, handed in for more of what it was sifted

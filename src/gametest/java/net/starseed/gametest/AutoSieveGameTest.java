@@ -238,7 +238,7 @@ public class AutoSieveGameTest {
         sieve.setItem(MESH, new ItemStack(ModContent.STRING_MESH));
         // Nine kinds that gravel never holds, one of each: no stack is full, but nothing sifted has a slot
         Item[] others = {Items.STONE, Items.ANDESITE, Items.DIORITE, Items.GRANITE, Items.TUFF, Items.BASALT, Items.CALCITE,
-                Items.DEEPSLATE, Items.SANDSTONE};
+                Items.SMOOTH_STONE, Items.SANDSTONE};
         for (int i = 0; i < others.length; i++) sieve.setItem(FIRST_OUTPUT + i, new ItemStack(others[i]));
         charge(h, POS);
         h.runAfterDelay(10 * TICKS + 30, () -> {

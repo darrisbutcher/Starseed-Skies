@@ -349,6 +349,41 @@ public class SkiesGameTest {
         h.succeed();
     }
 
+    /** A Nexium star looks at what it asks for, leaves it with the player, and pays stardust once. Any drawer will do for Drawer. */
+    @GameTest
+    public void aNexiumStarPaysForShowing(GameTestHelper h) {
+        ServerPlayer player = survivalPlayer(h);
+        Item drawer = BuiltInRegistries.ITEM.getValue(Identifier.parse("nexium:spruce_drawer_2x2"));
+        h.assertTrue(QuestProgress.handIn(player, "nx_drawer") == QuestProgress.Result.NOT_ENOUGH, "lit with nothing in hand");
+        player.getInventory().add(new ItemStack(drawer));
+        h.assertTrue(QuestProgress.handIn(player, "nx_drawer") == QuestProgress.Result.DONE, "a spruce drawer was not taken");
+        h.assertTrue(player.getInventory().countItem(drawer) == 1, "the drawer is gone");
+        h.assertTrue(!QuestProgress.claimed(player).contains("nx_drawer"), "claimed before it was claimed");
+        h.assertTrue(QuestProgress.claim(player, "nx_drawer") == QuestProgress.Result.DONE, "no reward");
+        h.assertTrue(player.getInventory().countItem(ModContent.STARDUST) == 2,
+                player.getInventory().countItem(ModContent.STARDUST) + " stardust");
+        h.assertTrue(QuestProgress.claim(player, "nx_drawer") != QuestProgress.Result.DONE, "paid twice");
+        h.assertTrue(QuestProgress.handIn(player, "nx_iron_barrel") == QuestProgress.Result.LOCKED, "open before chapter II");
+        player.discard();
+        h.succeed();
+    }
+
+    /** With the four gates lit, every star of the four Nexium maps can be lit and claimed. */
+    @GameTest
+    public void everyNexiumStarCanBeLit(GameTestHelper h) {
+        ServerPlayer player = survivalPlayer(h);
+        for (int i = 0; i < 4; i++) walk(h, player, Chart.CHAPTERS.get(i), null);
+        for (Chart.Tab tab : Chart.TABS) {
+            walk(h, player, tab.chapter(), null);
+            for (Chart.Quest quest : tab.chapter().quests()) {
+                h.assertTrue(QuestProgress.lit(player).contains(quest.id()), quest.id() + " is dark");
+                h.assertTrue(QuestProgress.claimed(player).contains(quest.id()), quest.id() + " is unclaimed");
+            }
+        }
+        player.discard();
+        h.succeed();
+    }
+
     /** A tree's own star is lit by the tree growing, so a click does nothing, and its harvests wait for it. */
     @GameTest
     public void aTreesStarIsNotLitByAClick(GameTestHelper h) {
@@ -386,7 +421,7 @@ public class SkiesGameTest {
                 if (quest.keeps()) {
                     int held = ChartItems.held(player.getInventory(), quest.needs());
                     h.assertTrue(held >= quest.count(), quest.id() + " took something: " + held + " left");
-                    continue; // and there is nothing to claim
+                    if (!Chart.paysForShowing(quest)) continue; // and there is nothing to claim
                 }
                 if (quest.id().equals(unclaimed)) continue;
                 QuestProgress.Result claimed = QuestProgress.claim(player, quest.id());

@@ -279,6 +279,8 @@ public class GenSievingPreviews {
         String title = "Sieving";
         boolean deep;
         String deepCount = "";
+        /** Another list on the left, for the sketches of other maps; null for the Sieving ones. */
+        String[][] rows;
 
         Screen() throws IOException {
             big.drawImage(GenTreePreviews.texture("gui/chart/sky"), 0, 0, 1280, 720, null);
@@ -343,7 +345,7 @@ public class GenSievingPreviews {
         void save(String name) throws IOException {
             GenPreviews.panel(g, 4, 4, 132, 352);
             text("STAR CHART", 14, 12, GenPreviews.PEACH);
-            String[][] list = {{"Story", null, null}, {"I. Driftwood", "27/27", "on"}, {"II. Ember", "25/25", "on"},
+            String[][] list = rows != null ? rows : new String[][] {{"Story", null, null}, {"I. Driftwood", "27/27", "on"}, {"II. Ember", "25/25", "on"},
                     {"III. Current", "14/27", "on"}, {"IV. Void", "0/29", null}, {"V. Supernova", "", null}, {"Growth", null, null},
                     {"Star Trees", "9/29", "on"}, {"Production", null, null}, {"Sieving", lit + "/" + total, "on"},
                     {"Storage & Power", null, null}, {"Nexium", "", null}, {"Challenges", null, null}, {"Trophies", "2/15", "on"}};

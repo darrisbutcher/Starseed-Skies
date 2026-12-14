@@ -38,8 +38,8 @@ class SievingTest {
                 assertTrue(find.count() > 0 && find.rewardCount() > 0, find.id());
             }
         });
-        assertEquals(33, Chart.SIEVING.quests().size());
-        assertEquals(24, Chart.DEEP_SIEVING.quests().size());
+        assertEquals(37, Chart.SIEVING.quests().size());
+        assertEquals(26, Chart.DEEP_SIEVING.quests().size());
     }
 
     /** The middles of the wheels and the row of tools only look, and both maps are open from the start. */

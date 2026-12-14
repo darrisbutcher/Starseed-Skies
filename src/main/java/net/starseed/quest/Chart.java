@@ -1,6 +1,7 @@
 package net.starseed.quest;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -19,7 +20,8 @@ public final class Chart {
      * id, or a tag with a leading #; null takes nothing), and then {@code rewardCount} of {@code reward} can be claimed, along with one
      * {@code relic} if it has one: the item the next chapter's first star takes. {@code icon} is the item drawn on the star.
      *
-     * <p>A star that {@code keeps} takes nothing: the player only has to be holding what it asks for, and there is nothing to claim.
+     * <p>A star that {@code keeps} takes nothing: the player only has to be holding what it asks for. Unless it
+     * {@link #paysForShowing pays for that}, there is then nothing to claim.
      * {@code stardust} is how much stardust comes with the reward.
      */
     public record Quest(String id, double x, double y, boolean big, String parent, String icon, String needs, int count, String reward,
@@ -220,7 +222,23 @@ public final class Chart {
     public static final Chapter SIEVING = new Chapter("sieving", sieving());
     public static final Chapter DEEP_SIEVING = new Chapter("deepsieving", deepSieving());
 
-    /** Every map of stars: the story's chapters, the Star Trees and Sieving. */
+    /** A Nexium map, and the name of each of its rows, from the top. */
+    public record Tab(Chapter chapter, List<String> rows) {}
+
+    /** The columns a row of a Nexium map has for its stars, and how far apart they are in units of the screen. */
+    private static final int NEXIUM_COLUMNS = 10, NEXIUM_STEP = 40;
+    /** What the stars that open with each chapter wait for, from the first: the gate of the chapter before. */
+    private static final List<String> GATES = Arrays.asList(null, "gate", "embergate", "currentgate", "voidgate");
+    /** The Nexium stars the rest of their row waits for. No line is drawn from them. */
+    public static final Set<String> HUBS = Set.of("nx_backpack", "nx_nexium_ingot");
+
+    /**
+     * The four maps behind the chart's one Nexium entry, a row for each kind of thing. Every star shows something made, leaves it with the
+     * player and pays stardust. A group of stars opens with a chapter; the stars of a ladder then light one after another.
+     */
+    public static final List<Tab> TABS = List.of(storage(), power(), farms(), gear());
+
+    /** Every map of stars: the story's chapters, the Star Trees, Sieving and Nexium's. */
     public static final List<Chapter> MAPS = maps();
 
     /** What each of the mod's seeds is made from, in the order it goes into a crafting grid. A Starseed has no recipe. */
@@ -270,7 +288,107 @@ public final class Chart {
         maps.add(TREES);
         maps.add(SIEVING);
         maps.add(DEEP_SIEVING);
+        for (Tab tab : TABS) maps.add(tab.chapter());
         return List.copyOf(maps);
+    }
+
+    /** Stars that open with one chapter: a ladder, or a handful in any order. Each entry is a Nexium item and the stardust it pays. */
+    private record Group(int chapter, boolean ladder, String entries) {}
+
+    private static Group ladder(int chapter, String entries) {
+        return new Group(chapter, true, entries);
+    }
+
+    private static Group loose(int chapter, String entries) {
+        return new Group(chapter, false, entries);
+    }
+
+    /** A row of a Nexium map: its groups left to right, with what room there is between them. */
+    private static void shelf(List<Quest> stars, int row, Group... groups) {
+        int size = 0;
+        for (Group group : groups) size += group.entries().split(" ").length;
+        double gap = groups.length < 2 ? 0 : Math.min(1.0, (double) (NEXIUM_COLUMNS - size) / (groups.length - 1));
+        double column = 0;
+        String hub = null;
+        for (Group group : groups) {
+            String before = null;
+            for (String entry : group.entries().split(" ")) {
+                String[] parts = entry.split("\\*");
+                String parent = group.ladder() && before != null ? before : hub != null ? hub : GATES.get(group.chapter() - 1);
+                Quest quest = shown(parts[0], column((int) Math.round(column * NEXIUM_STEP)), row, parent, Integer.parseInt(parts[1]));
+                stars.add(quest);
+                if (quest.big()) hub = quest.id();
+                before = quest.id();
+                column++;
+            }
+            column += gap;
+        }
+    }
+
+    /** A Nexium star. {@code item} is what it shows, or "drawer" for a drawer of any wood and size. */
+    private static Quest shown(String item, double x, double y, String parent, int pays) {
+        String id = "nx_" + item, icon = "nexium:" + (item.equals("drawer") ? "oak_drawer_1x1" : item);
+        String needs = item.equals("drawer") ? "#nexium:drawers" : icon;
+        boolean big = HUBS.contains(id) || item.equals("farm_assembler");
+        return new Quest(id, x, y, big, parent, icon, needs, 1, "starseed_skies:stardust", pays, null, true, 0);
+    }
+
+    private static Tab storage() {
+        List<Quest> stars = new ArrayList<>();
+        shelf(stars, 0, ladder(1, "drawer*2 compacting_drawer*4 drawer_controller*8"), loose(2, "padlock*2 lock_upgrade*2 trash_can*2"),
+                loose(4, "controller_slave*8"));
+        shelf(stars, 1, ladder(2, "iron_capacity_upgrade*2 gold_capacity_upgrade*4 diamond_capacity_upgrade*8 emerald_capacity_upgrade*8 "
+                + "netherite_capacity_upgrade*8 nexium_capacity_upgrade*16"), loose(4, "void_upgrade*8"));
+        shelf(stars, 2, ladder(2, "iron_barrel*2 gold_barrel*4 diamond_barrel*8 emerald_barrel*8 netherite_barrel*8 nexium_barrel*16"));
+        shelf(stars, 3, ladder(1, "storage_connector*2 crafting_terminal*4 disk_drive*4 16k_storage_disk*4 64k_storage_disk*4 "
+                + "256k_storage_disk*8 1m_storage_disk*8 nexium_storage_disk*16"), loose(3, "filtered_connector*4"));
+        shelf(stars, 4, ladder(3, "blank_pattern*4 pattern_encoder*4 autocrafter*4 autocraft_monitor*4"),
+                loose(4, "crafting_storage_tablet*8 dimensional_input*8 dimensional_output*8"));
+        shelf(stars, 5, ladder(2, "iron_fluid_tank*2 gold_fluid_tank*4 diamond_fluid_tank*8 nexium_fluid_tank*16"),
+                loose(3, "fluid_drawer_1x1*4 fluid_intake*4"));
+        return new Tab(new Chapter("storage", List.copyOf(stars)), List.of("drawers", "upgrades", "barrels", "network", "crafting", "tanks"));
+    }
+
+    private static Tab power() {
+        List<Quest> stars = new ArrayList<>();
+        shelf(stars, 0, ladder(2, "combustion_generator*2 nexium_combustion_generator*16"),
+                loose(3, "nexus_furnace*4 power_meter*4 freezer*4 water_spring*8 lava_spring*8"));
+        shelf(stars, 1, ladder(4, "thermal_generator*8 advanced_thermal_generator*8 nexium_thermal_generator*16"));
+        shelf(stars, 2, ladder(4, "solar_panel*8 nexium_solar_panel*16"), ladder(5, "redstone_fuel_rod*16 redstone_reactor*16"));
+        shelf(stars, 3, ladder(3, "iron_battery*4 gold_battery*4 diamond_battery*8 nexium_battery*16"), loose(3, "charging_station*4"));
+        shelf(stars, 4, ladder(3, "iron_cell*4 gold_cell*4 diamond_cell*8 nexium_cell*16"));
+        shelf(stars, 5, ladder(3, "conduit*4 advanced_conduit*8 nexium_conduit*16"),
+                loose(3, "conduit_wrench*4 conduit_speed_upgrade*4 transfer_speed_upgrade*8 basic_filter*4 advanced_filter*4"));
+        return new Tab(new Chapter("power", List.copyOf(stars)), List.of("machines", "thermal", "sun", "batteries", "cells", "conduits"));
+    }
+
+    /** The Farm Assembler builds every farm here, so it stands alone to their left. */
+    private static Tab farms() {
+        List<Quest> stars = new ArrayList<>();
+        stars.add(shown("farm_assembler", column(-130), 2, GATES.get(2), 4));
+        shelf(stars, 0, loose(3, "sugar_cane_farm*4 crop_farm*4 bamboo_farm*4 gourd_farm*4 moss_farm*4 tree_farm*4"));
+        shelf(stars, 1, loose(3, "livestock_farm*4 bee_farm*4 froglight_farm*4 ocean_farm*4 villager_breeder*4"));
+        shelf(stars, 2, loose(3, "captured_mob*2 monster_farm*4 iron_farm*4 slime_farm*4 witch_farm*4 xp_farm*4 hostile_mob_switch*4"));
+        shelf(stars, 3, loose(4, "nether_wart_farm*8 nether_mob_farm*8 piglin_barter*8 zombified_piglin_farm*8 wither_skeleton_farm*8 "
+                + "shulker_farm*8"));
+        shelf(stars, 4, loose(3, "generator_farm*4"), loose(4, "gem_farm*8"));
+        return new Tab(new Chapter("farms", List.copyOf(stars)), List.of("fields", "pens", "monsters", "nether", "works"));
+    }
+
+    private static Tab gear() {
+        List<Quest> stars = new ArrayList<>();
+        shelf(stars, 0, ladder(1, "stone_aiot*2 copper_aiot*2 iron_aiot*4 golden_aiot*4 diamond_aiot*8 netherite_aiot*8 nexium_aiot*16"));
+        shelf(stars, 1, ladder(2, "iron_builder*4 diamond_builder*8 netherite_builder*8 nexium_builder*16"),
+                ladder(3, "iron_jetpack*4 jetpack*8 nexium_jetpack*16"), loose(4, "bedrock_breaker_elixir*8"));
+        shelf(stars, 2, loose(2, "backpack*2"), loose(2, "auto_torch_module*4 restocking_module*8 feeding_module*4 crafting_module*2 "
+                + "compacting_module*4 sort_module*4 magnet_module*4 void_module*8 stacking_module*16"));
+        shelf(stars, 3, loose(5, "nexium_ingot*16 nexium_block*16 nexium_helmet*16 nexium_chestplate*16 nexium_leggings*16 nexium_boots*16 "
+                + "nexium_shield*16 nexium_shears*16"));
+        shelf(stars, 4, loose(5, "nexium_sword*16 nexium_spear*16 nexium_mace*16 nexium_trident*16 nexium_bow*16 nexium_crossbow*16 "
+                + "nexium_dog_armor*16 nexium_horse_armor*16 nexium_nautilus_armor*16"));
+        shelf(stars, 5, loose(1, "magnet*2"), loose(3, "enchanted_grindstone*4 elevator*4 nexus_link_module*8"),
+                loose(4, "reinforced_glass*4 dimensional_anchor*8 temppad*16"), ladder(3, "large_sponge*4 huge_sponge*8 giant_sponge*8"));
+        return new Tab(new Chapter("gear", List.copyOf(stars)), List.of("multitools", "build", "backpack", "armour", "arms", "gadgets"));
     }
 
     /** How far out a Sieving wheel's finds are from its middle, in units of the screen. */
@@ -281,10 +399,11 @@ public final class Chart {
     private static List<Quest> sieving() {
         List<Quest> stars = new ArrayList<>();
         wheel(stars, 0, "sift_gravel", "minecraft:gravel", SieveTable.GRAVEL,
-                new String[] {"flint", "coal", "iron", "copper", "gold", "redstone", "lapis", "amethyst"},
-                new int[] {32, 32, 32, 32, 8, 16, 8, 4});
+                new String[] {"flint", "coal", "iron", "copper", "gold", "redstone", "lapis", "amethyst", "deepslate", "heavycore"},
+                new int[] {32, 32, 32, 32, 8, 16, 8, 4, 16, 1});
         wheel(stars, 1, "sift_sand", "minecraft:sand", SieveTable.SAND,
-                new String[] {"cane", "cactus", "kelp", "bamboo", "pickle", "cocoa"}, new int[] {16, 8, 8, 4, 4, 4});
+                new String[] {"cane", "cactus", "kelp", "bamboo", "pickle", "cocoa", "sponge", "nautilus"},
+                new int[] {16, 8, 8, 4, 4, 4, 4, 1});
         wheel(stars, 2, "sift_dirt", "minecraft:dirt", SieveTable.DIRT,
                 new String[] {"pebble", "wheat", "beetroot", "pumpkin", "melon", "stardust", "berries", "moss"},
                 new int[] {64, 16, 8, 4, 4, 8, 4, 4});
@@ -308,10 +427,10 @@ public final class Chart {
                 new String[] {"oak", "spruce", "birch", "jungle", "acacia", "darkoak", "cherry", "mangrove"},
                 new int[] {4, 4, 4, 4, 4, 4, 4, 4});
         wheel(stars, 1, "sift_soulsand", "minecraft:soul_sand", SieveTable.SOUL_SAND,
-                new String[] {"quartz", "glowstone", "bone", "wart", "crimson", "warped"}, new int[] {32, 16, 16, 16, 4, 4});
+                new String[] {"quartz", "glowstone", "bone", "wart", "crimson", "warped", "breeze"}, new int[] {32, 16, 16, 16, 4, 4, 1});
         wheel(stars, 2, "sift_soulsoil", "minecraft:soul_soil", SieveTable.SOUL_SOIL,
-                new String[] {"gunpowder", "blaze", "weeping", "twisting", "tear", "crimsonnylium", "warpednylium"},
-                new int[] {16, 8, 4, 4, 4, 4, 4});
+                new String[] {"gunpowder", "blaze", "weeping", "twisting", "tear", "crimsonnylium", "warpednylium", "echo"},
+                new int[] {16, 8, 4, 4, 4, 4, 4, 1});
         return List.copyOf(stars);
     }
 
@@ -390,10 +509,19 @@ public final class Chart {
         return null;
     }
 
-    /** Whether a chapter's map can be looked at yet. */
+    /**
+     * Whether a chapter's map can be looked at yet: one of the stars that wait for nothing on it, or for nothing at all, can open. A
+     * chapter of the story has one such star, its first; a Nexium map has one for each group, and any of them shows it.
+     */
     public static boolean unlocked(Chapter chapter, Set<String> lit) {
-        String before = chapter.quests().getFirst().parent();
-        return before == null || lit.contains(before);
+        return chapter.quests().stream().map(Quest::parent)
+                .filter(parent -> parent == null || chapter.quests().stream().noneMatch(quest -> quest.id().equals(parent)))
+                .anyMatch(parent -> parent == null || lit.contains(parent));
+    }
+
+    /** A star that only looks, yet pays for it: the Nexium maps' stars, whose stardust is claimed like any other reward. */
+    public static boolean paysForShowing(Quest quest) {
+        return quest.keeps() && "starseed_skies:stardust".equals(quest.reward());
     }
 
     /**

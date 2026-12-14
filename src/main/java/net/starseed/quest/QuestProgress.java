@@ -59,7 +59,7 @@ public final class QuestProgress {
         }
         lit.add(id);
         player.setAttached(LIT, List.copyOf(lit));
-        if (quest.keeps()) { // the player still has it, so there is nothing to claim
+        if (quest.keeps() && !Chart.paysForShowing(quest)) { // the player still has it, so there is nothing to claim
             Set<String> claimed = claimed(player);
             claimed.add(id);
             player.setAttached(CLAIMED, List.copyOf(claimed));

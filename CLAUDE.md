@@ -46,6 +46,11 @@ Run Gradle one command at a time.
   meshes into the mod.
 - `java tools\GenWiderSievingPreviews.java <minecraft-client.jar> <nexium.jar>` draws the sketches for sieving more materials (no art
   of its own).
+- `java tools\GenNexiumPreviews.java <minecraft-client.jar> <nexium.jar>` draws the sketches of the four Nexium maps (no art of its own).
+- `java tools\GenRareFindPreviews.java <minecraft-client.jar> <nexium.jar>` draws the sketches of the Sieving maps with the rare finds
+  Nexium's stars need (no art of its own).
+- A star may only ask for what a sky world can give. There are no monuments, strongholds, shipwrecks, trial chambers or ancient cities,
+  and no armadillos.
 - `java tools\GenHintPreviews.java <minecraft-client.jar> [nether screenshot]` redraws the fortress arrow's sketches and writes the
   16x16 arrow into the mod.
 - Mob types are on `EntityTypes`, not `EntityType`.
