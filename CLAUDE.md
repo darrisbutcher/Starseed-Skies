@@ -50,6 +50,7 @@ Run Gradle one command at a time.
 - `java tools\GenRareFindPreviews.java <minecraft-client.jar> <nexium.jar>` draws the sketches of the Sieving maps with the rare finds
   Nexium's stars need (no art of its own).
 - `java tools\GenShopPreviews.java <minecraft-client.jar> <nexium.jar>` draws the sketches of the stardust shop (no art of its own).
+- `java tools\GenBountyPreviews.java <minecraft-client.jar> <nexium.jar>` draws the sketch of the bounty board (no art of its own).
 - A star may only ask for what a sky world can give. There are no monuments, strongholds, shipwrecks, trial chambers or ancient cities,
   and no armadillos.
 - `java tools\GenHintPreviews.java <minecraft-client.jar> [nether screenshot]` redraws the fortress arrow's sketches and writes the

@@ -51,6 +51,8 @@ import net.starseed.island.Island;
 import net.nexium.quest.QuestBook;
 import net.nexium.quest.Quests;
 import net.starseed.island.SkyStart;
+import net.starseed.quest.Bounties;
+import net.starseed.quest.BountyBoard;
 import net.starseed.quest.Chart;
 import net.starseed.quest.ChartItems;
 import net.starseed.quest.FortressFinder;
@@ -1011,6 +1013,87 @@ public class SkiesGameTest {
             for (Shop.Ware ware : stall.wares()) {
                 h.assertTrue(BuiltInRegistries.ITEM.containsKey(Identifier.parse(ware.item())), ware.item());
             }
+        }
+        h.succeed();
+    }
+
+    @GameTest
+    public void aFilledBountyPaysAndAnotherTakesItsPlace(GameTestHelper h) {
+        ServerPlayer player = survivalPlayer(h);
+        Inventory inventory = player.getInventory();
+        inventory.clearContent();
+        List<Bounties.Job> board = BountyBoard.jobs(player);
+        h.assertTrue(board.size() == Bounties.SIZE && board.stream().allMatch(job -> job.chapter() == 1), "six first jobs: " + board);
+        h.assertTrue(BountyBoard.jobs(player).equals(board), "the same jobs stay up");
+        Bounties.Job job = board.get(2);
+        Item asked = ChartItems.of(job.item());
+        h.assertTrue(BountyBoard.handIn(player, job.key()) == QuestProgress.Result.NOT_ENOUGH, "with nothing");
+        h.assertTrue(BountyBoard.handIn(player, "minecraft:nether_star*1") == QuestProgress.Result.UNKNOWN, "not on the board");
+        give(inventory, asked, job.count() + 3);
+        h.assertTrue(BountyBoard.handIn(player, job.key()) == QuestProgress.Result.DONE, "filled");
+        h.assertTrue(inventory.countItem(asked) == 3, "took what it asked for");
+        h.assertTrue(inventory.countItem(ModContent.STARDUST) == job.pay(), "paid " + job.pay());
+        List<Bounties.Job> after = BountyBoard.jobs(player);
+        h.assertTrue(!after.get(2).item().equals(job.item()), "another in its place");
+        for (int place = 0; place < Bounties.SIZE; place++) {
+            h.assertTrue(place == 2 || after.get(place).equals(board.get(place)), "the others stay");
+        }
+        h.assertTrue(BountyBoard.filled(player) == 1, "counted");
+        player.discard();
+        h.succeed();
+    }
+
+    @GameTest
+    public void swappingABountyCostsStardust(GameTestHelper h) {
+        ServerPlayer player = survivalPlayer(h);
+        Inventory inventory = player.getInventory();
+        inventory.clearContent();
+        Bounties.Job job = BountyBoard.jobs(player).get(0);
+        inventory.add(new ItemStack(ModContent.STARDUST, 1));
+        h.assertTrue(BountyBoard.swap(player, job.key()) == QuestProgress.Result.NOT_ENOUGH, "it costs 2");
+        inventory.add(new ItemStack(ModContent.STARDUST, 4));
+        h.assertTrue(BountyBoard.swap(player, job.key()) == QuestProgress.Result.DONE, "swapped");
+        h.assertTrue(inventory.countItem(ModContent.STARDUST) == 3, "for 2");
+        h.assertTrue(!BountyBoard.jobs(player).get(0).item().equals(job.item()), "for another thing");
+        h.assertTrue(BountyBoard.swap(player, job.key()) == QuestProgress.Result.UNKNOWN, "it is gone");
+        h.assertTrue(BountyBoard.filled(player) == 0, "a swap fills nothing");
+        player.discard();
+        h.succeed();
+    }
+
+    /** With no slot for the stardust, nothing is taken and the job stays. */
+    @GameTest
+    public void aBountyIsFilledOnlyWhereThereIsRoomToPay(GameTestHelper h) {
+        ServerPlayer player = survivalPlayer(h);
+        Inventory inventory = player.getInventory();
+        inventory.clearContent();
+        // A job for less than a stack, so that handing in can leave its slot taken
+        for (int tries = 0; BountyBoard.jobs(player).get(0).count() >= 64; tries++) {
+            h.assertTrue(tries < 500, "a small job comes up");
+            inventory.add(new ItemStack(ModContent.STARDUST, Bounties.SWAP_COST));
+            BountyBoard.swap(player, BountyBoard.jobs(player).get(0).key());
+        }
+        Bounties.Job job = BountyBoard.jobs(player).get(0);
+        Item asked = ChartItems.of(job.item());
+        for (int slot = 0; slot < 36; slot++) inventory.setItem(slot, new ItemStack(Items.BREAD, 64));
+        inventory.setItem(0, new ItemStack(asked, job.count() + 1));
+        h.assertTrue(BountyBoard.handIn(player, job.key()) == QuestProgress.Result.NO_ROOM, "one is left in the slot");
+        h.assertTrue(inventory.countItem(asked) == job.count() + 1 && BountyBoard.jobs(player).get(0).equals(job), "nothing taken");
+        inventory.setItem(0, new ItemStack(asked, job.count()));
+        h.assertTrue(BountyBoard.handIn(player, job.key()) == QuestProgress.Result.DONE, "the slot is freed");
+        h.assertTrue(inventory.getItem(0).is(ModContent.STARDUST), "into the freed slot: " + inventory.getItem(0));
+        player.discard();
+        h.succeed();
+    }
+
+    private static void give(Inventory inventory, Item item, int count) {
+        for (int left = count; left > 0; left -= 64) inventory.add(new ItemStack(item, Math.min(64, left)));
+    }
+
+    @GameTest
+    public void everyBountyAsksForARealThing(GameTestHelper h) {
+        for (Bounties.Job job : Bounties.JOBS) {
+            h.assertTrue(BuiltInRegistries.ITEM.containsKey(Identifier.parse(job.item())), job.item());
         }
         h.succeed();
     }

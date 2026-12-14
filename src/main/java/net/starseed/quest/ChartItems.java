@@ -30,5 +30,39 @@ public final class ChartItems {
         return count;
     }
 
+    /** Takes up to {@code count} of {@code needs} out of the inventory. */
+    public static void take(Inventory inventory, String needs, int count) {
+        int left = count;
+        for (int slot = 0; slot < inventory.getContainerSize() && left > 0; slot++) {
+            ItemStack stack = inventory.getItem(slot);
+            if (!matches(stack, needs)) continue;
+            int taken = Math.min(left, stack.getCount());
+            stack.shrink(taken);
+            left -= taken;
+        }
+        inventory.setChanged();
+    }
+
+    /**
+     * Whether the main inventory can take {@code count} of {@code goods} once {@code price} of {@code paid} are gone, which may free
+     * slots.
+     */
+    public static boolean roomAfter(Inventory inventory, String paid, int price, ItemStack goods, int count) {
+        int main = inventory.getNonEquipmentItems().size(), left = price, room = 0;
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            ItemStack stack = inventory.getItem(slot);
+            boolean empty = stack.isEmpty();
+            if (left > 0 && matches(stack, paid)) {
+                int taken = Math.min(left, stack.getCount());
+                left -= taken;
+                empty = taken == stack.getCount();
+            }
+            if (slot >= main) continue;
+            if (empty) room += goods.getMaxStackSize();
+            else if (ItemStack.isSameItemSameComponents(stack, goods)) room += goods.getMaxStackSize() - stack.getCount();
+        }
+        return room >= count;
+    }
+
     private ChartItems() {}
 }

@@ -12,7 +12,7 @@ import net.starseed.StarseedSkies;
  */
 public class SavedDataCheck implements ModInitializer {
     private static final List<String> KINDS = List.of("stars_lit", "stars_claimed", "trophies_lit", "trophies_claimed", "farms_had",
-            "star_chart_given");
+            "star_chart_given", "bounty_board", "bounties_filled");
 
     /** The kinds that were not there as the server started, or null if no server has. */
     static volatile List<String> missing;

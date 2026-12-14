@@ -944,6 +944,19 @@ public class GenData {
 
 
     /** The shop's words. What it sells is in src/main/java/net/starseed/quest/Shop.java. */
+    static void bountyWords(Map<String, String> words) {
+        String screen = "screen.starseed_skies.chart.";
+        for (String[] line : new String[][] {{"chapter.bounties", "Bounties"}, {"swap", "Swap"},
+                {"bounty_ready", "Click to hand these in"}, {"bounty_gathering", "Still gathering"},
+                {"bounty_about", "Hand these in and they are used up. A new job takes this one's place."},
+                {"bounty_short", "%s more to gather"}, {"swap_now", "Click to swap this job, for %s stardust"},
+                {"swap_hint", "Swap changes a job you do not want, for %s stardust"},
+                {"swap_hint_short", "Swap: a new job for %s stardust"}, {"filled", "%s bounties filled"},
+                {"filled_one", "%s bounty filled"}}) {
+            words.put(screen + line[0], line[1]);
+        }
+    }
+
     static void shopWords(Map<String, String> words) {
         String screen = "screen.starseed_skies.chart.";
         for (String[] line : new String[][] {{"group.trade", "Trade"}, {"chapter.shop", "Shop"}, {"shop_title", "Stardust Shop"},
@@ -1054,6 +1067,7 @@ public class GenData {
         sievingWords(words);
         nexiumWords(words);
         shopWords(words);
+        bountyWords(words);
         words.put("message.starseed_skies.tree", "Star lit: %s has grown");
         words.put("hud.starseed_skies.fortress", "Fortress");
         words.put("hud.starseed_skies.fortress_blocks", "%s blocks");

@@ -199,5 +199,13 @@ are fixed, everything is on sale from the start, and a price in red is more than
 | Supplies | The saplings of eight woods | 8 each |
 | Supplies | Dirt, gravel, sand, clay, soul sand and soul soil, 64 at a time | 16 to 48 |
 
-Stardust comes from the chart's stars, from sifting dirt and from star leaves broken with a crook.
+Stardust comes from the chart's stars, from the bounty board, from sifting dirt and from star leaves broken with a crook.
+
+## The bounty board
+
+**Bounties**, under Trade, holds six jobs: so many of a thing for so much stardust. Click a job you can fill and the things are
+taken and paid for, and another job takes its place. **Swap** changes a job you do not want, for 2 stardust.
+
+Jobs ask only for what the chapters you have reached can supply, and later chapters bring bigger jobs that pay more: from 4
+stardust in the first to 40 in the last.
 
