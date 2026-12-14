@@ -83,5 +83,4 @@ crook-to-sieve loop, installable as a CurseForge profile.
 - What needs a structure a sky world does not have is sieved: deepslate, heavy cores, sponges, diamond nautilus armor, breeze
   rods and echo shards.
 - Stardust Shop: a page of the chart, under Trade. Keepsakes a sky world cannot give (armor trims, pottery sherds, some discs,
-  the Heart of the Sea) and supplies (rare finds, saplings, blocks to sieve), at fixed prices, all on sale from the start. There
-  is no bounty board.
+  the Heart of the Sea) and supplies (rare finds, saplings, blocks to sieve), at fixed prices, all on sale from the start.
