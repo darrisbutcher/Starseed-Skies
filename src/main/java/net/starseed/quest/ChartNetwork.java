@@ -14,8 +14,9 @@ import net.starseed.island.SkyStart;
 
 /** What passes between the star chart screen and the server. The server decides everything; the screen only asks. */
 public final class ChartNetwork {
-    public static final int OPEN = 0, HAND_IN = 1, CLAIM = 2, TROPHY = 3;
+    public static final int OPEN = 0, HAND_IN = 1, CLAIM = 2, TROPHY = 3, BUY = 4;
 
+    /** {@code quest} is a star's or a slot's id, or for {@link #BUY} the item's. */
     public record Request(int action, String quest) implements CustomPacketPayload {
         public static final Type<Request> TYPE = new Type<>(StarseedSkies.id("chart_request"));
         static final StreamCodec<RegistryFriendlyByteBuf, Request> CODEC = StreamCodec.composite(
@@ -79,6 +80,9 @@ public final class ChartNetwork {
             note = "screen.starseed_skies.chart.no_room";
         }
         if (request.action() == TROPHY && TrophyProgress.claim(player, request.quest()) == QuestProgress.Result.NO_ROOM) {
+            note = "screen.starseed_skies.chart.no_room";
+        }
+        if (request.action() == BUY && ShopSales.buy(player, request.quest()) == QuestProgress.Result.NO_ROOM) {
             note = "screen.starseed_skies.chart.no_room";
         }
         send(player, request.action() == OPEN, note);

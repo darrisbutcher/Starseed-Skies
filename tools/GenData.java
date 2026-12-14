@@ -943,6 +943,65 @@ public class GenData {
     }
 
 
+    /** The shop's words. What it sells is in src/main/java/net/starseed/quest/Shop.java. */
+    static void shopWords(Map<String, String> words) {
+        String screen = "screen.starseed_skies.chart.";
+        for (String[] line : new String[][] {{"group.trade", "Trade"}, {"chapter.shop", "Shop"}, {"shop_title", "Stardust Shop"},
+                {"stall.keepsakes", "Keepsakes"}, {"stall.supplies", "Supplies"}, {"shop_row.trims", "Trims"},
+                {"shop_row.sherds", "Sherds"}, {"shop_row.treasures", "Treasures"}, {"shop_row.finds", "Sieve finds"},
+                {"shop_row.saplings", "Saplings"}, {"shop_row.blocks", "Blocks"}, {"purse", "You have %s stardust"}, {"price", "Price"},
+                {"you_have", "You have %s"}, {"buy", "Click to buy"}, {"short_dust", "%s stardust short"}, {"many", "%s x%s"}}) {
+            words.put(screen + line[0], line[1]);
+        }
+        // Each trim is told by where the sky world would have to find it
+        for (String[] trim : new String[][] {{"sentry", "pillager outposts"}, {"dune", "desert temples"}, {"coast", "shipwrecks"},
+                {"wild", "jungle temples"}, {"ward", "ancient cities"}, {"vex", "woodland mansions"}, {"eye", "strongholds"},
+                {"tide", "ocean monuments"}, {"wayfinder", "trail ruins"}, {"raiser", "trail ruins"}, {"shaper", "trail ruins"},
+                {"host", "trail ruins"}, {"silence", "ancient cities"}, {"flow", "trial chambers"}, {"bolt", "trial chambers"}}) {
+            words.put("shop.starseed_skies." + trim[0] + "_armor_trim_smithing_template",
+                    "From " + trim[1] + ", which a sky world has none of. Seven diamonds and a block copy it.");
+        }
+        for (String sherd : ("angler archer arms_up blade brewer burn danger explorer flow friend guster heart heartbreak howl miner "
+                + "mourner plenty prize scrape sheaf shelter skull snort").split(" ")) {
+            words.put("shop.starseed_skies." + sherd + "_pottery_sherd",
+                    "From ruins a sky world has none of. With bricks or more sherds it makes a decorated pot.");
+        }
+        for (String[] ware : new String[][] {
+                {"music_disc_otherside", "From dungeons, strongholds and ancient cities, which a sky world has none of."},
+                {"music_disc_5", "From ancient cities, in pieces. Here it comes whole."},
+                {"music_disc_relic", "Dug up in trail ruins, which a sky world has none of."},
+                {"music_disc_creator", "From trial chambers, which a sky world has none of."},
+                {"music_disc_creator_music_box", "From trial chambers, which a sky world has none of."},
+                {"music_disc_precipice", "From trial chambers, which a sky world has none of."},
+                {"music_disc_bounce", "From mineshafts, which a sky world has none of."},
+                {"heart_of_the_sea", "From buried treasure, which a sky world has none of. A conduit needs one."},
+                {"deepslate", "Sieved from gravel. Sixteen at a time, for when building will not wait."},
+                {"heavy_core", "Rare in gravel. The heart of a mace."},
+                {"sponge", "Sometimes in sand. Nexium's sponges are made of it."},
+                {"diamond_nautilus_armor", "Rare in sand. Armor for a nautilus, and the start of Nexium's."},
+                {"breeze_rod", "Rare in soul sand. A mace needs one."},
+                {"echo_shard", "Rare in soul soil. Buy one when the sieve is being stubborn."},
+                {"amethyst_shard", "Sometimes in gravel. Four make a block of amethyst."},
+                {"crimson_nylium", "Rare in soul soil. Bone meal grows a crimson forest's plants on it."},
+                {"warped_nylium", "Rare in soul soil. Bone meal grows a warped forest's plants on it."},
+                {"oak_sapling", "Sieved from clay. Here is one right away."},
+                {"spruce_sapling", "Sieved from clay. Four in a square grow a tall one."},
+                {"birch_sapling", "Sieved from clay. Here is one right away."},
+                {"jungle_sapling", "Sieved from clay. Cocoa grows on its wood."},
+                {"acacia_sapling", "Sieved from clay. It grows bent."},
+                {"dark_oak_sapling", "Sieved from clay. It takes four in a square to grow."},
+                {"cherry_sapling", "Sieved from clay. Pink petals when it is grown."},
+                {"mangrove_propagule", "Sieved from clay. Plant it and a mangrove grows."},
+                {"dirt", "A stack of it, ready for the sieve."},
+                {"gravel", "A stack of it, without the hammering."},
+                {"sand", "A stack of it, without the hammering."},
+                {"clay", "A stack of it, ready for the sieve."},
+                {"soul_sand", "A stack of it, without a trip to the Nether."},
+                {"soul_soil", "A stack of it, without hammering soul sand."}}) {
+            words.put("shop.starseed_skies." + ware[0], ware[1]);
+        }
+    }
+
     /** The star chart's words. The stars themselves are in src/main/java/net/starseed/quest/Chart.java. */
     static void chartWords(Map<String, String> words) {
         words.put("key.category.starseed_skies.main", "Starseed Skies");
@@ -994,6 +1053,7 @@ public class GenData {
         treeWords(words);
         sievingWords(words);
         nexiumWords(words);
+        shopWords(words);
         words.put("message.starseed_skies.tree", "Star lit: %s has grown");
         words.put("hud.starseed_skies.fortress", "Fortress");
         words.put("hud.starseed_skies.fortress_blocks", "%s blocks");

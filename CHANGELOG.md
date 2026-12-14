@@ -5,8 +5,14 @@ Pull requests are squash merged, so each one is a single commit on `main`.
 
 ## Unreleased
 
-Chapters III, IV and V of the star chart, **Current**, **Void** and **Supernova**, and the **Star Trees**, **Trophies**, **Sieving**
-and **Nexium** maps.
+Chapters III, IV and V of the star chart, **Current**, **Void** and **Supernova**, the **Star Trees**, **Trophies**, **Sieving**
+and **Nexium** maps, and the **Stardust Shop**.
+
+### Stardust Shop
+
+* **Stardust has somewhere to go.** A Shop page in the star chart, with fixed prices and everything on sale from the start.
+* **Keepsakes** that no sky world can otherwise give: 15 armor trims, all 23 pottery sherds, 7 music discs and the Heart of the Sea.
+* **Supplies:** rare sieve finds, saplings, and the six things to sieve by the stack.
 
 ### Nexium
 
