@@ -6,8 +6,8 @@ import net.starseed.boss.TitanShape;
 
 /**
  * Writes the approved art of the star titan into the mod: the titan and its boulder at 32 pixels to a block, as picked from
- * docs/previews/titan, and the blocks of its altar, arena and trophy at 16 x 16. It paints the model from the same numbers the model is
- * built from, so compile first:
+ * docs/previews/titan, the blocks of its altar, arena and trophy at 16 x 16, and the five chapter stars at 32 x 32. It paints the model
+ * from the same numbers the model is built from, so compile first:
  * {@code .\gradlew.bat compileJava --no-daemon}, then {@code java -cp build\classes\java\main tools\GenTitanArt.java}.
  */
 public class GenTitanArt {
@@ -18,6 +18,8 @@ public class GenTitanArt {
         model(TitanShape.TITAN, "entity/titan_angry", true);
         model(TitanShape.BOULDER, "entity/titan_boulder", false);
         blocks();
+        String[] chapters = {"driftwood", "ember", "current", "void", "supernova"};
+        for (int i = 0; i < chapters.length; i++) save(GenTitanPreviews.chapterStar(i, 32), "item/" + chapters[i] + "_star");
     }
 
     // ---------------------------------------------------------------- the titan and the boulder

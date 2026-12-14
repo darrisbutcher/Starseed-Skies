@@ -67,6 +67,15 @@ public class BossClientTest implements FabricClientGameTest {
                 ((OfferingBlockEntity) level.getBlockEntity(at)).set(new ItemStack(ChartItems.of(offered.get(i))));
             }
         });
+        world.getServer().runOnServer(server -> {
+            ServerPlayer player = server.getPlayerList().getPlayers().get(0);
+            for (String star : Offerings.STARS) player.getInventory().add(new ItemStack(ChartItems.of(star)));
+        });
+        ctx.waitTicks(5);
+        ctx.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
+        ctx.waitTicks(20);
+        ctx.takeScreenshot("boss_stars");
+        ctx.setScreen(() -> null);
         world.getServer().runCommand("gamemode spectator @a");
         world.getServer().runCommand("tp @a 37.5 69 9.5 facing 30.5 65.5 0.5");
         ctx.waitTicks(60);

@@ -454,9 +454,8 @@ public class GenData {
             itemDefinition(block, NS + ":block/" + block);
         }
         itemDefinition("titan_trophy", NS + ":item/titan_trophy");
-        // The chapter stars wear a nether star until their own art is approved
         for (String chapter : new String[] {"driftwood", "ember", "current", "void", "supernova"}) {
-            flatItem(chapter + "_star", "minecraft:item/nether_star");
+            flatItem(chapter + "_star", NS + ":item/" + chapter + "_star");
         }
         // In the inventory both show what they are for
         itemDefinition("dew_barrel", NS + ":block/dew_barrel_full");

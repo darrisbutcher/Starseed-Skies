@@ -1,1 +1,1 @@
-{"parent": "minecraft:item/generated", "textures": {"layer0": "minecraft:item/nether_star"}}
+{"parent": "minecraft:item/generated", "textures": {"layer0": "starseed_skies:item/supernova_star"}}
