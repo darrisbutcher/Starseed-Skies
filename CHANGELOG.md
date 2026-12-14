@@ -8,6 +8,11 @@ Pull requests are squash merged, so each one is a single commit on `main`.
 Chapters III, IV and V of the star chart, **Current**, **Void** and **Supernova**, the **Star Trees**, **Trophies**, **Sieving**
 and **Nexium** maps, and the **Stardust Shop**.
 
+### Fixed
+
+* **Lit stars are kept when the game is restarted.** In 0.1.0 and 0.1.1, quitting the game and starting it again forgot which
+  stars were lit and which rewards had been claimed. Stars lost that way have to be lit again. Trophies were never affected.
+
 ### Stardust Shop
 
 * **Stardust has somewhere to go.** A Shop page in the star chart, with fixed prices and everything on sale from the start.

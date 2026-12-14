@@ -25,6 +25,12 @@ public final class QuestProgress {
     private static final AttachmentType<List<String>> CLAIMED = AttachmentRegistry.create(StarseedSkies.id("stars_claimed"),
             builder -> builder.persistent(Codec.STRING.listOf()).copyOnDeath());
 
+    /**
+     * Called as the mod starts, so that the two lists above are known by then: Fabric throws away saved data whose kind it has not
+     * heard of when it reads a player, and nothing else here runs before that.
+     */
+    public static void register() {}
+
     public static Set<String> lit(ServerPlayer player) {
         return new LinkedHashSet<>(player.getAttachedOrElse(LIT, List.of()));
     }
