@@ -12,7 +12,8 @@ It is written from scratch: don't copy code from Nexium Skyblock. Design: `docs/
 - Preview every new visual at 16x16, 32x32 and 64x64; the owner picks which size goes in the mod.
   (The tools and string mesh are in at 64x64; the seeds, stardust, pebble, logs, leaves and sieve block at 16x16; chapter II's seeds, leaves, Dew Barrel, Crucible and Ember Relic at 16x16; chapter III's Current Relic and Auto Sieve at 16x16; chapter IV's gem trees and Void and Nova Relics at 16x16; chapter V's seed, tree, heart and trophy at 16x16; the four chapter trophies at 16x16; the fortress arrow at
 16x16; the star chart's sky and stars, the Star Chart item, the reward
-marker and the title screen at 32x32; the flint, iron and diamond meshes at 64x64 in the hand and 16x16 in the sieve.)
+marker and the title screen at 32x32; the flint, iron and diamond meshes at 64x64 in the hand and 16x16 in the sieve; the star titan
+at 32x32, its arena, altar and trophy blocks at 16x16 and the five chapter stars at 32x32.)
 - Ask which version a change goes to before bumping `mod_version`.
 - No new release until everything is built (said 2026-12-13): leave `mod_version` alone, merge finished work into `main`, and gather its
   notes under `## Unreleased` in `CHANGELOG.md`.
@@ -51,10 +52,19 @@ Run Gradle one command at a time.
   Nexium's stars need (no art of its own).
 - `java tools\GenShopPreviews.java <minecraft-client.jar> <nexium.jar>` draws the sketches of the stardust shop (no art of its own).
 - `java tools\GenBountyPreviews.java <minecraft-client.jar> <nexium.jar>` draws the sketch of the bounty board (no art of its own).
+- `.\gradlew.bat compileJava` then `java -cp build\classes\java\main tools\GenTitanArt.java` writes the titan's, the arena's and the
+  altar's textures and the chapter stars into the mod. The titan's shape is in `net.starseed.boss.TitanShape`, which the model is
+  built from too.
+- `java tools\GenTitanPreviews.java <minecraft-client.jar> <nexium.jar>` draws the sketches of the star titan, its altar, its arena
+  and its trophy (no art of its own).
 - A star may only ask for what a sky world can give. There are no monuments, strongholds, shipwrecks, trial chambers or ancient cities,
   and no armadillos.
 - `java tools\GenHintPreviews.java <minecraft-client.jar> [nether screenshot]` redraws the fortress arrow's sketches and writes the
   16x16 arrow into the mod.
+- The game test server loads no dimensions from data packs, so `src/gametest` adds the arena to its `flat_all_dimensions` preset. Its
+  world is kept between runs, in `build/run/gameTest/world`.
+- A game test's player cannot be hurt until `hasChangedDimension()` and `handleAcceptPlayerLoad(...)` say a client has arrived.
+- A creature's `hurtMarked` is now `syncVelocity`; `PoseStack` turns with `rotateDegrees(axis, angle)`.
 - Mob types are on `EntityTypes`, not `EntityType`.
 - A flat world's sea level is -63. Fish, squid and drowned go by it: `SurfaceWaterSpawnMixin` and the biome tag
   `more_frequent_drowned_spawns` are why they appear in the Star Sea.

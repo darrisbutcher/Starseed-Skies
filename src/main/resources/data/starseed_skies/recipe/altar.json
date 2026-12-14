@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": [" N ", "SOS", "OOO"], "key": {"N": "nexium:nexium_ingot", "O": "minecraft:obsidian", "S": "starseed_skies:stardust"}, "result": {"id": "starseed_skies:altar"}}

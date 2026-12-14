@@ -10,6 +10,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.starseed.ModContent;
 import net.starseed.StarseedSkies;
+import net.starseed.client.boss.BossClient;
 import net.starseed.quest.ChartNetwork;
 
 public class StarseedSkiesClient implements ClientModInitializer {
@@ -21,6 +22,7 @@ public class StarseedSkiesClient implements ClientModInitializer {
         KeyMappingHelper.registerKeyMapping(STAR_CHART);
         MenuScreens.register(ModContent.AUTO_SIEVE_MENU, AutoSieveScreen::new);
         FortressHint.register();
+        BossClient.register();
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (STAR_CHART.consumeClick()) {
                 if (client.player != null) ClientPlayNetworking.send(new ChartNetwork.Request(ChartNetwork.OPEN, ""));

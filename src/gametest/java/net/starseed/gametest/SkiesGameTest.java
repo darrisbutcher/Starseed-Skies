@@ -76,7 +76,7 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.starseed.world.VoidNetherGenerator;
 
 public class SkiesGameTest {
-    private static ServerPlayer survivalPlayer(GameTestHelper h) {
+    static ServerPlayer survivalPlayer(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         CommonListenerCookie cookie =
                 CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "test-mock-player"), false);
@@ -408,7 +408,7 @@ public class SkiesGameTest {
     }
 
     /** Hands in every star of a chapter that can be reached, and claims all of them but the named one. */
-    private static void walk(GameTestHelper h, ServerPlayer player, Chart.Chapter chapter, String unclaimed) {
+    static void walk(GameTestHelper h, ServerPlayer player, Chart.Chapter chapter, String unclaimed) {
         for (int pass = 0; pass < chapter.quests().size(); pass++) {
             for (Chart.Quest quest : chapter.quests()) {
                 if (!Chart.open(quest, QuestProgress.lit(player))) continue;

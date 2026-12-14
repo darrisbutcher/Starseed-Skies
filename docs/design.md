@@ -86,3 +86,7 @@ crook-to-sieve loop, installable as a CurseForge profile.
   the Heart of the Sea) and supplies (rare finds, saplings, blocks to sieve), at fixed prices, all on sale from the start.
 - Bounty board: a page of the chart, under Trade. Six jobs, each so many of a thing for stardust; a filled one is replaced at
   once; a job can be swapped for 2 stardust. Only what the chapters reached can supply, with bigger, better paid jobs later.
+- Star Titan: a giant of nebula rock, called at an altar ringed with pedestals with a Supernova Heart, four Nether Stars, four
+  Nexium blocks and a star for each of the five story chapters (those stay; the rest is spent). It is fought in an arena in a
+  dimension of its own. Above the Wither: 600 health, angry in the second half. Falling keeps your things; the offerings are lost.
+  The trophy the first time, stardust and rare materials every time, no new gear.

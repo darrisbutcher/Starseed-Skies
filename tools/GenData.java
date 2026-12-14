@@ -71,6 +71,103 @@ public class GenData {
         crucible();
         supernova();
         trophies();
+        boss();
+    }
+
+    /**
+     * The star titan's altar, pedestals, arena blocks and trophy, as drawn in docs/previews/titan. The textures are drawn by
+     * tools/GenTitanArt.java.
+     */
+    static void boss() throws IOException {
+        String t = "\"starseed_skies:block/";
+        // The altar: a foot, a waist and a table with a star set into it and a gold knob at each corner
+        List<String> altar = new ArrayList<>(List.of(box("1 0 1 15 3.5 15 dark"), box("3.5 3.5 3.5 12.5 10.5 12.5 dark"),
+                box("1.5 10.5 1.5 14.5 14 14.5 stone"), lit(box("7 14 3 9 14.3 13 rune")), lit(box("3 14 7 13 14.3 9 rune")),
+                lit(box("7.4 5 12.5 8.6 9.5 12.8 rune")), lit(box("7.4 5 3.2 8.6 9.5 3.5 rune")),
+                lit(box("12.5 5 7.4 12.8 9.5 8.6 rune")), lit(box("3.2 5 7.4 3.5 9.5 8.6 rune"))));
+        for (String knob : new String[] {"1.5 14 1.5 3.5 16 3.5", "12.5 14 1.5 14.5 16 3.5", "1.5 14 12.5 3.5 16 14.5",
+                "12.5 14 12.5 14.5 16 14.5"}) {
+            altar.add(box(knob + " gold"));
+        }
+        String shrine = "{\"parent\": \"minecraft:block/block\", \"textures\": {\"particle\": " + t + "altar_stone\", \"dark\": " + t
+                + "altar_stone\", \"stone\": " + t + "altar_top\", \"rune\": " + t + "altar_rune\", \"gold\": " + t
+                + "trophy_gold\"},\n\"elements\": [\n";
+        model("block/altar", shrine + String.join(",\n", altar) + "]}");
+        model("block/pedestal", shrine + String.join(",\n", box("3 0 3 13 3 13 dark"), box("5.5 3 5.5 10.5 11 10.5 stone"),
+                box("4 11 4 12 14 12 dark"), lit(box("6 14 6 10 14.2 10 rune"))) + "]}");
+        for (String name : new String[] {"altar", "pedestal"}) {
+            state(name, "{\"variants\": {\"\": {\"model\": \"starseed_skies:block/" + name + "\"}}}");
+        }
+
+        simple("arena_rock", "minecraft:block/cube_all", "all", "starseed_skies:block/arena_rock");
+        // The veins and the rings shine: a second skin, at full brightness, that holds only what shines
+        model("block/arena_wall", "{\"parent\": \"minecraft:block/block\", \"textures\": {\"particle\": " + t + "arena_wall\", \"all\": "
+                + t + "arena_wall\", \"glow\": " + t + "arena_wall_glow\"},\n\"elements\": [\n" + cube("#all", 0, ALL_FACES) + ",\n"
+                + cube("#glow", 15, ALL_FACES) + "]}");
+        model("block/arena_ring", "{\"parent\": \"minecraft:block/block\", \"textures\": {\"particle\": " + t + "arena_rock\", \"side\": "
+                + t + "arena_rock\", \"top\": " + t + "arena_ring\", \"glow\": " + t + "arena_ring_glow\"},\n\"elements\": [\n"
+                + cube("#side", 0, ALL_FACES).replace("\"up\": {\"texture\": \"#side\"", "\"up\": {\"texture\": \"#top\"") + ",\n"
+                + cube("#glow", 15, "up") + "]}");
+        model("block/arena_crystal", "{\"parent\": \"minecraft:block/block\", \"textures\": {\"particle\": " + t + "arena_crystal\", "
+                + "\"all\": " + t + "arena_crystal\"},\n\"elements\": [\n" + cube("#all", 15, ALL_FACES) + "]}");
+        for (String name : new String[] {"arena_wall", "arena_ring", "arena_crystal"}) {
+            state(name, "{\"variants\": {\"\": {\"model\": \"starseed_skies:block/" + name + "\"}}}");
+        }
+        titanTrophy();
+    }
+
+    static final String ALL_FACES = "down up north south west east";
+
+    /** A whole block's worth of one texture on the faces named, shining at the given level. */
+    static String cube(String texture, int light, String faces) {
+        List<String> sides = new ArrayList<>();
+        for (String face : faces.split(" ")) {
+            sides.add("\"" + face + "\": {\"texture\": \"" + texture + "\", \"cullface\": \"" + face + "\"}");
+        }
+        return "{\"from\": [0, 0, 0], \"to\": [16, 16, 16], " + (light > 0 ? "\"light_emission\": " + light + ", " : "")
+                + "\"faces\": {" + String.join(", ", sides) + "}}";
+    }
+
+    static String lit(String element) {
+        return element.replace("\"faces\"", "\"light_emission\": 15, \"faces\"");
+    }
+
+    /** The titan in little on a plinth. It faces the way it was set down; in the inventory it is looked at from the front. */
+    static void titanTrophy() throws IOException {
+        List<String> elements = new ArrayList<>(List.of(box("2 0 2 14 3 14 dark"), box("4.5 0.7 14 11.5 2.3 14.4 gold"),
+                box("6 5.5 6.5 10 7 9.5 dark"), box("4.5 7 6 11.5 11 10 rock"), lit(box("7 8 10 9 10 10.5 shine")),
+                lit(box("7.6 7.1 10 8.4 10.9 10.3 shine")), box("6.25 11 7.5 9.75 14 11 rock"), lit(box("7.3 11 5 8.4 15.5 6.2 crystal"))));
+        // The two sides, each as the other's mirror: from x, to x (from the middle), and the rest of the box
+        String[][] sides = {
+                {"1", "3", "3 6.5", "6 9.5", "rock"}, {"4.6", "6", "3 12.6", "3.8 14", "gold"}, {"3.5", "6", "8.5 6", "11.5 10", "rock"},
+                {"4", "5.5", "6.5 7", "8.5 9", "dark"}, {"3.5", "6", "3 6.5", "6.5 10", "rock"}, {"0.4", "1.3", "12.2 10.9", "12.8 11.1",
+                "eye"}, {"4.2", "5.2", "11.5 7", "14 8", "crystal"}};
+        for (String[] side : sides) {
+            double near = Double.parseDouble(side[0]), far = Double.parseDouble(side[1]);
+            String[] low = side[2].split(" "), high = side[3].split(" ");
+            for (double[] x : new double[][] {{8 + near, 8 + far}, {8 - far, 8 - near}}) {
+                String part = box(round(x[0]) + " " + low[0] + " " + low[1] + " " + round(x[1]) + " " + high[0] + " " + high[1] + " "
+                        + side[4]);
+                elements.add(side[4].equals("eye") || side[4].equals("crystal") ? lit(part) : part);
+            }
+        }
+        String t = "\"starseed_skies:block/";
+        model("block/titan_trophy", "{\"parent\": \"minecraft:block/block\", \"textures\": {\"particle\": " + t + "altar_stone\", "
+                + "\"dark\": " + t + "altar_stone\", \"rock\": " + t + "altar_top\", \"gold\": " + t + "trophy_gold\", \"eye\": " + t
+                + "altar_rune\", \"crystal\": " + t + "arena_crystal\", \"shine\": " + t + "titan_shine\"},\n\"elements\": [\n"
+                + String.join(",\n", elements) + "]}");
+        List<String> turns = new ArrayList<>();
+        for (String[] turn : new String[][] {{"south", "0"}, {"west", "90"}, {"north", "180"}, {"east", "270"}}) {
+            turns.add("\"facing=" + turn[0] + "\": {\"model\": \"starseed_skies:block/titan_trophy\", \"y\": " + turn[1] + "}");
+        }
+        state("titan_trophy", "{\"variants\": {" + String.join(", ", turns) + "}}");
+        model("item/titan_trophy", """
+                {"parent": "starseed_skies:block/titan_trophy",
+                 "display": {"gui": {"rotation": [30, 45, 0], "translation": [0, 0, 0], "scale": [0.625, 0.625, 0.625]}}}""");
+    }
+
+    static String round(double value) {
+        return String.valueOf(Math.round(value * 100) / 100.0);
     }
 
     /** Chapter V: the last tree's wood, leaves, seed and heart, and the trophy, as drawn in docs/previews/supernova. */
@@ -353,6 +450,13 @@ public class GenData {
             itemDefinition(block, NS + ":block/" + block + (block.equals("current_trophy") ? "_item" : ""));
         }
         flatItem("supernova_sapling", NS + ":block/supernova_sapling");
+        for (String block : new String[] {"altar", "pedestal", "arena_rock", "arena_wall", "arena_ring", "arena_crystal"}) {
+            itemDefinition(block, NS + ":block/" + block);
+        }
+        itemDefinition("titan_trophy", NS + ":item/titan_trophy");
+        for (String chapter : new String[] {"driftwood", "ember", "current", "void", "supernova"}) {
+            flatItem(chapter + "_star", NS + ":item/" + chapter + "_star");
+        }
         // In the inventory both show what they are for
         itemDefinition("dew_barrel", NS + ":block/dew_barrel_full");
         itemDefinition("crucible", NS + ":block/crucible_lava");
@@ -376,7 +480,8 @@ public class GenData {
 
     static void loot() throws IOException {
         for (String name : new String[] {"star_log", "star_sapling", "stone_sapling", "supernova_log", "supernova_sapling",
-                "supernova_heart", "supernova_trophy", "driftwood_trophy", "ember_trophy", "current_trophy", "void_trophy"}) {
+                "supernova_heart", "supernova_trophy", "driftwood_trophy", "ember_trophy", "current_trophy", "void_trophy", "altar",
+                "pedestal", "titan_trophy"}) {
             table(name, pool("minecraft:survives_explosion", item(NS + ":" + name)));
         }
         table("supernova_leaves",
@@ -512,6 +617,10 @@ public class GenData {
         shaped("supernova_sapling", NS + ":supernova_sapling", Map.of("I", "minecraft:iron_block", "N", "minecraft:nether_star", "C",
                 "minecraft:copper_block", "P", "nexium:compressed_cobblestone", "S", NS + ":star_sapling", "G", "minecraft:gold_block",
                 "D", "minecraft:diamond_block", "T", NS + ":stardust", "E", "minecraft:emerald_block"), "INC", "PSG", "DTE");
+        // The titan's altar and the thirteen posts about it
+        shaped("altar", NS + ":altar", Map.of("N", "nexium:nexium_ingot", "S", NS + ":stardust", "O", "minecraft:obsidian"), " N ", "SOS",
+                "OOO");
+        shaped("pedestal", NS + ":pedestal", Map.of("S", NS + ":stardust", "B", "minecraft:stone_bricks"), " S ", " B ", "BBB");
         // No stronghold can generate in a Starseed world, so the End's door is built
         shaped("end_portal_frame", "minecraft:end_portal_frame", Map.of("B", "minecraft:blaze_rod", "D", "minecraft:diamond",
                 "O", "minecraft:obsidian"), "BDB", "OOO", "OOO");
@@ -544,7 +653,8 @@ public class GenData {
                 NS + ":gold_leaves", NS + ":diamond_leaves", NS + ":emerald_leaves", NS + ":supernova_leaves");
         tag("minecraft/tags/block/mineable/axe", NS + ":sieve", NS + ":dew_barrel");
         tag("minecraft/tags/block/mineable/pickaxe", NS + ":crucible", NS + ":auto_sieve", NS + ":supernova_heart",
-                NS + ":supernova_trophy", NS + ":driftwood_trophy", NS + ":ember_trophy", NS + ":current_trophy", NS + ":void_trophy");
+                NS + ":supernova_trophy", NS + ":driftwood_trophy", NS + ":ember_trophy", NS + ":current_trophy", NS + ":void_trophy",
+                NS + ":altar", NS + ":pedestal", NS + ":titan_trophy");
         // The last chapter's seed star is lit by the seed, or by the heart it grows into
         tag(NS + "/tags/item/supernova", NS + ":supernova_sapling", NS + ":supernova_heart");
         tag(NS + "/tags/block/crucible_heat", "#minecraft:campfires", "#minecraft:fire", "minecraft:lava", "minecraft:torch",
@@ -600,6 +710,30 @@ public class GenData {
                     "biome_source": {"type": "minecraft:multi_noise", "preset": "minecraft:nether"}}},
                   "minecraft:the_end": {"type": "minecraft:the_end", "generator": {"type": "minecraft:noise",
                     "biome_source": {"type": "minecraft:the_end"}, "settings": "minecraft:end"}}}}""");
+        arena();
+    }
+
+    /** Where the titan is fought: a world of its own with nothing in it, under the End's sky. The arena is built by the mod. */
+    static void arena() throws IOException {
+        write("data/" + NS + "/dimension/arena.json", """
+                {"type": "starseed_skies:arena",
+                 "generator": {"type": "minecraft:flat", "settings": {"biome": "minecraft:the_void", "features": false, "lakes": false,
+                   "layers": [], "structure_overrides": []}}}""");
+        write("data/" + NS + "/dimension_type/arena.json", """
+                {"ambient_light": 0.45,
+                 "attributes": {
+                   "minecraft:gameplay/bed_rule": {"can_set_spawn": "never", "can_sleep": "never"},
+                   "minecraft:gameplay/straw_bed_rule": {"can_set_spawn": "never", "can_sleep": "never"},
+                   "minecraft:gameplay/respawn_anchor_works": false,
+                   "minecraft:visual/ambient_light_color": "#8a80b0",
+                   "minecraft:visual/fog_color": "#181030",
+                   "minecraft:visual/sky_color": "#000000",
+                   "minecraft:visual/sky_light_color": "#ac60cd",
+                   "minecraft:visual/sky_light_factor": 0.0},
+                 "coordinate_scale": 1.0, "default_clock": "minecraft:the_end", "has_ceiling": false, "has_ender_dragon_fight": false,
+                 "has_fixed_time": true, "has_skylight": true, "height": 256, "infiniburn": "#minecraft:infiniburn_end",
+                 "logical_height": 256, "min_y": 0, "monster_spawn_block_light_limit": 0, "monster_spawn_light_level": 0,
+                 "skybox": "end"}""");
     }
 
     static String spawns(String category, String... entries) {
@@ -678,6 +812,28 @@ public class GenData {
         words.put("block.starseed_skies.void_trophy", "Void Trophy");
         words.put("message.starseed_skies.trophy", "Trophy earned: %s");
         words.put("message.starseed_skies.new_dawn", "New Dawn %s. Your next Starseed Skies world starts with more.");
+        words.put("block.starseed_skies.altar", "Star Altar");
+        words.put("block.starseed_skies.pedestal", "Star Pedestal");
+        words.put("block.starseed_skies.arena_rock", "Nebula Rock");
+        words.put("block.starseed_skies.arena_wall", "Veined Nebula Rock");
+        words.put("block.starseed_skies.arena_ring", "Ringlight Rock");
+        words.put("block.starseed_skies.arena_crystal", "Nebula Crystal");
+        words.put("block.starseed_skies.titan_trophy", "Titan Trophy");
+        words.put("item.starseed_skies.driftwood_star", "Driftwood Star");
+        words.put("item.starseed_skies.ember_star", "Ember Star");
+        words.put("item.starseed_skies.current_star", "Current Star");
+        words.put("item.starseed_skies.void_star", "Void Star");
+        words.put("item.starseed_skies.supernova_star", "Nova Star");
+        words.put("entity.starseed_skies.star_titan", "Star Titan");
+        words.put("entity.starseed_skies.titan_boulder", "Boulder");
+        words.put("message.starseed_skies.chapter_star", "Every star of a chapter is lit: you have the %s. Keep it for the Star Altar.");
+        words.put("message.starseed_skies.altar.wants", "The altar still wants: %s");
+        words.put("message.starseed_skies.altar.busy", "The titan has already been called.");
+        words.put("message.starseed_skies.altar.peaceful", "Nothing answers on Peaceful.");
+        words.put("message.starseed_skies.altar.nowhere", "Nothing answers from here.");
+        words.put("message.starseed_skies.titan.rises", "The Star Titan rises.");
+        words.put("message.starseed_skies.titan.falls", "The Star Titan falls. You go home in %s seconds.");
+        words.put("message.starseed_skies.titan.struck", "You were struck down, and woke at home with everything you carried.");
         words.put("screen.starseed_skies.auto_sieve.energy", "%s / %s NE");
         words.put("screen.starseed_skies.auto_sieve.rate", "%s NE/t");
         chartWords(words);

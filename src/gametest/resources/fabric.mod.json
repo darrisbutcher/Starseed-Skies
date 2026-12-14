@@ -7,7 +7,7 @@
   "environment": "*",
   "entrypoints": {
     "main": ["net.starseed.gametest.SavedDataCheck"],
-    "fabric-gametest": ["net.starseed.gametest.SkiesGameTest", "net.starseed.gametest.AutoSieveGameTest"],
-    "fabric-client-gametest": ["net.starseed.gametest.client.TitleClientTest", "net.starseed.gametest.client.IslandClientTest", "net.starseed.gametest.client.ChartClientTest", "net.starseed.gametest.client.EmberClientTest", "net.starseed.gametest.client.CurrentClientTest", "net.starseed.gametest.client.VoidClientTest", "net.starseed.gametest.client.SupernovaClientTest", "net.starseed.gametest.client.TrophyClientTest", "net.starseed.gametest.client.TreeClientTest", "net.starseed.gametest.client.CreaturesClientTest", "net.starseed.gametest.client.SievingClientTest", "net.starseed.gametest.client.NexiumClientTest", "net.starseed.gametest.client.ShopClientTest", "net.starseed.gametest.client.BountyClientTest"]
+    "fabric-gametest": ["net.starseed.gametest.SkiesGameTest", "net.starseed.gametest.AutoSieveGameTest", "net.starseed.gametest.BossGameTest"],
+    "fabric-client-gametest": ["net.starseed.gametest.client.TitleClientTest", "net.starseed.gametest.client.IslandClientTest", "net.starseed.gametest.client.ChartClientTest", "net.starseed.gametest.client.EmberClientTest", "net.starseed.gametest.client.CurrentClientTest", "net.starseed.gametest.client.VoidClientTest", "net.starseed.gametest.client.SupernovaClientTest", "net.starseed.gametest.client.TrophyClientTest", "net.starseed.gametest.client.TreeClientTest", "net.starseed.gametest.client.CreaturesClientTest", "net.starseed.gametest.client.SievingClientTest", "net.starseed.gametest.client.NexiumClientTest", "net.starseed.gametest.client.ShopClientTest", "net.starseed.gametest.client.BountyClientTest", "net.starseed.gametest.client.BossClientTest"]
   }
 }

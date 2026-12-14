@@ -63,6 +63,24 @@ Lighting The Void Gate, at the end of the fourth chapter, earns the **Nova Relic
   off the hand sieve. Worlds that already exist do not change. The count is kept in `config/starseed_skies_new_dawn.txt`, so it
   belongs to that installation of the game.
 
+## The Star Titan
+
+A boss for after the story.
+
+- **The altar.** Craft a **Star Altar** (a Nexium ingot, two stardust, four obsidian) and thirteen **Star Pedestals** (a stardust,
+  stone bricks). Eight pedestals go in a ring three blocks round the altar and five further out; flint and steel on an altar that is
+  still short of something shows where.
+- **The offerings.** A Supernova Heart on the altar; four Nether Stars and four Nexium blocks on pedestals; and the five **chapter
+  stars**, one for each chapter of the story, given when every star of that chapter is lit. The heart, the Nether Stars and the
+  blocks are used up. The chapter stars stay where they are, and an empty-handed click on the altar gives back a lost one.
+- **The fight.** Light the altar with flint and steel or a fire charge. Whoever lit it, and anyone within eight blocks, is carried
+  to an arena of its own, so the island is never at risk. The titan has 600 health. It slams a ring of light along the ground (jump
+  it), throws boulders, and below half health turns angry: faster, with rocks falling.
+- **Falling** costs the offerings and nothing else. You wake where you stood, with everything you carried.
+- **Winning** gives each player left standing 64 stardust, 8 diamonds, 8 emeralds, 4 netherite scrap and experience, and the
+  **Titan Trophy** the first time.
+- New Dawn's last star takes a Supernova Heart too, so the titan's is a second one.
+
 ## Life in the Star Sea
 
 A Starseed world has its animals and monsters, by the usual rules of the game: nothing appears within 24 blocks of you, so the small
