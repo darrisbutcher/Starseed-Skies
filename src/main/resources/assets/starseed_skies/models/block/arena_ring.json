@@ -1,0 +1,4 @@
+{"parent": "minecraft:block/block", "textures": {"particle": "starseed_skies:block/arena_rock", "side": "starseed_skies:block/arena_rock", "top": "starseed_skies:block/arena_ring", "glow": "starseed_skies:block/arena_ring_glow"},
+"elements": [
+{"from": [0, 0, 0], "to": [16, 16, 16], "faces": {"down": {"texture": "#side", "cullface": "down"}, "up": {"texture": "#top", "cullface": "up"}, "north": {"texture": "#side", "cullface": "north"}, "south": {"texture": "#side", "cullface": "south"}, "west": {"texture": "#side", "cullface": "west"}, "east": {"texture": "#side", "cullface": "east"}}},
+{"from": [0, 0, 0], "to": [16, 16, 16], "light_emission": 15, "faces": {"up": {"texture": "#glow", "cullface": "up"}}}]}

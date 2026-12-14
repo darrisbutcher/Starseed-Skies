@@ -13,6 +13,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.random.WeightedList;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
@@ -33,6 +36,12 @@ import net.minecraft.world.level.block.sounds.AmbientLeavesBlockSoundPlayer;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.nexium.energy.NexusEnergy;
+import net.starseed.boss.AltarBlock;
+import net.starseed.boss.OfferingBlockEntity;
+import net.starseed.boss.Offerings;
+import net.starseed.boss.PedestalBlock;
+import net.starseed.boss.TitanBoulder;
+import net.starseed.boss.TitanEntity;
 import net.starseed.machine.AutoSieveBlock;
 import net.starseed.machine.AutoSieveBlockEntity;
 import net.starseed.machine.AutoSieveMenu;
@@ -130,6 +139,32 @@ public final class ModContent {
     /** Opens chapter V. The Void Gate hands it out. */
     public static final Item NOVA_RELIC = item("nova_relic", Item::new, new Item.Properties().stacksTo(1).fireResistant());
 
+    // The boss: the altar and pedestals that call the star titan, its arena and its trophy
+    public static final Block ALTAR = block("altar", AltarBlock::new, shrine(7), new Item.Properties().rarity(Rarity.RARE));
+    public static final Block PEDESTAL = block("pedestal", PedestalBlock::new, shrine(4));
+    public static final BlockEntityType<OfferingBlockEntity> OFFERING_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+            StarseedSkies.id("offering"), FabricBlockEntityTypeBuilder.create(OfferingBlockEntity::new, ALTAR, PEDESTAL).build());
+    public static final Block ARENA_ROCK = block("arena_rock", Block::new, arena(SoundType.DEEPSLATE, 0));
+    public static final Block ARENA_WALL = block("arena_wall", Block::new, arena(SoundType.DEEPSLATE, 4));
+    public static final Block ARENA_RING = block("arena_ring", Block::new, arena(SoundType.DEEPSLATE, 9));
+    public static final Block ARENA_CRYSTAL = block("arena_crystal", Block::new, arena(SoundType.AMETHYST, 15));
+    public static final Block TITAN_TROPHY = block("titan_trophy", TrophyBlock::new, BlockBehaviour.Properties.of()
+            .strength(1.5F, 1200.0F).sound(SoundType.METAL).noOcclusion().lightLevel(state -> 10),
+            new Item.Properties().rarity(Rarity.EPIC));
+
+    /** A star for each chapter, in the order of the chart: the altar asks for all five and uses none of them up. */
+    public static final List<Item> CHAPTER_STARS = Offerings.STARS.stream()
+            .map(id -> item(id.substring(id.indexOf(':') + 1), Item::new,
+                    new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.RARE)))
+            .toList();
+
+    public static final EntityType<TitanEntity> TITAN = entity("star_titan",
+            EntityType.Builder.<TitanEntity>of(TitanEntity::new, MobCategory.MONSTER).sized(3.2F, 5.6F).eyeHeight(5.0F).fireImmune()
+                    .clientTrackingRange(10).noLootTable().notInPeaceful());
+    public static final EntityType<TitanBoulder> BOULDER = entity("titan_boulder",
+            EntityType.Builder.<TitanBoulder>of(TitanBoulder::new, MobCategory.MISC).sized(1.2F, 1.2F).clientTrackingRange(8)
+                    .updateInterval(1).noLootTable().noSummon());
+
     public static final Item STARDUST = item("stardust", Item::new, new Item.Properties());
     public static final Item PEBBLE = item("pebble", Item::new, new Item.Properties());
     public static final Item STRING_MESH = item("string_mesh", Item::new, new Item.Properties());
@@ -147,6 +182,21 @@ public final class ModContent {
 
     private static Item.Properties crook(ToolMaterial material) {
         return new Item.Properties().tool(material, BlockTags.LEAVES, 0.0F, -3.0F, 0.0F);
+    }
+
+    private static BlockBehaviour.Properties shrine(int light) {
+        return BlockBehaviour.Properties.of().strength(3.5F, 1200.0F).sound(SoundType.DEEPSLATE).requiresCorrectToolForDrops()
+                .noOcclusion().lightLevel(state -> light);
+    }
+
+    /** The arena's blocks cannot be broken or carried off. */
+    private static BlockBehaviour.Properties arena(SoundType sound, int light) {
+        return BlockBehaviour.Properties.of().strength(-1.0F, 3600000.0F).noLootTable().sound(sound).lightLevel(state -> light);
+    }
+
+    private static <T extends net.minecraft.world.entity.Entity> EntityType<T> entity(String name, EntityType.Builder<T> builder) {
+        ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, StarseedSkies.id(name));
+        return Registry.register(BuiltInRegistries.ENTITY_TYPE, key, builder.build(key));
     }
 
     private static Block trophy(String name) {
@@ -192,6 +242,7 @@ public final class ModContent {
 
     public static void register() {
         NexusEnergy.SIDED.registerForBlockEntity((sieve, side) -> sieve.energy(), AUTO_SIEVE_ENTITY);
+        FabricDefaultAttributeRegistry.register(TITAN, TitanEntity.attributes());
         Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, StarseedSkies.id("main"),
                 CreativeModeTab.builder(CreativeModeTab.Row.TOP, 0)
                         .title(Component.translatable("itemGroup.starseed_skies"))

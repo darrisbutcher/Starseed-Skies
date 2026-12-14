@@ -1,0 +1,6 @@
+{"parent": "minecraft:block/block", "textures": {"particle": "starseed_skies:block/altar_stone", "dark": "starseed_skies:block/altar_stone", "stone": "starseed_skies:block/altar_top", "rune": "starseed_skies:block/altar_rune", "gold": "starseed_skies:block/trophy_gold"},
+"elements": [
+{"from": [3, 0, 3], "to": [13, 3, 13], "faces": {"down": {"texture": "#dark"}, "up": {"texture": "#dark"}, "north": {"texture": "#dark"}, "south": {"texture": "#dark"}, "west": {"texture": "#dark"}, "east": {"texture": "#dark"}}},
+{"from": [5.5, 3, 5.5], "to": [10.5, 11, 10.5], "faces": {"down": {"texture": "#stone"}, "up": {"texture": "#stone"}, "north": {"texture": "#stone"}, "south": {"texture": "#stone"}, "west": {"texture": "#stone"}, "east": {"texture": "#stone"}}},
+{"from": [4, 11, 4], "to": [12, 14, 12], "faces": {"down": {"texture": "#dark"}, "up": {"texture": "#dark"}, "north": {"texture": "#dark"}, "south": {"texture": "#dark"}, "west": {"texture": "#dark"}, "east": {"texture": "#dark"}}},
+{"from": [6, 14, 6], "to": [10, 14.2, 10], "light_emission": 15, "faces": {"down": {"texture": "#rune"}, "up": {"texture": "#rune"}, "north": {"texture": "#rune"}, "south": {"texture": "#rune"}, "west": {"texture": "#rune"}, "east": {"texture": "#rune"}}}]}

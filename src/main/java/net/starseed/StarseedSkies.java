@@ -4,6 +4,8 @@ import net.fabricmc.api.ModInitializer;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
+import net.starseed.boss.Arena;
+import net.starseed.boss.ChapterStars;
 import net.starseed.island.SkyStart;
 import net.starseed.quest.BountyBoard;
 import net.starseed.quest.ChartNetwork;
@@ -36,6 +38,8 @@ public class StarseedSkies implements ModInitializer {
         ChartNetwork.register();
         QuestProgress.register();
         BountyBoard.register();
+        ChapterStars.register();
+        Arena.register();
         FortressFinder.register();
         TrophyProgress.register();
         NexiumBook.register();

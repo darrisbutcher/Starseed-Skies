@@ -30,6 +30,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 import net.starseed.StarseedSkies;
+import net.starseed.boss.ChapterStars;
 import net.starseed.island.SkyStart;
 
 /**
@@ -229,6 +230,7 @@ public final class TrophyProgress {
             server.getPlayerList().getPlayers().forEach(player -> {
                 QuestProgress.noticeTrees(player);
                 update(player);
+                ChapterStars.update(player);
             });
         });
     }

@@ -6,12 +6,20 @@ Pull requests are squash merged, so each one is a single commit on `main`.
 ## Unreleased
 
 Chapters III, IV and V of the star chart, **Current**, **Void** and **Supernova**, the **Star Trees**, **Trophies**, **Sieving**
-and **Nexium** maps, the **Stardust Shop** and the **bounty board**.
+and **Nexium** maps, the **Stardust Shop**, the **bounty board** and a boss, the **Star Titan**.
 
 ### Fixed
 
 * **Lit stars are kept when the game is restarted.** In 0.1.0 and 0.1.1, quitting the game and starting it again forgot which
   stars were lit and which rewards had been claimed. Stars lost that way have to be lit again. Trophies were never affected.
+
+### Star Titan
+
+* **A boss for after the story.** Set a Supernova Heart on a new **Star Altar**, four Nether Stars, four Nexium blocks and five
+  chapter stars on the pedestals round it, and light it.
+* **Five chapter stars,** one for every chapter lit from first star to last.
+* **An arena of its own.** The titan slams, throws boulders and turns angry at half health. Falling there keeps your things.
+* **A Titan Trophy** the first time, and stardust, diamonds, emeralds and netherite scrap every time.
 
 ### Bounty board
 
