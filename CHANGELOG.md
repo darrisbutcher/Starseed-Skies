@@ -3,10 +3,12 @@
 All notable changes to Starseed Skies (mod id `starseed_skies`), newest first. The version is `mod_version` in `gradle.properties`.
 Pull requests are squash merged, so each one is a single commit on `main`.
 
-## Unreleased
+## 0.2.0
 
 Chapters III, IV and V of the star chart, **Current**, **Void** and **Supernova**, the **Star Trees**, **Trophies**, **Sieving**
 and **Nexium** maps, the **Stardust Shop**, the **bounty board** and a boss, the **Star Titan**.
+
+Worlds made with 0.1.1 carry over.
 
 ### Fixed
 
@@ -43,10 +45,9 @@ and **Nexium** maps, the **Stardust Shop**, the **bounty board** and a boss, the
 
 * **Four more things to sieve:** sand, clay, soul sand and soul soil. A hammer now turns sand into clay, and soul sand into soul
   soil. The sieve and the Auto Sieve take all six.
-* **The finds are shared out.** Sugar cane, cactus, kelp and bamboo now come from sand, and more often. New to the sieve: the
-  saplings of the game's woods in clay; sea pickles, cocoa beans and sweet berries; nether quartz, glowstone dust, bone, nether
-  wart, gunpowder, blaze powder, ghast tears and the Nether's fungi, vines and nylium. Clay balls are no longer a find: break a
-  block of hammered clay.
+* **New finds.** Sugar cane, cactus, kelp and bamboo from sand; the saplings of the game's woods from clay; sea pickles, cocoa
+  beans and sweet berries; nether quartz, glowstone dust, bone, nether wart, gunpowder, blaze powder, ghast tears and the
+  Nether's fungi, vines and nylium. For clay balls, break a block of hammered clay.
 * **What the sky could not give:** deepslate and heavy cores from gravel, sponges and diamond nautilus armor from sand, breeze
   rods from soul sand and echo shards from soul soil. With them the Gem Farm, the sponges, the Crafting Storage Tablet and the
   Nexium Mace and Nautilus Armor can be made.
@@ -103,9 +104,8 @@ and **Nexium** maps, the **Stardust Shop**, the **bounty board** and a boss, the
 * **The Current Relic.** The Ember Gate, at the end of the second chapter, now hands it out, and it opens the third. If you claimed
   the Ember Gate in 0.1.1, click it again to get yours.
 * **27 new stars**, from Nexium's Farm Assembler through its farms, conduits, Autocrafter and batteries.
-* **Auto Sieve.** Sifts gravel or dirt by itself, a block every two seconds, with a string mesh and 40 NE/t. It follows Nexium's
-  Machine energy multiplier.
-* **Sugar cane** now turns up, rarely, in sieved dirt.
+* **Auto Sieve.** Sifts by itself, a block every two seconds, with a mesh and 40 NE/t. It follows Nexium's Machine energy
+  multiplier.
 
 ## 0.1.1
 

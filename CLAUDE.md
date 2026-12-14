@@ -15,8 +15,8 @@ It is written from scratch: don't copy code from Nexium Skyblock. Design: `docs/
 marker and the title screen at 32x32; the flint, iron and diamond meshes at 64x64 in the hand and 16x16 in the sieve; the star titan
 at 32x32, its arena, altar and trophy blocks at 16x16 and the five chapter stars at 32x32.)
 - Ask which version a change goes to before bumping `mod_version`.
-- No new release until everything is built (said 2026-12-13): leave `mod_version` alone, merge finished work into `main`, and gather its
-  notes under `## Unreleased` in `CHANGELOG.md`.
+- Between releases, merge finished work into `main` with `mod_version` unchanged and gather its notes under `## Unreleased` in
+  `CHANGELOG.md`. (The hold until everything was built ended with 0.2.0.)
 - Don't send the mod's `.jar` unless asked.
 - Releases are GitHub Releases holding the jar, as in Nexium: merging a new `mod_version` into `main` publishes one (the `release` job
   in `.github/workflows/build.yml`). Raise `mod_version` and add its `## <version>` section to `CHANGELOG.md` with what should ship.
