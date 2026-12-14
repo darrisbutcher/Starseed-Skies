@@ -5,6 +5,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.starseed.island.SkyStart;
+import net.starseed.quest.BountyBoard;
 import net.starseed.quest.ChartNetwork;
 import net.starseed.quest.FortressFinder;
 import net.starseed.quest.NexiumBook;
@@ -34,6 +35,7 @@ public class StarseedSkies implements ModInitializer {
         SkyStart.register();
         ChartNetwork.register();
         QuestProgress.register();
+        BountyBoard.register();
         FortressFinder.register();
         TrophyProgress.register();
         NexiumBook.register();

@@ -53,15 +53,7 @@ public final class QuestProgress {
         if (quest.needs() != null) {
             Inventory inventory = player.getInventory();
             if (ChartItems.held(inventory, quest.needs()) < quest.count()) return Result.NOT_ENOUGH;
-            int left = quest.keeps() ? 0 : quest.count();
-            for (int slot = 0; slot < inventory.getContainerSize() && left > 0; slot++) {
-                ItemStack stack = inventory.getItem(slot);
-                if (!ChartItems.matches(stack, quest.needs())) continue;
-                int taken = Math.min(left, stack.getCount());
-                stack.shrink(taken);
-                left -= taken;
-            }
-            inventory.setChanged();
+            ChartItems.take(inventory, quest.needs(), quest.keeps() ? 0 : quest.count());
         }
         lit.add(id);
         player.setAttached(LIT, List.copyOf(lit));

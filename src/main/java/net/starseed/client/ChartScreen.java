@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Set;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -19,6 +20,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.starseed.StarseedSkies;
+import net.starseed.quest.Bounties;
 import net.starseed.quest.Chart;
 import net.starseed.quest.ChartItems;
 import net.starseed.quest.ChartNetwork;
@@ -30,7 +32,8 @@ import net.starseed.quest.Trophies;
  * The star chart: chapters down the left, the chapter's stars on a map, and the star under the mouse (or the pinned one) along the bottom.
  * Click a chapter to see its map, an open star to hand its items in, a lit one to claim its reward, and right-click to pin. The Star Trees
  * are a map of stars too, a column for each tree, and the Trophies map is a wall of slots in the same frame. Nexium's one entry has four
- * maps behind it, changed by the tabs along the top, and the Shop sells things for stardust on two tabs of its own.
+ * maps behind it, changed by the tabs along the top, the Shop sells things for stardust on two tabs of its own, and the bounty board
+ * holds six jobs that pay it.
  *
  * <p>It is laid out in its own units, each a whole number of screen pixels, so that it fits as drawn (640 by 360 units) even when the game's
  * GUI scale is large. A map that still does not fit is moved by dragging or the wheel.
@@ -43,7 +46,7 @@ public class ChartScreen extends Screen {
     /** How far left of a Nexium map's first star the names of its rows stand. */
     private static final int ROW_NAMES = -102;
     private static final String[][] GROUPS = {{"story", "driftwood", "ember", "current", "void", "supernova"}, {"growth", "trees"},
-            {"production", "sieving", "deepsieving"}, {"storage", "nexium"}, {"challenges", "trophies"}, {"trade", "shop"}};
+            {"production", "sieving", "deepsieving"}, {"storage", "nexium"}, {"challenges", "trophies"}, {"trade", "shop", "bounties"}};
 
     /**
      * The chapter shown, where its map was left and what was pinned, kept while the game runs. Until the map is moved by hand it follows
@@ -55,6 +58,8 @@ public class ChartScreen extends Screen {
     /** Whether the shop is shown instead, and which of its tabs was open last. */
     private static boolean shop;
     private static Shop.Stall stall = Shop.STALLS.getFirst();
+    /** Whether the bounty board is shown instead. */
+    private static boolean board;
     /** The Nexium map that was looked at last. */
     private static Chart.Chapter tab = Chart.TABS.getFirst().chapter();
     private static double panX, panY;
@@ -64,8 +69,10 @@ public class ChartScreen extends Screen {
     private final Set<String> lit = new HashSet<>(), claimed = new HashSet<>();
     private final Set<String> trophies = new HashSet<>(), trophiesClaimed = new HashSet<>();
     private List<Integer> values = List.of();
+    private List<Bounties.Job> jobs = List.of();
+    private int filled;
     private String note = "";
-    /** The thing last asked for in the shop, which is what a note about no room is about. */
+    /** The thing last asked for in the shop, or the job on the board, which is what a note about no room is about. */
     private String bought = "";
     private int dawn;
     /** Screen pixels per unit, GUI units per unit, and the screen's size in units. */
@@ -96,6 +103,7 @@ public class ChartScreen extends Screen {
         if (tabOf(next) != null) tab = next;
         wall = false;
         shop = false;
+        board = false;
         moved = false;
         panX = panY = 0;
     }
@@ -109,7 +117,7 @@ public class ChartScreen extends Screen {
     }
 
     private boolean tabs() {
-        return shop || !wall && tabOf(chapter) != null;
+        return shop || !wall && !board && tabOf(chapter) != null;
     }
 
     /** The tabs along the top: the shop's, or the four Nexium maps. */
@@ -170,10 +178,31 @@ public class ChartScreen extends Screen {
         shop = true;
         stall = next;
         wall = false;
+        board = false;
         moved = false;
         panX = panY = 0;
         note = "";
         clampPan();
+    }
+
+    /** Turns to the bounty board. */
+    private void openBoard() {
+        board = true;
+        shop = false;
+        wall = false;
+        moved = false;
+        panX = panY = 0;
+        note = "";
+        clampPan();
+    }
+
+    private BountyPage.Layout layout() {
+        return BountyPage.Layout.in(mapX1() - mapX0());
+    }
+
+    /** How many of a job's thing the player carries. */
+    private int held(Bounties.Job job) {
+        return ChartItems.held(minecraft.player.getInventory(), job.item());
     }
 
     private int dust() {
@@ -192,6 +221,8 @@ public class ChartScreen extends Screen {
         trophiesClaimed.clear();
         trophiesClaimed.addAll(state.wall().claimed());
         values = state.wall().values();
+        jobs = state.board().jobs().stream().map(Bounties::find).filter(Objects::nonNull).toList();
+        filled = state.board().filled();
     }
 
     /** Whether the pinned star is one that shows the way to a fortress. */
@@ -214,7 +245,28 @@ public class ChartScreen extends Screen {
     }
 
     public String chapter() {
-        return shop ? stall.id() : wall ? "trophies" : chapter.id();
+        return board ? "bounties" : shop ? stall.id() : wall ? "trophies" : chapter.id();
+    }
+
+    /** The keys of the jobs on the bounty board, in their places. */
+    public List<String> jobs() {
+        return jobs.stream().map(Bounties.Job::key).toList();
+    }
+
+    public int bountiesFilled() {
+        return filled;
+    }
+
+    /** The middle of the card in this place on the board, in window pixels. */
+    public int[] bountyInWindow(int place) {
+        int[] card = layout().card(place);
+        return new int[] {(originX() + card[0] + layout().wide() / 2) * scale, (originY() + card[1] + 40) * scale};
+    }
+
+    /** The middle of that card's Swap, in window pixels. */
+    public int[] swapInWindow(int place) {
+        int[] at = layout().swapAt(font, place);
+        return new int[] {(originX() + at[0]) * scale, (originY() + at[1]) * scale};
     }
 
     /** How far a trophy slot has come. */
@@ -287,7 +339,7 @@ public class ChartScreen extends Screen {
 
     /** Whether the list on the left has to draw its lines close together to fit the window. */
     private boolean tight() {
-        return h < 330;
+        return h < 342;
     }
 
     private int sideWidth() {
@@ -319,7 +371,7 @@ public class ChartScreen extends Screen {
 
     private List<Entry> entries() {
         List<Entry> entries = new ArrayList<>();
-        int y = tight() ? 25 : 30, step = tight() ? 12 : 16;
+        int y = tight() ? 25 : 30, step = tight() ? 11 : 16;
         for (String[] group : GROUPS) {
             y += tight() ? 0 : 4; // a small window has no height to spare between the groups
             entries.add(new Entry("group." + group[0], true, y));
@@ -362,6 +414,7 @@ public class ChartScreen extends Screen {
     /** The box round every star of the chapter, measured from the first one: left, top, right, bottom. */
     private int[] bounds() {
         if (shop) return ShopPage.bounds(font, stall);
+        if (board) return layout().bounds();
         // The wall has the rows' names to the left of it and the slots' names under them
         if (wall) return new int[] {-across() / 2 - 47, -NODE / 2 - 3, across() * 4 + across() / 2, down() * 2 + 30};
         int[] box = {0, 0, 0, 0};
@@ -406,7 +459,7 @@ public class ChartScreen extends Screen {
 
     /** Puts the first open star in the middle of a map that does not fit. */
     private void focus() {
-        if (wall || shop) {
+        if (wall || shop || board) {
             panX = panY = 0;
             return;
         }
@@ -453,8 +506,19 @@ public class ChartScreen extends Screen {
         return ShopPage.wareAt(stall, x - originX(), y - originY());
     }
 
+    /** The place on the board of the card under this point, or -1. */
+    private int placeAt(double x, double y) {
+        if (!board || x < mapX0() || x >= mapX1() || y < mapY0() || y >= mapY1()) return -1;
+        int place = layout().at(x - originX(), y - originY());
+        return place < jobs.size() ? place : -1;
+    }
+
+    private boolean onSwap(int place, double x, double y) {
+        return place >= 0 && layout().onSwap(font, place, x - originX(), y - originY());
+    }
+
     private Chart.Quest starAt(double x, double y) {
-        if (wall || shop || x < mapX0() || x >= mapX1() || y < mapY0() || y >= mapY1()) return null;
+        if (wall || shop || board || x < mapX0() || x >= mapX1() || y < mapY0() || y >= mapY1()) return null;
         for (Chart.Quest quest : chapter.quests()) {
             int[] at = centre(quest);
             if (Math.abs(x - at[0]) <= 13 && Math.abs(y - at[1]) <= 13) return quest;
@@ -484,6 +548,17 @@ public class ChartScreen extends Screen {
                 }
                 return true;
             }
+            int place = placeAt(x, y);
+            if (place >= 0) {
+                Bounties.Job job = jobs.get(place);
+                boolean swap = onSwap(place, x, y);
+                if (swap ? dust() >= Bounties.SWAP_COST : held(job) >= job.count()) {
+                    bought = job.key();
+                    note = "";
+                    ClientPlayNetworking.send(new ChartNetwork.Request(swap ? ChartNetwork.SWAP : ChartNetwork.BOUNTY, job.key()));
+                }
+                return true;
+            }
             if (slot != null) {
                 if (waiting(slot)) ClientPlayNetworking.send(new ChartNetwork.Request(ChartNetwork.TROPHY, slot.id()));
                 return true;
@@ -495,13 +570,16 @@ public class ChartScreen extends Screen {
             }
             if (x >= 4 && x < 4 + sideWidth()) {
                 for (Entry entry : entries()) {
-                    if (y < entry.y() - (tight() ? 2 : 3) || y >= entry.y() + (tight() ? 10 : 11)) continue;
+                    if (y < entry.y() - (tight() ? 1 : 3) || y >= entry.y() + (tight() ? 10 : 11)) continue;
                     Chart.Chapter picked = written(entry.key());
-                    if (picked != null && (shop || wall || picked != chapter) && Chart.unlocked(picked, lit)) {
+                    if (picked != null && (shop || wall || board || picked != chapter) && Chart.unlocked(picked, lit)) {
                         open(picked);
+                    } else if (!board && entry.key().equals("chapter.bounties")) {
+                        openBoard();
                     } else if (!wall && entry.key().equals("chapter.trophies")) {
                         wall = true;
                         shop = false;
+                        board = false;
                         moved = false;
                         focus();
                         clampPan();
@@ -595,7 +673,15 @@ public class ChartScreen extends Screen {
         super.extractRenderState(g, mouseX, mouseY, partialTick);
         g.pose().pushMatrix();
         g.pose().scale(factor, factor);
-        if (shop) {
+        if (board) {
+            double x = mouseX / factor, y = mouseY / factor;
+            int hovered = placeAt(x, y);
+            boolean onSwap = onSwap(hovered, x, y);
+            boardMap(g, hovered, onSwap);
+            chapters(g);
+            header(g);
+            if (!jobs.isEmpty()) detail(g, jobs.get(hovered >= 0 ? hovered : readiest()), onSwap);
+        } else if (shop) {
             Shop.Ware hovered = wareAt(mouseX / factor, mouseY / factor);
             shopMap(g, hovered);
             chapters(g);
@@ -617,6 +703,26 @@ public class ChartScreen extends Screen {
             detail(g, hovered != null ? hovered : pin != null ? pin : next());
         }
         g.pose().popMatrix();
+    }
+
+    private void boardMap(GuiGraphicsExtractor g, int hovered, boolean onSwap) {
+        g.enableScissor(mapX0(), mapY0(), mapX1(), mapY1());
+        BountyPage.Layout layout = layout();
+        for (int place = 0; place < jobs.size(); place++) {
+            int[] card = layout.card(place);
+            Bounties.Job job = jobs.get(place);
+            BountyPage.draw(g, font, layout, job, originX() + card[0], originY() + card[1], held(job), place == hovered,
+                    place == hovered && onSwap);
+        }
+        g.disableScissor();
+    }
+
+    /** The place of the first job that can be handed in, which the panel describes when nothing is pointed at, or else the first. */
+    private int readiest() {
+        for (int place = 0; place < jobs.size(); place++) {
+            if (held(jobs.get(place)) >= jobs.get(place).count()) return place;
+        }
+        return 0;
     }
 
     private void shopMap(GuiGraphicsExtractor g, Shop.Ware hovered) {
@@ -775,12 +881,13 @@ public class ChartScreen extends Screen {
             }
             Chart.Chapter each = written(entry.key());
             boolean isWall = entry.key().equals("chapter.trophies"), isShop = entry.key().equals("chapter.shop");
-            boolean open = isWall || isShop || each != null && Chart.unlocked(each, lit);
-            if (shop ? isShop : wall ? isWall : each == chapter) {
-                g.fill(9, entry.y() - (tight() ? 2 : 3), sideWidth() - 2, entry.y() + (tight() ? 10 : 11), 0x3C2FD6CF);
+            boolean isBoard = entry.key().equals("chapter.bounties");
+            boolean open = isWall || isShop || isBoard || each != null && Chart.unlocked(each, lit);
+            if (board ? isBoard : shop ? isShop : wall ? isWall : each == chapter) {
+                g.fill(9, entry.y() - (tight() ? 1 : 3), sideWidth() - 2, entry.y() + (tight() ? 10 : 11), 0x3C2FD6CF);
             }
             g.text(font, words(entry.key()), compact() ? 14 : 18, entry.y(), open ? WHITE : GREY, true);
-            if (open && !isShop) { // the shop has nothing to count
+            if (open && !isShop && !isBoard) { // the shop and the bounty board have nothing to count
                 String count;
                 if (isWall) {
                     count = trophies.size() + "/" + Trophies.SLOTS.size();
@@ -800,6 +907,10 @@ public class ChartScreen extends Screen {
     }
 
     private void header(GuiGraphicsExtractor g) {
+        if (board) {
+            boardHeader(g);
+            return;
+        }
         int x = mapX0() + 12, total = wall ? Trophies.SLOTS.size() : chapter.quests().size();
         int done = wall ? trophies.size() : litIn(chapter);
         if (shop) {
@@ -824,6 +935,48 @@ public class ChartScreen extends Screen {
         if (!room) return;
         g.fill(left, 16, left + bar, 22, 0xFF2A2350);
         g.fill(left, 16, left + bar * done / total, 22, TEAL);
+    }
+
+    /** The board has no progress to show: it counts the jobs filled instead. */
+    private void boardHeader(GuiGraphicsExtractor g) {
+        g.text(font, words("chapter.bounties"), mapX0() + 12, 12, WHITE, true);
+        g.text(font, words("purse", dust()), mapX0() + 12, 24, GREY, true);
+        Component done = words(filled == 1 ? "filled_one" : "filled", filled);
+        g.text(font, done, w - 14 - font.width(done), 17, GREY, true);
+        if (dawn > 0) {
+            Component words = words("new_dawn", dawn);
+            g.text(font, words, w - 14 - font.width(words), 27, GOLD, true);
+        }
+    }
+
+    /** A job on the board: what it pays, whether a click would fill it, and what Swap costs. */
+    private void detail(GuiGraphicsExtractor g, Bounties.Job job, boolean onSwap) {
+        int x = mapX0() + 4, y = h - detailHeight() - 4, text = x + 48, row = y + 53, bottom = y + detailHeight() - 13;
+        int right = x + detailWidth() - 8;
+        ItemStack stack = BountyPage.stack(job);
+        about(g, words("many", stack.getHoverName(), job.count()), description(words("bounty_about"), detailWidth()), stack);
+
+        g.text(font, words("reward"), text, row + 4, GREY, true);
+        int at = text + font.width(words("reward")) + 6;
+        g.item(new ItemStack(ChartItems.of(Shop.STARDUST)), at, row);
+        g.text(font, "x" + job.pay(), at + 19, row + 4, WHITE, true);
+
+        int held = held(job);
+        boolean ready = held >= job.count(), refused = !note.isEmpty() && job.key().equals(bought);
+        Component status = refused ? Component.translatable(note)
+                : ready ? words("bounty_ready") : words("bounty_short", job.count() - held);
+        g.text(font, status, right - font.width(status), row + 4, refused ? ShopPage.SHORT : ready ? TEAL : GREY, true);
+
+        int dust = dust();
+        if (onSwap) {
+            boolean can = dust >= Bounties.SWAP_COST;
+            Component swap = can ? words("swap_now", Bounties.SWAP_COST) : words("short_dust", Bounties.SWAP_COST - dust);
+            g.text(font, swap, text, bottom, can ? WHITE : ShopPage.SHORT, true);
+        } else {
+            Component hint = words("swap_hint", Bounties.SWAP_COST);
+            if (text + font.width(hint) > right) hint = words("swap_hint_short", Bounties.SWAP_COST);
+            g.text(font, hint, text, bottom, GREY, true);
+        }
     }
 
     /** The maps behind the list's one Nexium entry, or the shop's. */

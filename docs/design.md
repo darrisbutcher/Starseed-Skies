@@ -26,7 +26,7 @@ Each quest you finish lights a star; finished chapters become constellations.
 - **Title screen:** nebula and ringed planet with a slow drift, a bobbing island, chunky multicolour logo, few buttons: New Starseed
   World (world setup with the type already picked), Singleplayer, Multiplayer, Options, Quit. It always replaces Minecraft's main menu.
   No Realms. The same sky, sharp, stands behind every menu outside a world.
-- **Quest book:** a star chart. Chapter groups: Story, Growth, Production, Storage and Power, Challenges, and Trade for the shop.
+- **Quest book:** a star chart. Chapter groups: Story, Growth, Production, Storage and Power, Challenges, and Trade for the shop and the bounty board.
   A star is lit by handing its items in (they are used up) and its reward is claimed with a second click. A star that asks to see
   a tool or a machine takes nothing. It opens with N or the
   Star Chart item. The chart only works in
@@ -84,3 +84,5 @@ crook-to-sieve loop, installable as a CurseForge profile.
   rods and echo shards.
 - Stardust Shop: a page of the chart, under Trade. Keepsakes a sky world cannot give (armor trims, pottery sherds, some discs,
   the Heart of the Sea) and supplies (rare finds, saplings, blocks to sieve), at fixed prices, all on sale from the start.
+- Bounty board: a page of the chart, under Trade. Six jobs, each so many of a thing for stardust; a filled one is replaced at
+  once; a job can be swapped for 2 stardust. Only what the chapters reached can supply, with bigger, better paid jobs later.
