@@ -76,3 +76,5 @@ Run Gradle one command at a time.
   for dimensions outside the `minecraft` namespace; `WorldDimensionsMixin` does it for the void Nether.
 - Nexium multiplies what machines use and hold by `machineEnergyMultiplier`, 5 unless changed; generators are not multiplied. Pass
   base costs to `MachineEnergy.scale`: a base of 8 NE/t is what one Combustion Generator (40 NE/t) can run.
+- Fabric throws away saved data (attachments) whose type is not registered yet when it reads a player. Register types as the mod
+  starts, from `onInitialize` (`QuestProgress.register`), and add each to `SavedDataCheck` in the game tests.

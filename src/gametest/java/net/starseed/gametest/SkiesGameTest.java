@@ -963,6 +963,14 @@ public class SkiesGameTest {
         h.succeed();
     }
 
+    /** A star lit before a restart must still be lit after it: see {@link SavedDataCheck}. */
+    @GameTest
+    public void everythingSavedOnAPlayerIsKnownBeforeAnyoneJoins(GameTestHelper h) {
+        h.assertTrue(SavedDataCheck.missing != null, Component.literal("no server start was seen"));
+        h.assertTrue(SavedDataCheck.missing.isEmpty(), Component.literal("not there as the server started: " + SavedDataCheck.missing));
+        h.succeed();
+    }
+
     @GameTest
     public void theShopTakesStardustAndGivesTheThing(GameTestHelper h) {
         ServerPlayer player = survivalPlayer(h);
