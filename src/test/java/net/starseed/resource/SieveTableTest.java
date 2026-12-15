@@ -8,6 +8,20 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class SieveTableTest {
+    /** However many clicks a New Dawn leaves, every one of them moves the heap and the last one empties the sieve. */
+    @Test
+    void everyClickShowsAndTheLastOneSifts() {
+        for (int total = 1; total <= 8; total++) {
+            int shown = 0;
+            for (int click = 1; click < total; click++) {
+                int next = SieveTable.shownAfterClick(shown, total, 8);
+                assertTrue(next > shown && next < 8, total + " clicks, click " + click + " shows " + next + " after " + shown);
+                shown = next;
+            }
+            assertEquals(8, SieveTable.shownAfterClick(shown, total, 8), total + " clicks");
+        }
+    }
+
     @Test
     void luckiestRollFindsEverything() {
         assertEquals(SieveTable.GRAVEL.size(), SieveTable.roll(SieveTable.GRAVEL, () -> 0.0).size());

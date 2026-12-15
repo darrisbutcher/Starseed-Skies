@@ -1,0 +1,1 @@
+{"textures": {"particle": "minecraft:block/dirt", "load": "minecraft:block/dirt"}, "elements": [{"from": [2, 10, 2], "to": [14, 13, 14], "faces": {"down": {"texture": "#load"}, "up": {"texture": "#load"}, "north": {"texture": "#load"}, "south": {"texture": "#load"}, "west": {"texture": "#load"}, "east": {"texture": "#load"}}}]}

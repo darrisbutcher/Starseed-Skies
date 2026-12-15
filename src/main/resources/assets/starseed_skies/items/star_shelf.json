@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "starseed_skies:block/star_shelf_inventory"
+  }
+}

@@ -8,12 +8,14 @@ Click **New Starseed World** on the title screen, or pick the **Starseed Skies**
 ## The first age
 
 1. The chest on your rock holds two Starseeds, bone meal and bread.
-2. Plant a Starseed. Starwood logs are oak logs for every recipe.
+2. Plant a Starseed. Starwood is a wood of its own, with planks, stairs, doors, signs, boats and the rest.
 3. A **crook** (sticks) gets more Starseeds, **stardust** and string from the leaves.
 4. A Starseed with four stardust makes a **Stonebloom Seed**. Its leaves drop pebbles; four make cobblestone.
-5. A **hammer** breaks stone to cobblestone, cobblestone to gravel, gravel to sand, and sand to clay.
+5. A **hammer** breaks stone to cobblestone, cobblestone to gravel, gravel to sand, and sand to clay. Nexium's compressed blocks go the
+   same way, each into the next one pressed as tightly: compressed cobblestone into compressed gravel, and so on up to triple.
 6. A **sieve** with a string mesh: put gravel, sand, dirt or clay in and right-click eight times (fewer after a New Dawn). What each
-   holds, and the better meshes, are under [Sieving](#sieving).
+   holds, and the better meshes, are under [Sieving](#sieving). The heap sinks as you go, and a bar under the crosshair counts while
+   you look at the sieve.
 
 ## The second age
 

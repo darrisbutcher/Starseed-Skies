@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "starseed_skies:block/star_slab"
+    },
+    "type=double": {
+      "model": "starseed_skies:block/star_planks"
+    },
+    "type=top": {
+      "model": "starseed_skies:block/star_slab_top"
+    }
+  }
+}

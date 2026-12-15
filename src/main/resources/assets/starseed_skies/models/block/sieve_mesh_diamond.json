@@ -1,4 +1,4 @@
-{"parent": "minecraft:block/block", "textures": {"particle": "starseed_skies:block/sieve_frame_top", "top": "starseed_skies:block/sieve_frame_top", "side": "starseed_skies:block/sieve_frame_side", "mesh": "starseed_skies:block/sieve_mesh_diamond", "load": "minecraft:block/gravel"},
+{"parent": "minecraft:block/block", "textures": {"particle": "starseed_skies:block/sieve_frame_top", "top": "starseed_skies:block/sieve_frame_top", "side": "starseed_skies:block/sieve_frame_side", "mesh": "starseed_skies:block/sieve_mesh_diamond"},
 "elements": [
 {"from": [0, 0, 0], "to": [2, 10, 2], "faces": {"down": {"uv": [0, 14, 2, 16], "texture": "#side"}, "up": {"texture": "#side"}, "north": {"texture": "#side"}, "south": {"texture": "#side"}, "west": {"texture": "#side"}, "east": {"texture": "#side"}}},
 {"from": [14, 0, 0], "to": [16, 10, 2], "faces": {"down": {"uv": [0, 14, 2, 16], "texture": "#side"}, "up": {"texture": "#side"}, "north": {"texture": "#side"}, "south": {"texture": "#side"}, "west": {"texture": "#side"}, "east": {"texture": "#side"}}},

@@ -38,7 +38,7 @@ public final class Chart {
             star("chest", 1, 0, "start", "minecraft:bread", null, 0, "minecraft:apple", 4),
             star("plant", 2, 0, "chest", "starseed_skies:star_sapling", "starseed_skies:star_log", 1, "minecraft:bone_meal", 4),
             star("logs", 3, 0, "plant", "starseed_skies:star_log", "starseed_skies:star_log", 3, "starseed_skies:star_sapling", 2),
-            star("planks", 4, 0, "logs", "minecraft:oak_planks", "#minecraft:planks", 4, "minecraft:bread", 4),
+            star("planks", 4, 0, "logs", "starseed_skies:star_planks", "#minecraft:planks", 4, "minecraft:bread", 4),
             milestone("crook", 5, 0, "planks", "starseed_skies:wooden_crook", "starseed_skies:wooden_crook", 1,
                     "starseed_skies:star_sapling", 2),
             star("seeds", 5, -1.6, "crook", "starseed_skies:star_leaves", "starseed_skies:star_sapling", 4, "minecraft:bone_meal", 8),

@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -25,7 +26,12 @@ public class StarChartItem extends Item {
             ServerPlayer player = handler.getPlayer();
             if (!SkyStart.isSkies(server) || player.getAttachedOrElse(GIVEN, false)) return;
             // Tried again next time if there is no room
-            if (player.getInventory().add(new ItemStack(chart))) player.setAttached(GIVEN, true);
+            if (player.getInventory().add(new ItemStack(chart))) {
+                player.setAttached(GIVEN, true);
+                // Said once, with whatever key this player has the chart on
+                player.sendSystemMessage(Component.translatable("message.starseed_skies.open_chart",
+                        Component.keybind("key.starseed_skies.star_chart")));
+            }
         });
     }
 

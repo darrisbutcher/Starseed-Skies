@@ -4,6 +4,39 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
+import net.fabricmc.fabric.api.item.v1.BlockTransformerHelper;
+import net.fabricmc.fabric.api.object.builder.v1.block.type.BlockSetTypeBuilder;
+import net.fabricmc.fabric.api.object.builder.v1.block.type.WoodTypeBuilder;
+import net.fabricmc.fabric.api.registry.FlammableBlockRegistry;
+import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.dispenser.BoatDispenseItemBehavior;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProvider;
+import net.minecraft.world.entity.vehicle.boat.Boat;
+import net.minecraft.world.entity.vehicle.boat.ChestBoat;
+import net.minecraft.world.item.BoatItem;
+import net.minecraft.world.item.DoubleHighBlockItem;
+import net.minecraft.world.item.HangingSignItem;
+import net.minecraft.world.item.StandingAndWallBlockItem;
+import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.level.block.ButtonBlock;
+import net.minecraft.world.level.block.CeilingHangingSignBlock;
+import net.minecraft.world.level.block.DispenserBlock;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.FenceBlock;
+import net.minecraft.world.level.block.FenceGateBlock;
+import net.minecraft.world.level.block.PressurePlateBlock;
+import net.minecraft.world.level.block.ShelfBlock;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.StandingSignBlock;
+import net.minecraft.world.level.block.TrapDoorBlock;
+import net.minecraft.world.level.block.WallHangingSignBlock;
+import net.minecraft.world.level.block.WallSignBlock;
+import net.minecraft.world.level.block.entity.BlockEntityTypes;
+import net.minecraft.world.level.block.state.properties.BlockSetType;
+import net.minecraft.world.level.block.state.properties.WoodType;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.particles.ParticleTypes;
@@ -59,7 +92,7 @@ public final class ModContent {
     private static final List<Item> ITEMS = new ArrayList<>();
 
     public static final Block STAR_LOG = block("star_log", RotatedPillarBlock::new,
-            BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LOG));
+            BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LOG), fuel(ContextIntProviders.COOKING_TIME_WOOD_BLOCKS));
     public static final Block STAR_LEAVES = block("star_leaves", p -> new TintedParticleLeavesBlock(0.01F, p),
             BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LEAVES));
     public static final Block STAR_SAPLING = block("star_sapling", p -> new StarSapling(grower("starwood", "starwood_bees"), p),
@@ -70,6 +103,58 @@ public final class ModContent {
             BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_SAPLING));
     public static final Block SIEVE = block("sieve", SieveBlock::new,
             BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_PLANKS).noOcclusion());
+
+    // Starwood's own wood set: everything oak is made into, behaving as oak does
+    public static final BlockSetType STARWOOD_SET = BlockSetTypeBuilder.copyOf(BlockSetType.OAK)
+            .register(StarseedSkies.id("starwood"));
+    public static final WoodType STARWOOD = WoodTypeBuilder.copyOf(WoodType.OAK)
+            .register(StarseedSkies.id("starwood"), STARWOOD_SET);
+    public static final Block STRIPPED_STAR_LOG = wooden("stripped_star_log", RotatedPillarBlock::new, Blocks.STRIPPED_OAK_LOG);
+    public static final Block STAR_WOOD = wooden("star_wood", RotatedPillarBlock::new, Blocks.OAK_WOOD);
+    public static final Block STRIPPED_STAR_WOOD = wooden("stripped_star_wood", RotatedPillarBlock::new, Blocks.STRIPPED_OAK_WOOD);
+    public static final Block STAR_PLANKS = wooden("star_planks", Block::new, Blocks.OAK_PLANKS);
+    public static final Block STAR_STAIRS = wooden("star_stairs",
+            p -> new StairBlock(STAR_PLANKS.defaultBlockState(), p), Blocks.OAK_STAIRS);
+    public static final Block STAR_SLAB = block("star_slab", SlabBlock::new, BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_SLAB),
+            fuel(ContextIntProviders.COOKING_TIME_WOOD_SLABS));
+    public static final Block STAR_FENCE = wooden("star_fence", FenceBlock::new, Blocks.OAK_FENCE);
+    public static final Block STAR_FENCE_GATE = wooden("star_fence_gate", p -> new FenceGateBlock(STARWOOD, p),
+            Blocks.OAK_FENCE_GATE);
+    public static final Block STAR_DOOR = bare("star_door", p -> new DoorBlock(STARWOOD_SET, p),
+            BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_DOOR));
+    public static final Item STAR_DOOR_ITEM = item("star_door", p -> new DoubleHighBlockItem(STAR_DOOR, p),
+            fuel(ContextIntProviders.COOKING_TIME_WOOD_ITEMS_LARGE).useBlockDescriptionPrefix());
+    public static final Block STAR_TRAPDOOR = wooden("star_trapdoor", p -> new TrapDoorBlock(STARWOOD_SET, p),
+            Blocks.OAK_TRAPDOOR);
+    public static final Block STAR_PRESSURE_PLATE = wooden("star_pressure_plate", p -> new PressurePlateBlock(STARWOOD_SET, p),
+            Blocks.OAK_PRESSURE_PLATE);
+    public static final Block STAR_BUTTON = block("star_button", p -> new ButtonBlock(STARWOOD_SET, 30, p),
+            BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_BUTTON), fuel(ContextIntProviders.COOKING_TIME_WOOD_ITEMS_EXTRA_SMALL));
+    public static final Block STAR_SIGN = bare("star_sign", p -> new StandingSignBlock(STARWOOD, p),
+            BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_SIGN));
+    public static final Block STAR_WALL_SIGN = bare("star_wall_sign", p -> new WallSignBlock(STARWOOD, p),
+            onWall(Blocks.OAK_SIGN, STAR_SIGN));
+    public static final Item STAR_SIGN_ITEM = item("star_sign",
+            p -> new StandingAndWallBlockItem(STAR_SIGN, STAR_WALL_SIGN, Direction.DOWN, p),
+            fuel(ContextIntProviders.COOKING_TIME_WOOD_ITEMS_LARGE).stacksTo(16).signText().useBlockDescriptionPrefix());
+    public static final Block STAR_HANGING_SIGN = bare("star_hanging_sign", p -> new CeilingHangingSignBlock(STARWOOD, p),
+            BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_HANGING_SIGN));
+    public static final Block STAR_WALL_HANGING_SIGN = bare("star_wall_hanging_sign", p -> new WallHangingSignBlock(STARWOOD, p),
+            onWall(Blocks.OAK_HANGING_SIGN, STAR_HANGING_SIGN));
+    public static final Item STAR_HANGING_SIGN_ITEM = item("star_hanging_sign",
+            p -> new HangingSignItem(STAR_HANGING_SIGN, STAR_WALL_HANGING_SIGN, p),
+            fuel(ContextIntProviders.COOKING_TIME_HANGING_SIGNS).stacksTo(16).signText().useBlockDescriptionPrefix());
+    public static final Block STAR_SHELF = block("star_shelf", ShelfBlock::new,
+            BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_SHELF), fuel(ContextIntProviders.COOKING_TIME_WOOD_BLOCKS)
+                    .component(DataComponents.CONTAINER, ItemContainerContents.EMPTY));
+    public static final EntityType<Boat> STAR_BOAT_ENTITY = entity("star_boat", boat(
+            (type, level) -> new Boat(type, level, () -> ModContent.STAR_BOAT)));
+    public static final EntityType<ChestBoat> STAR_CHEST_BOAT_ENTITY = entity("star_chest_boat", boat(
+            (type, level) -> new ChestBoat(type, level, () -> ModContent.STAR_CHEST_BOAT)));
+    public static final Item STAR_BOAT = item("star_boat", p -> new BoatItem(STAR_BOAT_ENTITY, p),
+            fuel(ContextIntProviders.COOKING_TIME_BOATS).stacksTo(1));
+    public static final Item STAR_CHEST_BOAT = item("star_chest_boat", p -> new BoatItem(STAR_CHEST_BOAT_ENTITY, p),
+            fuel(ContextIntProviders.COOKING_TIME_BOATS).stacksTo(1));
 
     // Chapter II: the metal trees, and the two blocks that make water and lava
     public static final Block IRON_LEAVES = block("iron_leaves", p -> new TintedParticleLeavesBlock(0.01F, p),
@@ -184,6 +269,43 @@ public final class ModContent {
         return new Item.Properties().tool(material, BlockTags.LEAVES, 0.0F, -3.0F, 0.0F);
     }
 
+    private static Item.Properties fuel(ResourceKey<ContextIntProvider> time) {
+        return new Item.Properties().cookingFuel(time);
+    }
+
+    /** A piece of the wood set that burns as long as a plank block does. */
+    private static Block wooden(String name, Function<BlockBehaviour.Properties, Block> factory, Block oak) {
+        return block(name, factory, BlockBehaviour.Properties.ofFullCopy(oak), fuel(ContextIntProviders.COOKING_TIME_WOOD_BLOCKS));
+    }
+
+    /** A sign on a wall drops what the standing one drops and goes by its name. */
+    private static BlockBehaviour.Properties onWall(Block oak, Block standing) {
+        return BlockBehaviour.Properties.ofFullCopy(oak).overrideLootTable(standing.getLootTable())
+                .overrideDescription(standing.getDescriptionId());
+    }
+
+    private static <T extends net.minecraft.world.entity.Entity> EntityType.Builder<T> boat(EntityType.EntityFactory<T> make) {
+        return EntityType.Builder.of(make, MobCategory.MISC).noLootTable().sized(1.375F, 0.5625F).eyeHeight(0.5625F)
+                .clientTrackingRange(10);
+    }
+
+    /** What fire and hoppers do not learn from a block's own settings. */
+    private static void registerWood() {
+        BlockEntityTypes.SIGN.addValidBlock(STAR_SIGN);
+        BlockEntityTypes.SIGN.addValidBlock(STAR_WALL_SIGN);
+        BlockEntityTypes.HANGING_SIGN.addValidBlock(STAR_HANGING_SIGN);
+        BlockEntityTypes.HANGING_SIGN.addValidBlock(STAR_WALL_HANGING_SIGN);
+        BlockEntityTypes.SHELF.addValidBlock(STAR_SHELF);
+        BlockTransformerHelper.registerStripping(STAR_LOG, STRIPPED_STAR_LOG);
+        BlockTransformerHelper.registerStripping(STAR_WOOD, STRIPPED_STAR_WOOD);
+        FlammableBlockRegistry fire = FlammableBlockRegistry.getDefaultInstance();
+        for (Block log : List.of(STAR_LOG, STRIPPED_STAR_LOG, STAR_WOOD, STRIPPED_STAR_WOOD)) fire.add(log, 5, 5);
+        for (Block boards : List.of(STAR_PLANKS, STAR_STAIRS, STAR_SLAB, STAR_FENCE, STAR_FENCE_GATE)) fire.add(boards, 5, 20);
+        fire.add(STAR_SHELF, 30, 20);
+        DispenserBlock.registerBehavior(STAR_BOAT, new BoatDispenseItemBehavior(STAR_BOAT_ENTITY));
+        DispenserBlock.registerBehavior(STAR_CHEST_BOAT, new BoatDispenseItemBehavior(STAR_CHEST_BOAT_ENTITY));
+    }
+
     private static BlockBehaviour.Properties shrine(int light) {
         return BlockBehaviour.Properties.of().strength(3.5F, 1200.0F).sound(SoundType.DEEPSLATE).requiresCorrectToolForDrops()
                 .noOcclusion().lightLevel(state -> light);
@@ -223,10 +345,15 @@ public final class ModContent {
 
     private static Block block(String name, Function<BlockBehaviour.Properties, Block> factory, BlockBehaviour.Properties properties,
             Item.Properties itemProperties) {
-        ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, StarseedSkies.id(name));
-        Block block = Registry.register(BuiltInRegistries.BLOCK, key, factory.apply(properties.setId(key)));
+        Block block = bare(name, factory, properties);
         item(name, p -> new BlockItem(block, p), itemProperties.useBlockDescriptionPrefix());
         return block;
+    }
+
+    /** A block with no item of its own name: a door's and a sign's are of other kinds. */
+    private static Block bare(String name, Function<BlockBehaviour.Properties, Block> factory, BlockBehaviour.Properties properties) {
+        ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, StarseedSkies.id(name));
+        return Registry.register(BuiltInRegistries.BLOCK, key, factory.apply(properties.setId(key)));
     }
 
     private static Item item(String name, Function<Item.Properties, Item> factory, Item.Properties properties) {
@@ -242,6 +369,7 @@ public final class ModContent {
 
     public static void register() {
         NexusEnergy.SIDED.registerForBlockEntity((sieve, side) -> sieve.energy(), AUTO_SIEVE_ENTITY);
+        registerWood();
         FabricDefaultAttributeRegistry.register(TITAN, TitanEntity.attributes());
         Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, StarseedSkies.id("main"),
                 CreativeModeTab.builder(CreativeModeTab.Row.TOP, 0)

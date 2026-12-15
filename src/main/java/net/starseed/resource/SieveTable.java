@@ -83,6 +83,15 @@ public final class SieveTable {
     /** Every table, in the order the sieve's materials come. */
     public static final List<List<Drop>> ALL = List.of(GRAVEL, SAND, DIRT, CLAY, SOUL_SAND, SOUL_SOIL);
 
+    /**
+     * How far through its block the sieve shows after one more click, in steps out of {@code steps}, from how far it showed before; the
+     * block is done at {@code steps}. It takes {@code total} clicks, no more than there are steps, so each click shows.
+     */
+    public static int shownAfterClick(int shown, int total, int steps) {
+        int made = (shown * total + steps - 1) / steps + 1;
+        return made < total ? made * steps / total : steps;
+    }
+
     /** Every drop rolls on its own; {@code random} gives numbers from 0 (included) to 1. */
     public static List<String> roll(List<Drop> drops, DoubleSupplier random) {
         return roll(drops, 1.0, random);
