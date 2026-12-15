@@ -19,12 +19,14 @@ public class GenData {
     /** What a sieve takes, each named as its block is. */
     static final String[] LOADS = {"gravel", "sand", "dirt", "clay", "soul_sand", "soul_soil"};
     static final Path RES = Path.of("src/main/resources");
+    static final int SIEVE_STEPS = 8;
 
     public static void main(String[] args) throws IOException {
         blockModels();
         itemModels();
         loot();
         recipes();
+        woodSet();
         tags();
         world();
         lang();
@@ -46,21 +48,25 @@ public class GenData {
         simple("star_sapling", "minecraft:block/cross", "cross", "starseed_skies:block/star_sapling");
         simple("stone_sapling", "minecraft:block/cross", "cross", "starseed_skies:block/stone_sapling");
 
-        // What a variant leaves out it takes any value of: how far the sifting is, and the tier of a mesh that is not there
-        List<String> variants = new ArrayList<>();
-        List<String> loads = new ArrayList<>(List.of("empty"));
-        loads.addAll(List.of(LOADS));
-        for (String load : loads) {
-            String loaded = load.equals("empty") ? "" : "_" + load;
-            variants.add("\"mesh=false,load=" + load + "\": {\"model\": \"starseed_skies:block/sieve" + loaded + "\"}");
-            sieveModel("sieve" + loaded, null, load);
-            for (String tier : TIERS) {
-                String name = "sieve_mesh" + suffix(tier) + loaded;
-                variants.add("\"mesh=true,tier=" + tier + ",load=" + load + "\": {\"model\": \"starseed_skies:block/" + name + "\"}");
-                sieveModel(name, tier, load);
+        // The frame and mesh make one part and the heap another, which stands lower the further the sifting is
+        List<String> parts = new ArrayList<>();
+        sieveModel("sieve", null);
+        parts.add("{\"when\": {\"mesh\": \"false\"}, \"apply\": {\"model\": \"starseed_skies:block/sieve\"}}");
+        for (String tier : TIERS) {
+            String name = "sieve_mesh" + suffix(tier);
+            sieveModel(name, tier);
+            parts.add("{\"when\": {\"mesh\": \"true\", \"tier\": \"" + tier + "\"}, \"apply\": {\"model\": "
+                    + "\"starseed_skies:block/" + name + "\"}}");
+        }
+        for (String load : LOADS) {
+            for (int progress = 0; progress < SIEVE_STEPS; progress++) {
+                String name = "sieve_heap_" + load + "_" + progress;
+                heapModel(name, load, progress);
+                parts.add("{\"when\": {\"load\": \"" + load + "\", \"progress\": \"" + progress + "\"}, \"apply\": "
+                        + "{\"model\": \"starseed_skies:block/" + name + "\"}}");
             }
         }
-        state("sieve", "{\"variants\": {\n" + String.join(",\n", variants) + "}}");
+        state("sieve", "{\"multipart\": [\n" + String.join(",\n", parts) + "]}");
         autoSieve();
 
         for (String grown : BLOOMS) {
@@ -386,7 +392,7 @@ public class GenData {
                 + "\"elements\": [\n" + String.join(",\n", elements) + "]}");
     }
 
-    static void sieveModel(String name, String tier, String load) throws IOException {
+    static void sieveModel(String name, String tier) throws IOException {
         List<String> elements = new ArrayList<>();
         for (int[] leg : new int[][] {{0, 0}, {14, 0}, {0, 14}, {14, 14}}) {
             // The underside of a leg shows its stone shoe
@@ -399,14 +405,20 @@ public class GenData {
                     .replace("\"up\": {\"texture\": \"#side\"", "\"up\": {\"texture\": \"#top\""));
         }
         if (tier != null) elements.add(box(2, 10, 2, 14, 10, 14, "#mesh"));
-        if (!load.equals("empty")) elements.add(box(2, 10, 2, 14, 14, 14, "#load"));
-        String loadTexture = "minecraft:block/" + (load.equals("empty") ? "gravel" : load);
         model("block/" + name, "{\"parent\": \"minecraft:block/block\", \"textures\": {"
                 + "\"particle\": \"starseed_skies:block/sieve_frame_top\", "
                 + "\"top\": \"starseed_skies:block/sieve_frame_top\", \"side\": \"starseed_skies:block/sieve_frame_side\", "
                 + "\"mesh\": \"starseed_skies:block/sieve_mesh" + suffix(tier == null ? "string" : tier)
-                + "\", \"load\": \"" + loadTexture + "\"},\n"
+                + "\"},\n"
                 + "\"elements\": [\n" + String.join(",\n", elements) + "]}");
+    }
+
+    /** The heap on a sieve's mesh: four pixels deep when it is loaded, and half a pixel less for each eighth sifted. */
+    static void heapModel(String name, String load, int progress) throws IOException {
+        String top = progress % 2 == 0 ? Integer.toString(14 - progress / 2) : (13 - progress / 2) + ".5";
+        String heap = box(2, 10, 2, 14, 14, 14, "#load").replace("\"to\": [14, 14, 14]", "\"to\": [14, " + top + ", 14]");
+        model("block/" + name, "{\"textures\": {\"particle\": \"minecraft:block/" + load + "\", "
+                + "\"load\": \"minecraft:block/" + load + "\"}, \"elements\": [" + heap + "]}");
     }
 
     static String box(int x1, int y1, int z1, int x2, int y2, int z2, String texture) {
@@ -637,12 +649,92 @@ public class GenData {
                         + "\"], \"key\": {" + keys + "}, \"result\": {\"id\": \"" + result + "\"}}");
     }
 
+    // ---- Starwood's own wood set
+
+    /** The pieces of the set that are one block with one name, and the names players read. */
+    static final String[][] WOOD = {{"stripped_star_log", "Stripped Starwood Log"}, {"star_wood", "Starwood Wood"},
+            {"stripped_star_wood", "Stripped Starwood Wood"}, {"star_planks", "Starwood Planks"}, {"star_stairs", "Starwood Stairs"},
+            {"star_slab", "Starwood Slab"}, {"star_fence", "Starwood Fence"}, {"star_fence_gate", "Starwood Fence Gate"},
+            {"star_door", "Starwood Door"}, {"star_trapdoor", "Starwood Trapdoor"},
+            {"star_pressure_plate", "Starwood Pressure Plate"}, {"star_button", "Starwood Button"}, {"star_sign", "Starwood Sign"},
+            {"star_hanging_sign", "Starwood Hanging Sign"}, {"star_shelf", "Starwood Shelf"}};
+
+    /** Drops and recipes, as oak's are. */
+    static void woodSet() throws IOException {
+        for (String[] piece : WOOD) {
+            String name = piece[0], id = NS + ":" + name;
+            switch (name) {
+                case "star_slab" -> write("data/" + NS + "/loot_table/blocks/" + name + ".json", "{\"type\": \"minecraft:block\", "
+                        + "\"pools\": [{\"rolls\": 1, \"entries\": [{\"type\": \"minecraft:item\", \"name\": \"" + id + "\", "
+                        + "\"modifier\": [{\"type\": \"minecraft:set_count\", \"count\": 2, \"condition\": {\"type\": "
+                        + "\"minecraft:match_block\", \"blocks\": \"" + id + "\", \"state\": {\"type\": \"double\"}}}, "
+                        + "{\"type\": \"minecraft:explosion_decay\"}]}]}]}");
+                case "star_door" -> table(name, pool("minecraft:survives_explosion", "{\"type\": \"minecraft:item\", \"name\": \"" + id
+                        + "\", \"condition\": {\"type\": \"minecraft:match_block\", \"blocks\": \"" + id
+                        + "\", \"state\": {\"half\": \"lower\"}}}"));
+                default -> table(name, pool("minecraft:survives_explosion", item(id)));
+            }
+        }
+
+        String planks = NS + ":star_planks", log = NS + ":star_log", stripped = NS + ":stripped_star_log";
+        Map<String, String> boards = Map.of("P", planks);
+        shapeless("star_planks", planks, 4, "#" + NS + ":starwood_logs");
+        shaped("star_wood", NS + ":star_wood", 3, Map.of("L", log), "LL", "LL");
+        shaped("stripped_star_wood", NS + ":stripped_star_wood", 3, Map.of("L", stripped), "LL", "LL");
+        shaped("star_stairs", NS + ":star_stairs", 4, boards, "P  ", "PP ", "PPP");
+        shaped("star_slab", NS + ":star_slab", 6, boards, "PPP");
+        shaped("star_fence", NS + ":star_fence", 3, Map.of("P", planks, "S", "minecraft:stick"), "PSP", "PSP");
+        shaped("star_fence_gate", NS + ":star_fence_gate", 1, Map.of("P", planks, "S", "minecraft:stick"), "SPS", "SPS");
+        shaped("star_door", NS + ":star_door", 3, boards, "PP", "PP", "PP");
+        shaped("star_trapdoor", NS + ":star_trapdoor", 2, boards, "PPP", "PPP");
+        shaped("star_pressure_plate", NS + ":star_pressure_plate", 1, boards, "PP");
+        shapeless("star_button", NS + ":star_button", 1, planks);
+        shaped("star_sign", NS + ":star_sign", 3, Map.of("P", planks, "S", "minecraft:stick"), "PPP", "PPP", " S ");
+        shaped("star_hanging_sign", NS + ":star_hanging_sign", 6, Map.of("L", stripped, "C", "minecraft:iron_chain"),
+                "C C", "LLL", "LLL");
+        shaped("star_shelf", NS + ":star_shelf", 6, Map.of("L", stripped), "LLL", "   ", "LLL");
+        shaped("star_boat", NS + ":star_boat", 1, boards, "P P", "PPP");
+        shapeless("star_chest_boat", NS + ":star_chest_boat", 1, "minecraft:chest", NS + ":star_boat");
+
+        // Nexium asks for oak by name, and Starwood stands in for it: its drawers, and its ways back to planks
+        String slab = NS + ":star_slab", stairs = NS + ":star_stairs";
+        Map<String, String> drawer = Map.of("P", planks, "S", slab);
+        shaped("oak_drawer_1x1_from_starwood", "nexium:oak_drawer_1x1", 1, drawer, "PSP", "S S", "PSP");
+        shaped("oak_drawer_1x2_from_starwood", "nexium:oak_drawer_1x2", 2, drawer, "PSP", "PPP", "PSP");
+        shaped("oak_drawer_2x2_from_starwood", "nexium:oak_drawer_2x2", 4, drawer, "SPS", "PPP", "SPS");
+        shaped("star_planks_from_slabs", planks, 1, Map.of("S", slab), "SS");
+        shapeless("star_planks_from_stairs", planks, 3, stairs, stairs, stairs, stairs);
+    }
+
+    static void shaped(String name, String result, int count, Map<String, String> key, String... pattern) throws IOException {
+        shaped(name, result, key, pattern);
+        Path file = RES.resolve("data/" + NS + "/recipe/" + name + ".json");
+        Files.writeString(file, Files.readString(file).replace("\"id\": \"" + result + "\"}}",
+                "\"id\": \"" + result + "\", \"count\": " + count + "}}"), StandardCharsets.UTF_8);
+    }
+
+    static void shapeless(String name, String result, int count, String... ingredients) throws IOException {
+        write("data/" + NS + "/recipe/" + name + ".json", "{\"type\": \"minecraft:crafting_shapeless\", \"category\": \"misc\", "
+                + "\"ingredients\": [\"" + String.join("\", \"", ingredients) + "\"], \"result\": {\"id\": \"" + result
+                + "\", \"count\": " + count + "}}");
+    }
+
     // ---- tags
 
     static void tags() throws IOException {
-        // Star logs are oak logs, so they make oak planks and everything that follows from them
+        // Starwood is a wood of its own, listed wherever oak is. Supernova logs are oak logs.
         for (String kind : new String[] {"block", "item"}) {
-            tag("minecraft/tags/" + kind + "/oak_logs", NS + ":star_log", NS + ":supernova_log");
+            tag("minecraft/tags/" + kind + "/oak_logs", NS + ":supernova_log");
+            tag(NS + "/tags/" + kind + "/starwood_logs", NS + ":star_log", NS + ":star_wood", NS + ":stripped_star_log",
+                    NS + ":stripped_star_wood");
+            tag("minecraft/tags/" + kind + "/logs_that_burn", "#" + NS + ":starwood_logs");
+            for (String[] shared : new String[][] {{"planks", "star_planks"}, {"wooden_stairs", "star_stairs"},
+                    {"wooden_slabs", "star_slab"}, {"wooden_fences", "star_fence"}, {"fence_gates", "star_fence_gate"},
+                    {"wooden_doors", "star_door"}, {"wooden_trapdoors", "star_trapdoor"},
+                    {"wooden_pressure_plates", "star_pressure_plate"}, {"wooden_buttons", "star_button"},
+                    {"wooden_shelves", "star_shelf"}}) {
+                tag("minecraft/tags/" + kind + "/" + shared[0], NS + ":" + shared[1]);
+            }
             tag("minecraft/tags/" + kind + "/leaves", NS + ":star_leaves", NS + ":stone_leaves", NS + ":iron_leaves", NS + ":copper_leaves",
                     NS + ":gold_leaves", NS + ":diamond_leaves", NS + ":emerald_leaves", NS + ":supernova_leaves");
             tag("minecraft/tags/" + kind + "/saplings", NS + ":star_sapling", NS + ":stone_sapling", NS + ":iron_sapling",
@@ -661,6 +753,15 @@ public class GenData {
                 "minecraft:wall_torch", "minecraft:soul_torch", "minecraft:soul_wall_torch", "minecraft:copper_torch",
                 "minecraft:copper_wall_torch");
         tag(NS + "/tags/item/crooks", NS + ":wooden_crook", NS + ":stone_crook");
+        tag("minecraft/tags/block/standing_signs", NS + ":star_sign");
+        tag("minecraft/tags/block/wall_signs", NS + ":star_wall_sign");
+        tag("minecraft/tags/block/ceiling_hanging_signs", NS + ":star_hanging_sign");
+        tag("minecraft/tags/block/wall_hanging_signs", NS + ":star_wall_hanging_sign");
+        tag("minecraft/tags/item/signs", NS + ":star_sign");
+        tag("minecraft/tags/item/hanging_signs", NS + ":star_hanging_sign");
+        tag("minecraft/tags/item/boats", NS + ":star_boat");
+        tag("minecraft/tags/item/chest_boats", NS + ":star_chest_boat");
+        tag("minecraft/tags/entity_type/boat", NS + ":star_boat");
         tag("minecraft/tags/worldgen/world_preset/normal", NS + ":starseed");
     }
 
@@ -768,6 +869,11 @@ public class GenData {
         words.put("generator.starseed_skies.starseed", "Starseed Skies");
         words.put("biome.starseed_skies.starsea", "Star Sea");
         words.put("block.starseed_skies.star_log", "Starwood Log");
+        for (String[] piece : WOOD) words.put("block.starseed_skies." + piece[0], piece[1]);
+        for (String boat : new String[] {"item", "entity"}) {
+            words.put(boat + ".starseed_skies.star_boat", "Starwood Boat");
+            words.put(boat + ".starseed_skies.star_chest_boat", "Starwood Boat with Chest");
+        }
         words.put("block.starseed_skies.star_leaves", "Starwood Leaves");
         words.put("block.starseed_skies.star_sapling", "Starseed");
         words.put("block.starseed_skies.stone_leaves", "Stonebloom Leaves");
@@ -834,6 +940,7 @@ public class GenData {
         words.put("message.starseed_skies.titan.rises", "The Star Titan rises.");
         words.put("message.starseed_skies.titan.falls", "The Star Titan falls. You go home in %s seconds.");
         words.put("message.starseed_skies.titan.struck", "You were struck down, and woke at home with everything you carried.");
+        words.put("message.starseed_skies.open_chart", "Press %s to open your Star Chart.");
         words.put("screen.starseed_skies.auto_sieve.energy", "%s / %s NE");
         words.put("screen.starseed_skies.auto_sieve.rate", "%s NE/t");
         chartWords(words);
@@ -850,7 +957,7 @@ public class GenData {
     /** The Star Trees: each tree's own star, and the three harvests above it. The counts are in Chart.java. */
     static void treeWords(Map<String, String> words) {
         String[][] trees = {
-                {"starwood", "Starwood", "The first tree. Its logs are oak for every recipe, and a crook finds seeds and stardust in its leaves.",
+                {"starwood", "Starwood", "The first tree. It makes a wood of its own, and a crook finds seeds and stardust in its leaves.",
                         "Starwood logs", "16", "64", "256"},
                 {"stonebloom", "Stonebloom", "Its leaves give pebbles, most of all to a crook. Four pebbles make cobblestone.",
                         "pebbles", "32", "128", "512"},
@@ -1228,26 +1335,26 @@ public class GenData {
         words.put("hud.starseed_skies.fortress", "Fortress");
         words.put("hud.starseed_skies.fortress_blocks", "%s blocks");
         for (String[] star : new String[][] {
-                {"start", "A Single Star-Seed", "One rock, one chest, and the dark all around."},
-                {"chest", "Supplies", "The chest holds Starseeds, bone meal and bread. It is all you get, so spend it well."},
-                {"plant", "Put Down Roots", "Plant a Starseed on the soil and feed it bone meal. Bring back a Starwood Log."},
-                {"logs", "Timber", "Starwood counts as oak in every recipe. Bring three logs."},
-                {"planks", "Boards", "Turn logs into planks. Four will do."},
-                {"crook", "The Crook", "Four sticks make a crook. Break leaves with it for seeds, stardust and string. The star keeps it, so make two."},
-                {"seeds", "Scatter", "Use the crook on Starwood leaves. Bring four Starseeds."},
-                {"string", "Threads", "The leaves hide string. Bring two."},
-                {"stardust", "Stardust", "Sometimes a leaf leaves a little light behind. Bring four."},
-                {"stonebloom", "A Stone That Grows", "Press four stardust into a Starseed. What comes up blooms with pebbles, and four pebbles make cobblestone."},
-                {"pebbles", "Stone Harvest", "Break Stonebloom leaves with your crook. Bring eight pebbles."},
+                {"start", "A Single Star-Seed", "Click this star to light it, and again for your reward. Your chest is waiting on the rock."},
+                {"chest", "Supplies", "Take the Starseeds, bone meal and bread from the chest. Light this star, then plant a Starseed."},
+                {"plant", "Put Down Roots", "Plant a Starseed on the dirt and use bone meal on it. Punch the trunk and bring one log here."},
+                {"logs", "Timber", "Bring three more logs. You get two Starseeds for them: plant those for a steady supply."},
+                {"planks", "Boards", "Open your inventory and put a log in the crafting grid to make planks. Bring four."},
+                {"crook", "The Crook", "Make a crafting table. Crook: 2 sticks along the top, 2 under the right one. Make two."},
+                {"seeds", "Scatter", "Hold your crook and break the pink leaves for Starseeds. Bring four, and plant any spares."},
+                {"string", "Threads", "The crook also finds string in the leaves. Bring two, and keep three more for a mesh."},
+                {"stardust", "Stardust", "The crook finds stardust in the leaves too. Bring four, and save eight more for later."},
+                {"stonebloom", "A Stone That Grows", "At a crafting table, add 4 stardust to a Starseed. Make two: bring one here, plant the other."},
+                {"pebbles", "Stone Harvest", "Grow your Stonebloom with bone meal, then break its leaves with the crook. Bring 8 pebbles."},
                 {"cobble", "First Stone", "Four pebbles make cobblestone. Bring eight."},
                 {"furnace", "Warmth", "Eight cobblestone make a furnace. Bring one."},
                 {"stonecrook", "A Sturdier Crook", "A stone crook lasts far longer. Bring one."},
-                {"hammer", "The Hammer", "A hammer breaks a block into a finer one. Bring a wooden one, and keep a spare."},
-                {"stonehammer", "A Heavier Swing", "Bring a stone hammer."},
-                {"gravel", "Crushed", "Break cobblestone with a hammer. Bring four gravel."},
-                {"sieve", "The Sieve", "Planks and sticks. Bring one, and build a second to keep."},
-                {"mesh", "A Fine Net", "Three string and six sticks weave a mesh. Bring one."},
-                {"flint", "Sharp Finds", "Put gravel on a meshed sieve and click until it is sifted. Bring four flint."},
+                {"hammer", "The Hammer", "At the table: 2 planks and 2 sticks in a hammer shape, handle down to the left. Make two."},
+                {"stonehammer", "A Heavier Swing", "Like the wooden hammer, with cobblestone for the head. Bring one."},
+                {"gravel", "Crushed", "Place cobblestone on the ground and break it with your hammer. Bring four gravel."},
+                {"sieve", "The Sieve", "At the table: a U of five planks on two stick legs. Make two: this star keeps one."},
+                {"mesh", "A Fine Net", "3 string down the middle, sticks down both sides. Make two: one here, one on your sieve."},
+                {"flint", "Sharp Finds", "Right-click your sieve with the mesh, then with gravel, and keep clicking. Bring four flint."},
                 {"iron", "A Little Iron", "Gravel holds specks of iron. Bring six nuggets."},
                 {"copper", "A Little Copper", "And specks of copper. Bring six nuggets."},
                 {"magnet", "Pull", "A Magnet draws dropped items to you, so less is lost to the void. Bring one."},

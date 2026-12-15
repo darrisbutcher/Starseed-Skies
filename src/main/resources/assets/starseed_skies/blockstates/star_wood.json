@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "starseed_skies:block/star_wood",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "starseed_skies:block/star_wood"
+    },
+    "axis=z": {
+      "model": "starseed_skies:block/star_wood",
+      "x": 90
+    }
+  }
+}

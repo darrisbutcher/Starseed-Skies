@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/door_top_right",
+  "textures": {
+    "bottom": "starseed_skies:block/star_door_bottom",
+    "top": "starseed_skies:block/star_door_top"
+  }
+}

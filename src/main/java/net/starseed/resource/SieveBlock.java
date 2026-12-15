@@ -69,11 +69,13 @@ public class SieveBlock extends Block {
         }
     }
 
+    /** The clicks a block takes (fewer after a New Dawn), and the steps its heap sinks in. */
     public static final int CLICKS = 8;
     public static final BooleanProperty MESH = BooleanProperty.create("mesh");
     /** Which mesh it is, while there is one. A sieve from before there were tiers reads as string, which is what it has. */
     public static final EnumProperty<MeshTier> TIER = EnumProperty.create("tier", MeshTier.class);
     public static final EnumProperty<Load> LOAD = EnumProperty.create("load", Load.class);
+    /** How far through its block the sieve is, in eighths: the heap stands that much lower. */
     public static final IntegerProperty PROGRESS = IntegerProperty.create("progress", 0, CLICKS - 1);
     private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 12, 16);
 
@@ -126,9 +128,11 @@ public class SieveBlock extends Block {
     private InteractionResult sift(BlockState state, Level level, BlockPos pos) {
         if (level.isClientSide()) return InteractionResult.SUCCESS;
         level.playSound(null, pos, SoundEvents.GRAVEL_HIT, SoundSource.BLOCKS, 0.6F, 1.2F);
-        int progress = state.getValue(PROGRESS);
-        if (progress < NewDawn.sieveClicks(SkyStart.dawn((ServerLevel) level)) - 1) {
-            level.setBlockAndUpdate(pos, state.setValue(PROGRESS, progress + 1));
+        // The eighths shown also say how many clicks have been made, however many the block takes
+        int total = NewDawn.sieveClicks(SkyStart.dawn((ServerLevel) level));
+        int shown = SieveTable.shownAfterClick(state.getValue(PROGRESS), total, CLICKS);
+        if (shown < CLICKS) {
+            level.setBlockAndUpdate(pos, state.setValue(PROGRESS, shown));
             return InteractionResult.SUCCESS;
         }
         for (String id : SieveTable.roll(state.getValue(LOAD).drops, state.getValue(TIER).strength, level.getRandom()::nextDouble)) {

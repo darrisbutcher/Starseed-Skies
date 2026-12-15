@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["SPS", "SPS"], "key": {"P": "starseed_skies:star_planks", "S": "minecraft:stick"}, "result": {"id": "starseed_skies:star_fence_gate", "count": 1}}

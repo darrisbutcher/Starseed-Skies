@@ -10,6 +10,7 @@ It is written from scratch: don't copy code from Nexium Skyblock. Design: `docs/
 - Show renders or previews of visual changes (textures, screens, islands) and wait for approval before adding
   them to the mod. Proposed art lives in `docs/previews`, not in `src/main/resources`.
 - Preview every new visual at 16x16, 32x32 and 64x64; the owner picks which size goes in the mod.
+  (Starwood's wood set is in rose at 16x16.)
   (The tools and string mesh are in at 64x64; the seeds, stardust, pebble, logs, leaves and sieve block at 16x16; chapter II's seeds, leaves, Dew Barrel, Crucible and Ember Relic at 16x16; chapter III's Current Relic and Auto Sieve at 16x16; chapter IV's gem trees and Void and Nova Relics at 16x16; chapter V's seed, tree, heart and trophy at 16x16; the four chapter trophies at 16x16; the fortress arrow at
 16x16; the star chart's sky and stars, the Star Chart item, the reward
 marker and the title screen at 32x32; the flint, iron and diamond meshes at 64x64 in the hand and 16x16 in the sieve; the star titan
@@ -57,6 +58,10 @@ Run Gradle one command at a time.
   built from too.
 - `java tools\GenTitanPreviews.java <minecraft-client.jar> <nexium.jar>` draws the sketches of the star titan, its altar, its arena
   and its trophy (no art of its own).
+- `java tools\GenStarwoodPreviews.java <minecraft-client.jar> <nexium.jar>` redraws the sketches of Starwood's own wood set and writes
+  its approved art, and oak's models under Starwood's names, into the mod.
+- `java tools\GenSieveProgressPreviews.java <minecraft-client.jar> <nexium.jar>` draws the sketches of the sieve's progress (no art of
+  its own).
 - A star may only ask for what a sky world can give. There are no monuments, strongholds, shipwrecks, trial chambers or ancient cities,
   and no armadillos.
 - `java tools\GenHintPreviews.java <minecraft-client.jar> [nether screenshot]` redraws the fortress arrow's sketches and writes the

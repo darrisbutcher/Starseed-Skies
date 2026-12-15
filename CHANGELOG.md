@@ -3,6 +3,22 @@
 All notable changes to Starseed Skies (mod id `starseed_skies`), newest first. The version is `mod_version` in `gradle.properties`.
 Pull requests are squash merged, so each one is a single commit on `main`.
 
+## Unreleased
+
+### Added
+
+* **Starwood has a wood of its own:** planks, stairs, slabs, fences and gates, doors, trapdoors, pressure plates, buttons, signs,
+  hanging signs, shelves, boats, chest boats, wood and stripped logs. An axe strips it, it burns and fuels a furnace as oak does, and
+  it makes Nexium's oak drawers.
+* **The sieve shows how far it is:** the heap sinks with each click, and a bar under the crosshair counts while you look at it.
+* **Hammers work on Nexium's compressed blocks:** compressed, double and triple compressed stone, cobblestone, gravel, sand and soul
+  sand each break into the next one, for one use of the hammer.
+
+### Changed
+
+* **Starwood logs no longer make oak planks.** Oak comes from oak saplings, sieved from clay.
+* **The first seventeen stars say what to do next,** and a new player is told which key opens the Star Chart.
+
 ## 0.2.0
 
 Chapters III, IV and V of the star chart, **Current**, **Void** and **Supernova**, the **Star Trees**, **Trophies**, **Sieving**

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/template_shelf_center",
+  "textures": {
+    "all": "starseed_skies:block/star_shelf",
+    "particle": "starseed_skies:block/stripped_star_log"
+  }
+}

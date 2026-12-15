@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["PSP", "S S", "PSP"], "key": {"P": "starseed_skies:star_planks", "S": "starseed_skies:star_slab"}, "result": {"id": "nexium:oak_drawer_1x1", "count": 1}}
