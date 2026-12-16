@@ -3,7 +3,12 @@
 All notable changes to Starseed Skies (mod id `starseed_skies`), newest first. The version is `mod_version` in `gradle.properties`.
 Pull requests are squash merged, so each one is a single commit on `main`.
 
-## Unreleased
+## 0.2.1
+
+Starwood gets a wood of its own, the sieve shows its progress, hammers work on compressed blocks, and the first stars are
+clearer about what to do next.
+
+Worlds made with 0.2.0 carry over.
 
 ### Added
 
